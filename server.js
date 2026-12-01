@@ -28,12 +28,27 @@ app.use(express.json({ limit: "32kb" }));
 app.use(express.urlencoded({ extended: false, limit: "32kb" }));
 
 const services = {
-  social_content: { title: "بسته محتوای شبکه‌های اجتماعی", price: null, billing: "quote" },
-  business_content: { title: "بسته محتوای کسب‌وکار", price: null, billing: "quote" },
-  product_descriptions: { title: "توضیحات محصولات فروشگاه", price: null, billing: "quote" },
+  social_content: { title: "بسته محتوای شبکه‌های اجتماعی", price: null, billing: "quote", description: "ایده‌پردازی، کپشن، هشتگ، دعوت به اقدام و تقویم انتشار متناسب با مخاطب." },
+  business_content: { title: "محتوای معرفی و تبلیغات کسب‌وکار", price: null, billing: "quote", description: "متن معرفی برند، پیام تبلیغاتی، پیشنهاد فروش و متن بروشور یا کاتالوگ." },
+  product_descriptions: { title: "توضیحات حرفه‌ای محصولات فروشگاه", price: null, billing: "quote", description: "عنوان، مزایا، مشخصات، پرسش‌های متداول و متن فروش برای محصولات." },
   social_monthly: { title: "مدیریت ماهانه محتوای شبکه اجتماعی", price: null, billing: "quote", description: "تقویم محتوایی، طراحی و آماده‌سازی پست و گزارش ماهانه؛ انتشار فقط با دسترسی و تأیید مشتری." },
   subscription_ops: { title: "راه‌اندازی و مدیریت عملیات اشتراک", price: null, billing: "quote", description: "طراحی پلن‌ها، پیگیری تمدیدها و گزارش اشتراک؛ بدون دریافت رمز عبور یا انجام پرداخت از طرف مشتری." },
-  store_launch: { title: "راه‌اندازی محتوایی فروشگاه آنلاین", price: null, billing: "quote", description: "ساختار دسته‌بندی، محتوای صفحات کلیدی و بسته اولیه توضیحات محصول." }
+  store_launch: { title: "راه‌اندازی محتوایی فروشگاه آنلاین", price: null, billing: "quote", description: "ساختار دسته‌بندی، محتوای صفحات کلیدی و بسته اولیه توضیحات محصول." },
+  short_video: { title: "سناریو و تدوین ویدئوی کوتاه", price: null, billing: "quote", description: "سناریوی ریلز و شورت، زیرنویس، ساختار تدوین و نسخه مناسب شبکه‌های اجتماعی؛ فایل نهایی طبق امکانات و توافق." },
+  graphic_design: { title: "طراحی پست، استوری و بنر تبلیغاتی", price: null, billing: "quote", description: "طراحی گرافیک متناسب با هویت بصری و ابعاد پلتفرم‌های اجتماعی." },
+  logo_brand: { title: "طراحی هویت بصری و راهنمای برند", price: null, billing: "quote", description: "جهت هنری، پالت رنگ، تایپوگرافی و اقلام پایه برند؛ دامنه تحویل در پیش‌فاکتور مشخص می‌شود." },
+  website_landing: { title: "طراحی صفحه فرود و وب‌سایت معرفی", price: null, billing: "quote", description: "ساختار صفحات، متن، طراحی واکنش‌گرا و فرم دریافت سرنخ؛ میزبانی و دامنه جداگانه محاسبه می‌شود." },
+  seo_content: { title: "سئوی محتوایی و مقاله وبلاگ", price: null, billing: "quote", description: "تحقیق کلیدواژه، ساختار مقاله، عنوان و توضیحات متا و محتوای خوانا؛ بدون تضمین رتبه." },
+  translation_localization: { title: "ترجمه و بومی‌سازی فارسی و انگلیسی", price: null, billing: "quote", description: "ترجمه و بازنویسی متن وب‌سایت، محصول، رزومه و محتوای بازاریابی با بازبینی انسانی." },
+  cv_linkedin: { title: "رزومه، پروفایل لینکدین و نامه معرفی", price: null, billing: "quote", description: "بازنویسی رزومه، خلاصه حرفه‌ای، پروفایل لینکدین و نامه درخواست شغل بر اساس سوابق واقعی." },
+  presentation: { title: "طراحی ارائه و پروپوزال حرفه‌ای", price: null, billing: "quote", description: "ساختاردهی محتوا، اسلایدهای ارائه، معرفی محصول و پروپوزال تجاری." },
+  chatbot_faq: { title: "طراحی دستیار پاسخ‌گوی پرسش‌های متداول", price: null, billing: "quote", description: "طراحی دانش‌نامه، سناریوهای پاسخ و نمونه اولیه دستیار؛ اتصال به سرویس‌ها پس از بررسی فنی و امنیتی." },
+  workflow_automation: { title: "طراحی گردش‌کار و اتوماسیون اداری", price: null, billing: "quote", description: "تحلیل کارهای تکراری، طراحی گردش‌کار و نمونه اولیه اتوماسیون با ابزارهای در دسترس مشتری." },
+  research_report: { title: "تحقیق بازار و گزارش رقبا", price: null, billing: "quote", description: "بررسی منابع عمومی، مقایسه رقبا، تحلیل فرصت‌ها و ارائه گزارش مستند؛ بدون ادعای داده محرمانه." },
+  spreadsheet_cleanup: { title: "پاک‌سازی و سامان‌دهی فایل‌های اکسل", price: null, billing: "quote", description: "یکپارچه‌سازی، پاک‌سازی داده، فرمول‌ها، گزارش و داشبورد ساده با فایل‌های مجاز مشتری." },
+  document_formatting: { title: "تایپ، ویرایش و صفحه‌آرایی اسناد", price: null, billing: "quote", description: "ویرایش نگارشی، قالب‌بندی اسناد، فهرست، جدول و آماده‌سازی فایل نهایی." },
+  ai_training: { title: "آموزش کاربردی هوش مصنوعی برای کسب‌وکار", price: null, billing: "quote", description: "آموزش پرامپت‌نویسی، تولید محتوا و طراحی فرایندهای امن و کاربردی متناسب با نیاز تیم." },
+  local_business_profile: { title: "بهینه‌سازی حضور آنلاین کسب‌وکار محلی", price: null, billing: "quote", description: "متن معرفی، خدمات، پرسش‌های متداول و برنامه محتوایی برای دیده‌شدن بهتر کسب‌وکار محلی." }
 };
 
 const contentEngine = createContentEngine();
