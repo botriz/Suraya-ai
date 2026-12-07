@@ -1,7 +1,3 @@
-{
-  email {$ACME_EMAIL}
-}
-
 {$CADDY_DOMAIN} {
   encode zstd gzip
   reverse_proxy app:10000
