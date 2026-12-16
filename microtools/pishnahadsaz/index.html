@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="ابزار رایگان ساخت پیش‌فاکتور و پیشنهاد قیمت فارسی برای فریلنسرها و کسب‌وکارهای کوچک. بدون ثبت‌نام و بدون ارسال اطلاعات به سرور.">
+<title>پیشنهادساز | پیش‌فاکتور فارسی رایگان</title>
+<style>
+:root{color-scheme:light;--bg:#f4f6fb;--card:#fff;--ink:#172033;--muted:#667085;--line:#e4e8f0;--accent:#315efb;--soft:#eef2ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.8}
+.wrap{max-width:1080px;margin:auto;padding:28px 18px}.head{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:22px}.brand{font-size:23px;font-weight:800}.tag{font-size:12px;color:#315efb;background:var(--soft);padding:5px 11px;border-radius:20px}
+h1{font-size:clamp(23px,4vw,34px);line-height:1.5;margin:0 0 8px}.intro{color:var(--muted);margin:0 0 22px}.layout{display:grid;grid-template-columns:1fr 1fr;gap:18px}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 8px 28px #17203308}
+h2{font-size:17px;margin:0 0 14px}.field{margin-bottom:12px}label{display:block;font-size:13px;font-weight:700;margin-bottom:5px}input,textarea,select{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px;font:inherit;font-size:14px;background:white;color:var(--ink)}textarea{min-height:76px;resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{border:0;border-radius:10px;padding:11px 15px;font:inherit;font-weight:700;cursor:pointer}.primary{background:var(--accent);color:white}.secondary{background:var(--soft);color:#2448ce}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.preview{border:1px dashed #cbd3e1;border-radius:12px;padding:18px;min-height:380px;background:#fff}.preview h3{margin:0 0 3px}.muted{color:var(--muted);font-size:12px}.total{font-size:24px;font-weight:800;color:#2448ce}.line{height:1px;background:var(--line);margin:12px 0}.item{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #f0f2f6;font-size:13px}.privacy{font-size:12px;color:var(--muted);margin-top:16px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.head{align-items:flex-start;flex-direction:column}.wrap{padding:18px 12px}}
+@media print{body{background:#fff}.wrap{max-width:none;padding:0}.head,.intro,.formcard,.privacy,.actions{display:none!important}.layout{display:block}.preview{border:0;padding:0;min-height:0}.card{border:0;box-shadow:none;padding:0}}
+</style></head>
+<body><main class="wrap">
+<header class="head"><div class="brand">پیشنهادساز <span class="tag">رایگان · بدون ثبت‌نام</span></div><div class="muted">ابزار ساده فریلنسرها و کسب‌وکارهای کوچک</div></header>
+<h1>پیش‌فاکتور و پیشنهاد قیمت حرفه‌ای بساز</h1>
+<p class="intro">اطلاعات را وارد کن، مبلغ نهایی را ببین و نسخه آماده چاپ یا PDF بگیر. اطلاعات فقط در همین مرورگر پردازش می‌شود.</p>
+<div class="layout">
+<section class="card formcard"><h2>اطلاعات پیشنهاد</h2>
+<div class="row"><div class="field"><label for="seller">نام شما / کسب‌وکار</label><input id="seller" placeholder="مثلاً استودیو آبی"></div><div class="field"><label for="client">نام مشتری</label><input id="client" placeholder="نام مشتری"></div></div>
+<div class="field"><label for="title">عنوان پروژه</label><input id="title" value="پیشنهاد همکاری"></div>
+<div class="field"><label for="desc">شرح خدمات</label><textarea id="desc" placeholder="خلاصه خدمات و خروجی‌ها"></textarea></div>
+<div class="row"><div class="field"><label for="qty">تعداد / واحد</label><input id="qty" type="number" min="1" value="1"></div><div class="field"><label for="price">قیمت هر واحد (تومان)</label><input id="price" type="number" min="0" value="500000"></div></div>
+<div class="row"><div class="field"><label for="discount">تخفیف (تومان)</label><input id="discount" type="number" min="0" value="0"></div><div class="field"><label for="valid">اعتبار پیشنهاد (روز)</label><input id="valid" type="number" min="1" value="7"></div></div>
+<div class="field"><label for="terms">شرایط و توضیحات</label><textarea id="terms" placeholder="مثلاً ۵۰٪ پیش‌پرداخت؛ زمان تحویل پس از توافق نهایی"></textarea></div>
+<div class="actions"><button class="primary" id="print">چاپ / ذخیره PDF</button><button class="secondary" id="copy">کپی متن پیشنهاد</button><button class="secondary" id="reset">پاک‌کردن فرم</button></div>
+<p class="privacy">حریم خصوصی: هیچ داده‌ای به سرور ارسال نمی‌شود و این ابزار حساب کاربری یا درگاه پرداخت ندارد.</p>
+</section>
+<section class="card"><h2>پیش‌نمایش زنده</h2><article class="preview" id="preview" aria-live="polite"></article></section>
+</div></main>
+<script>
+const $=id=>document.getElementById(id);
+const fields=['seller','client','title','desc','qty','price','discount','valid','terms'];
+const money=n=>new Intl.NumberFormat('fa-IR').format(Math.max(0,Number(n)||0))+' تومان';
+const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function data(){let q=Math.max(1,Number($('qty').value)||1),p=Math.max(0,Number($('price').value)||0),d=Math.min(q*p,Math.max(0,Number($('discount').value)||0));return {q,p,d,total:q*p-d}}
+function render(){const x=data();$('preview').innerHTML=`<div class="muted">پیشنهاد قیمت · ${new Date().toLocaleDateString('fa-IR')}</div><h3>${safe($('title').value||'پیشنهاد همکاری')}</h3><div class="muted">از طرف: ${safe($('seller').value||'—')}　 |　 برای: ${safe($('client').value||'—')}</div><div class="line"></div><p>${safe($('desc').value||'شرح خدمات در این قسمت نمایش داده می‌شود.').replace(/\n/g,'<br>')}</p><div class="item"><span>مقدار: ${new Intl.NumberFormat('fa-IR').format(x.q)}</span><b>${money(x.p)} × ${new Intl.NumberFormat('fa-IR').format(x.q)}</b></div><div class="item"><span>جمع جزء</span><b>${money(x.q*x.p)}</b></div><div class="item"><span>تخفیف</span><b>− ${money(x.d)}</b></div><div class="line"></div><div class="muted">مبلغ نهایی</div><div class="total">${money(x.total)}</div><div class="line"></div><b>شرایط همکاری</b><p>${safe($('terms').value||'شرایط نهایی با توافق طرفین مشخص می‌شود.').replace(/\n/g,'<br>')}</p><div class="muted">اعتبار این پیشنهاد: ${new Intl.NumberFormat('fa-IR').format(Math.max(1,Number($('valid').value)||7))} روز</div>`}
+function plain(){const x=data();return [ $('title').value||'پیشنهاد همکاری','از طرف: '+$('seller').value,'برای: '+$('client').value,'شرح: '+$('desc').value,'مقدار: '+x.q,'قیمت واحد: '+money(x.p),'تخفیف: '+money(x.d),'مبلغ نهایی: '+money(x.total),'شرایط: '+$('terms').value,'اعتبار: '+$('valid').value+' روز'].join('\n')}
+fields.forEach(id=>$(id).addEventListener('input',render));$('print').onclick=()=>window.print();$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(plain());$('copy').textContent='کپی شد ✓';setTimeout(()=>$('copy').textContent='کپی متن پیشنهاد',1800)}catch(e){alert('مرورگر اجازه کپی نداد؛ متن را از پیش‌نمایش انتخاب کن.')}};$('reset').onclick=()=>{fields.forEach(id=>$(id).value='');$('qty').value=1;$('price').value=0;$('discount').value=0;$('valid').value=7;render()};render();
+</script></body></html>
