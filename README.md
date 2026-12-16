@@ -62,14 +62,14 @@ npm run check
 | GET | `/api/world/v1/manifest` | مشخصات نسخه و قابلیت‌های فعال |
 | GET | `/api/world/v1/events` | رویدادهای عمومی ثبت‌شده |
 
-## استقرار Render
+## استقرار مستقل روی VPS
 
-- Build command: `npm install`
-- Start command: `npm start`
-- متغیر ضروری: `DATABASE_URL` با ترجیح نشانی Internal Database URL در همان منطقه.
-- `DATABASE_SSL=true` را فقط در صورت نیاز ارائه‌دهنده پایگاه داده تنظیم کنید.
+- روش پیشنهادی: Docker Compose با PostgreSQL، Node.js API و Caddy برای HTTPS خودکار.
+- فایل‌های اصلی: `compose.yaml`، `Caddyfile`، `.env.example` و `DEPLOYMENT.md`.
+- PostgreSQL فقط در شبکه داخلی Compose در دسترس است؛ پورت دیتابیس عمومی نمی‌شود.
+- برای راهنمای کامل آماده‌سازی سرور، DNS، TLS، پشتیبان‌گیری و بازیابی، [راهنمای استقرار VPS](DEPLOYMENT.md) را بخوانید.
 
-پس از استقرار، مسیرهای `/health`، `/ready` و `/api/status` را بررسی کنید. برای آزمون ثبت سفارش، از یک درخواست آزمایشی استفاده کرده و وجود رکورد متناظر در جدول `suraya_orders` را تأیید کنید.
+پس از استقرار، مسیرهای `/health`، `/ready` و `/api/status` را بررسی کنید. تا زمانی که آمادگی دیتابیس تأیید نشده، ثبت سفارش را عملیاتی تلقی نکنید.
 
 ## مرزهای امنیتی و عملیاتی
 
@@ -99,7 +99,7 @@ The old `setup.js`, `suraya-master-setup.js`, and `setup-revenue.js` bootstrappe
 - Private operator endpoints are mounted at `/api/operator/v1` and require `Authorization: Bearer <SURAYA_OPERATOR_TOKEN>`.
 - The operator desk is served at `/operator.html`; it supports listing/filtering orders, quoting, status transitions, internal notes, and delivery timestamps.
 - Migration `002_revenue_operations.sql` adds quote fields and an immutable event history for operator changes.
-- Configure a long random `SURAYA_OPERATOR_TOKEN` in the Render service environment before using the operator desk. The operator API intentionally fails closed when it is missing.
+- Configure a long random `SURAYA_OPERATOR_TOKEN` in the protected server environment before using the operator desk. The operator API intentionally fails closed when it is missing.
 - This release does not charge customers, send invoices, deliver generated AI content, or activate subscriptions. Quotes and fulfilment remain manual until a payment provider and production AI provider are configured and tested.
 
 
