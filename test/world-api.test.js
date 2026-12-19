@@ -42,6 +42,8 @@ test("manifest keeps autonomous execution and payments disabled", async () => {
   assert.equal(body.manifest.activation.autonomousActions, false);
   assert.equal(body.manifest.activation.realPayments, false);
   assert.equal(body.manifest.firstPlannedCity.name, "Tabriz");
+  assert.equal(body.manifest.worldVersion, "0.2.0");
+  assert.equal(body.manifest.activation.worldExplorer, true);
 });
 
 test("events endpoint clamps requested page size and returns public events", async () => {
@@ -50,6 +52,33 @@ test("events endpoint clamps requested page size and returns public events", asy
   assert.equal(response.status, 200);
   assert.equal(capturedLimit, 50);
   assert.equal(body.events.length, 1);
+});
+
+test("public regions endpoint exposes only published regions", async () => {
+  const response = await fetch(`${baseUrl}/regions`);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.ok, true);
+  assert.match(body.regions[0].event_type, /world/);
+});
+
+test("entity filters reject unknown entity types", async () => {
+  const response = await fetch(`${baseUrl}/entities?type=admin-secret`);
+  assert.equal(response.status, 400);
+});
+
+test("environment endpoint explicitly marks measurements as non-live", async () => {
+  const response = await fetch(`${baseUrl}/environment`);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.liveMeasurements, false);
+});
+
+test("simulation clock is read-only and available from the API", async () => {
+  const response = await fetch(`${baseUrl}/clock`);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.ok, true);
 });
 
 test("events endpoint fails closed when storage is unavailable", async () => {
