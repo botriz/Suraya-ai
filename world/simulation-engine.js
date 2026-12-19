@@ -129,10 +129,32 @@ function round(value, digits = 2) {
   return Math.round((value + Number.EPSILON) * scale) / scale;
 }
 
+const inputLabels = {
+  tripsPerHour: "تقاضای سفر در ساعت",
+  roadCapacityPerHour: "ظرفیت جاده در ساعت",
+  transitCapacityPerHour: "ظرفیت حمل‌ونقل عمومی در ساعت",
+  ambientTempC: "دمای محیط فرضی",
+  builtDensityPercent: "تراکم ساخت‌وساز",
+  greenCoveragePercent: "پوشش سبز",
+  shadeCoveragePercent: "پوشش سایه",
+  demandM3PerDay: "تقاضای آب روزانه",
+  availableSupplyM3PerDay: "عرضهٔ آب روزانه",
+  reserveDays: "روزهای ذخیره",
+  demandMW: "تقاضای انرژی",
+  availableSupplyMW: "عرضهٔ انرژی",
+  renewableSharePercent: "سهم انرژی تجدیدپذیر",
+  serviceReadinessPercent: "آمادگی خدمات",
+  responseCoveragePercent: "پوشش پاسخ",
+  drillsPerYear: "تعداد تمرین سالانه",
+  visitorsPerHour: "بازدیدکننده در ساعت",
+  assumedSafeCapacityPerHour: "ظرفیت ایمن فرضی در ساعت",
+  accessibleRouteCount: "تعداد مسیرهای دسترس‌پذیر"
+};
+
 export function listSimulationModels() {
   return Object.entries(definitions).map(([slug, model]) => ({
     slug, domain: model.domain, label: model.label,
-    inputs: Object.entries(model.fields).map(([key, field]) => ({ key, ...field }))
+    inputs: Object.entries(model.fields).map(([key, field]) => ({ key, label: inputLabels[key] || key, ...field }))
   }));
 }
 
