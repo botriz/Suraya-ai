@@ -1,66 +1,150 @@
 import express from "express";
 
 const manifest = {
-  world: "Suraya",
-  apiVersion: "v1",
-  worldVersion: "0.1.0",
-  stage: "foundation",
+  world: "Suraya", apiVersion: "v1", worldVersion: "0.2.0", stage: "foundation",
   locale: { default: "azb-Arab", available: ["azb-Arab", "fa-IR", "en"] },
   officialLanguage: { name: "Azerbaijani Turkic", dialect: "Tabrizi", script: "Persian" },
-  firstPlannedCity: { name: "Tabriz", status: "planned" },
-  simulationLayers: ["nature", "time", "geography", "environment"],
+  firstPlannedCity: { name: "Tabriz", status: "foundation" },
+  simulationLayers: ["nature", "time", "geography", "environment", "cities", "heritage", "water"],
   activation: {
-    publicReadApi: true,
-    visitorAccounts: false,
-    citizenRegistration: false,
-    characters: false,
-    autonomousActions: false,
-    virtualLedger: false,
-    realPayments: false
+    publicReadApi: true, worldExplorer: true, publicRegions: true, publicEntities: true,
+    simulationClock: true, environmentCatalog: true, visitorAccounts: false,
+    citizenRegistration: false, characters: false, autonomousActions: false,
+    virtualLedger: false, realPayments: false
   }
+};
+
+const publicError = (res, error, message) => {
+  console.error("World API query failed:", error.message);
+  return res.status(503).json({ ok: false, error: message });
 };
 
 export function createWorldRouter({ pool, isDatabaseReady }) {
   const router = express.Router();
+  const ready = () => Boolean(pool && isDatabaseReady());
+  const unavailable = (res) => res.status(503).json({ ok: false, error: "پایگاه دادهٔ جهان هنوز آماده نیست." });
 
   router.get("/status", (_req, res) => {
-    const ready = Boolean(pool && isDatabaseReady());
-    res.status(200).json({
-      ok: true,
-      world: "Suraya",
-      apiVersion: "v1",
-      stage: "foundation",
-      storage: ready ? "ready" : "unavailable",
-      writable: false,
-      timestamp: new Date().toISOString()
+    res.set("Cache-Control", "no-store").status(200).json({
+      ok: true, world: "Suraya", apiVersion: "v1", worldVersion: "0.2.0",
+      stage: "foundation", storage: ready() ? "ready" : "unavailable",
+      writable: false, timestamp: new Date().toISOString()
     });
   });
+  router.get("/manifest", (_req, res) => res.set("Cache-Control", "public, max-age=60").json({ ok: true, manifest }));
 
-  router.get("/manifest", (_req, res) => {
-    res.set("Cache-Control", "public, max-age=60");
-    res.json({ ok: true, manifest });
+  router.get("/regions", async (_req, res) => {
+    if (!ready()) return unavailable(res);
+    try {
+      const result = await pool.query(
+        `SELECT child.slug, child.display_name, child.region_type, child.parent_region_id,
+                parent.slug AS parent_slug, parent.display_name AS parent_name, child.metadata, child.updated_at
+         FROM world_regions child LEFT JOIN world_regions parent ON parent.region_id=child.parent_region_id
+         WHERE child.lifecycle_status='published'
+         ORDER BY CASE child.region_type WHEN 'country' THEN 1 WHEN 'province' THEN 2 WHEN 'city' THEN 3 ELSE 4 END, child.display_name`
+      );
+      return res.set("Cache-Control", "public, max-age=60").json({ ok: true, regions: result.rows });
+    } catch (error) { return publicError(res, error, "دریافت مناطق جهان ممکن نشد."); }
+  });
+
+  router.get("/regions/:slug", async (req, res) => {
+    const slug = String(req.params.slug || "").trim().toLowerCase();
+    if (!/^[a-z0-9-]{1,100}$/.test(slug)) return res.status(400).json({ ok: false, error: "شناسهٔ منطقه معتبر نیست." });
+    if (!ready()) return unavailable(res);
+    try {
+      const result = await pool.query(
+        `SELECT child.slug, child.display_name, child.region_type, child.parent_region_id,
+                parent.slug AS parent_slug, parent.display_name AS parent_name, child.metadata, child.updated_at
+         FROM world_regions child LEFT JOIN world_regions parent ON parent.region_id=child.parent_region_id
+         WHERE child.slug=$1 AND child.lifecycle_status='published' LIMIT 1`, [slug]
+      );
+      if (!result.rowCount) return res.status(404).json({ ok: false, error: "منطقه پیدا نشد." });
+      return res.json({ ok: true, region: result.rows[0] });
+    } catch (error) { return publicError(res, error, "دریافت منطقه ممکن نشد."); }
+  });
+
+  router.get("/entities", async (req, res) => {
+    if (!ready()) return unavailable(res);
+    const type = typeof req.query.type === "string" ? req.query.type.trim() : "";
+    const region = typeof req.query.region === "string" ? req.query.region.trim().toLowerCase() : "";
+    const allowedTypes = new Set(["city_hub","landmark","nature","water","district","portal","habitat","building"]);
+    if (type && !allowedTypes.has(type)) return res.status(400).json({ ok: false, error: "نوع موجودیت معتبر نیست." });
+    if (region && !/^[a-z0-9-]{1,100}$/.test(region)) return res.status(400).json({ ok: false, error: "شناسهٔ منطقه معتبر نیست." });
+    const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 30, 1), 100);
+    try {
+      const result = await pool.query(
+        `SELECT entity.slug, entity.display_name, entity.entity_type, region.slug AS region_slug,
+                region.display_name AS region_name, entity.summary, entity.position, entity.metadata, entity.updated_at
+         FROM world_entities entity LEFT JOIN world_regions region ON region.region_id=entity.region_id
+         WHERE entity.lifecycle_status='published'
+           AND ($1::text='' OR entity.entity_type=$1)
+           AND ($2::text='' OR region.slug=$2)
+         ORDER BY entity.entity_type, entity.display_name LIMIT $3`, [type, region, limit]
+      );
+      return res.set("Cache-Control", "public, max-age=60").json({ ok: true, entities: result.rows, count: result.rowCount });
+    } catch (error) { return publicError(res, error, "دریافت موجودیت‌های جهان ممکن نشد."); }
+  });
+
+  router.get("/environment", async (req, res) => {
+    if (!ready()) return unavailable(res);
+    const region = typeof req.query.region === "string" ? req.query.region.trim().toLowerCase() : "";
+    if (region && !/^[a-z0-9-]{1,100}$/.test(region)) return res.status(400).json({ ok: false, error: "شناسهٔ منطقه معتبر نیست." });
+    try {
+      const result = await pool.query(
+        `SELECT layer.layer_id, layer.layer_type, layer.dataset_version, layer.data,
+                layer.review_status, layer.created_at, region.slug AS region_slug, region.display_name AS region_name
+         FROM world_environment_layers layer LEFT JOIN world_regions region ON region.region_id=layer.region_id
+         WHERE layer.review_status='published' AND ($1::text='' OR region.slug=$1)
+         ORDER BY layer.layer_type, layer.created_at DESC LIMIT 100`, [region]
+      );
+      return res.json({ ok: true, layers: result.rows, count: result.rowCount, liveMeasurements: false,
+        note: "این نسخه فقط داده‌های منتشرشده را نشان می‌دهد؛ حسگر و هواشناسی زنده متصل نیست." });
+    } catch (error) { return publicError(res, error, "دریافت لایه‌های محیطی ممکن نشد."); }
+  });
+
+  router.get("/clock", async (_req, res) => {
+    if (!ready()) return unavailable(res);
+    try {
+      const result = await pool.query(
+        `SELECT clock_id, paused, speed,
+          CASE WHEN paused THEN world_anchor_at
+               ELSE world_anchor_at + ((NOW() - real_anchor_at) * speed::double precision)
+          END AS world_time, updated_at
+         FROM world_simulation_state WHERE clock_id=1 LIMIT 1`
+      );
+      if (!result.rowCount) return res.status(503).json({ ok: false, error: "ساعت جهان پیکربندی نشده است." });
+      return res.set("Cache-Control", "no-store").json({ ok: true, clock: result.rows[0] });
+    } catch (error) { return publicError(res, error, "خواندن ساعت جهان ممکن نشد."); }
   });
 
   router.get("/events", async (req, res) => {
-    if (!pool || !isDatabaseReady()) {
-      return res.status(503).json({ ok: false, error: "World event storage is not ready." });
-    }
-
+    if (!ready()) return unavailable(res);
     const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 20, 1), 50);
     try {
       const result = await pool.query(
-        `SELECT event_id, event_type, schema_version, occurred_at, payload
-         FROM world_events
-         WHERE visibility = 'public'
-         ORDER BY occurred_at DESC
-         LIMIT $1`,
-        [limit]
+        `SELECT event_id, event_type, schema_version, occurred_at, payload FROM world_events
+         WHERE visibility='public' ORDER BY occurred_at DESC LIMIT $1`, [limit]
       );
       return res.json({ ok: true, events: result.rows });
-    } catch (error) {
-      console.error("World events query failed:", error.message);
-      return res.status(503).json({ ok: false, error: "World events are temporarily unavailable." });
-    }
+    } catch (error) { return publicError(res, error, "دریافت رویدادهای جهان ممکن نشد."); }
+  });
+
+  router.get("/snapshot", async (_req, res) => {
+    if (!ready()) return unavailable(res);
+    try {
+      const [regions, entities, events, clock] = await Promise.all([
+        pool.query("SELECT COUNT(*)::int AS count FROM world_regions WHERE lifecycle_status='published'"),
+        pool.query("SELECT entity_type, COUNT(*)::int AS count FROM world_entities WHERE lifecycle_status='published' GROUP BY entity_type ORDER BY entity_type"),
+        pool.query("SELECT COUNT(*)::int AS count FROM world_events WHERE visibility='public'"),
+        pool.query(`SELECT CASE WHEN paused THEN world_anchor_at ELSE world_anchor_at + ((NOW()-real_anchor_at)*speed::double precision) END AS world_time, speed, paused FROM world_simulation_state WHERE clock_id=1`)
+      ]);
+      return res.set("Cache-Control", "no-store").json({
+        ok: true, worldVersion: "0.2.0",
+        counts: { regions: regions.rows[0]?.count || 0, entities: entities.rows.reduce((sum, row) => sum + row.count, 0), publicEvents: events.rows[0]?.count || 0 },
+        entityTypes: entities.rows, clock: clock.rows[0] || null,
+        layers: manifest.simulationLayers, activation: manifest.activation
+      });
+    } catch (error) { return publicError(res, error, "ساخت تصویر کلی جهان ممکن نشد."); }
   });
 
   return router;
