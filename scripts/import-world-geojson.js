@@ -120,7 +120,7 @@ async function main() {
     sourceUrl: value("--source-url"),
     apply: args.includes("--apply")
   });
-  process.stdout.write(JSON.stringify(result, null, 2) + "\\n");
+  process.stdout.write(JSON.stringify(result, null, 2) + "\n");
 }
 
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
