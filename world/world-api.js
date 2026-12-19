@@ -2,14 +2,14 @@ import express from "express";
 import { describeWorldTime } from "./world-simulation.js";
 
 const manifest = {
-  world: "Suraya", apiVersion: "v1", worldVersion: "0.9.0", stage: "expansion",
+  world: "Suraya", apiVersion: "v1", worldVersion: "0.10.0", stage: "expansion",
   locale: { default: "azb-Arab", available: ["azb-Arab", "fa-IR", "en"] },
   officialLanguage: { name: "Azerbaijani Turkic", dialect: "Tabrizi", script: "Persian" },
   firstPlannedCity: { name: "Tabriz", status: "foundation" },
-  simulationLayers: ["nature", "time", "geography", "environment", "cities", "heritage", "water", "municipal-districts", "neighborhoods", "entity-hierarchy", "city-systems", "mobility", "public-services", "culture", "economy"],
+  simulationLayers: ["nature", "time", "geography", "environment", "cities", "heritage", "water", "municipal-districts", "neighborhoods", "entity-hierarchy", "city-systems", "mobility", "public-services", "culture", "economy", "intelligent-entities", "agent-permissions"],
   activation: {
     publicReadApi: true, worldExplorer: true, publicRegions: true, publicEntities: true,
-    municipalDistricts: true, neighborhoods: true, entityHierarchy: true, entityDetails: true, citySystemsCatalog: true, worldMetrics: true, sourceRegistry: true, dataProvenance: true, unverifiedSourcesNotApproved: true, systemOperations: false, liveCityData: false, neighborhoodCoverage: "districts-01-to-10-curated", geographicReferencePoints: true, geoJsonEntityGeometry: true, municipalBoundaryGeometry: false, simulationClock: true, environmentCatalog: true, visitorAccounts: false,
+    municipalDistricts: true, neighborhoods: true, entityHierarchy: true, entityDetails: true, citySystemsCatalog: true, worldMetrics: true, sourceRegistry: true, dataProvenance: true, unverifiedSourcesNotApproved: true, agentCatalog: true, agentRuntime: false, agentExecution: false, agentWriteAccess: false, agentPrivateDataAccess: false, systemOperations: false, liveCityData: false, neighborhoodCoverage: "districts-01-to-10-curated", geographicReferencePoints: true, geoJsonEntityGeometry: true, municipalBoundaryGeometry: false, simulationClock: true, environmentCatalog: true, visitorAccounts: false,
     citizenRegistration: false, characters: false, autonomousActions: false,
     virtualLedger: false, realPayments: false
   }
@@ -27,7 +27,7 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
 
   router.get("/status", (_req, res) => {
     res.set("Cache-Control", "no-store").status(200).json({
-      ok: true, world: "Suraya", apiVersion: "v1", worldVersion: "0.9.0",
+      ok: true, world: "Suraya", apiVersion: "v1", worldVersion: "0.10.0",
       stage: "expansion", storage: ready() ? "ready" : "unavailable",
       writable: false, timestamp: new Date().toISOString()
     });
@@ -143,6 +143,66 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
     } catch (error) { return publicError(res, error, "دریافت جزئیات سامانه ممکن نشد."); }
   });
 
+  router.get("/agents", async (_req, res) => {
+    if (!ready()) return unavailable(res);
+    try {
+      const result = await pool.query(
+        `SELECT agent.slug, agent.display_name, agent.agent_type, agent.description,
+                agent.runtime_status, agent.autonomy_level, agent.data_scope, agent.enabled,
+                agent.approval_required, agent.max_actions_per_hour, agent.daily_budget_usd,
+                agent.model_profile, agent.metadata, agent.sort_order,
+                COALESCE((
+                  SELECT jsonb_agg(jsonb_build_object(
+                    'permission_key', permission.permission_key,
+                    'decision', permission.decision,
+                    'scope', permission.scope,
+                    'reason', permission.reason
+                  ) ORDER BY permission.decision DESC, permission.permission_key)
+                  FROM world_agent_permissions permission
+                  WHERE permission.agent_id=agent.agent_id
+                ), '[]'::jsonb) AS permissions
+         FROM world_agent_profiles agent
+         WHERE agent.is_public=TRUE
+         ORDER BY agent.sort_order, agent.display_name`
+      );
+      const agents = result.rows;
+      return res.set("Cache-Control", "public, max-age=60").json({
+        ok: true, agents, count: result.rowCount ?? agents.length,
+        enabledCount: agents.filter(agent => agent.enabled === true && agent.runtime_status === "active").length,
+        executionEnabled: false,
+        note: "این‌ها الگوهای طراحی عامل هستند؛ همه غیرفعال‌اند، مدل متصل نیست و هیچ اجرای خودکاری انجام نمی‌شود."
+      });
+    } catch (error) { return publicError(res, error, "دریافت فهرست موجودیت‌های هوشمند ممکن نشد."); }
+  });
+
+  router.get("/agents/:slug", async (req, res) => {
+    const slug = String(req.params.slug || "").trim().toLowerCase();
+    if (!/^[a-z0-9-]{2,100}$/.test(slug)) return res.status(400).json({ ok: false, error: "شناسهٔ عامل معتبر نیست." });
+    if (!ready()) return unavailable(res);
+    try {
+      const result = await pool.query(
+        `SELECT agent.slug, agent.display_name, agent.agent_type, agent.description,
+                agent.runtime_status, agent.autonomy_level, agent.data_scope, agent.enabled,
+                agent.approval_required, agent.max_actions_per_hour, agent.daily_budget_usd,
+                agent.model_profile, agent.metadata,
+                COALESCE((
+                  SELECT jsonb_agg(jsonb_build_object(
+                    'permission_key', permission.permission_key,
+                    'decision', permission.decision,
+                    'scope', permission.scope,
+                    'reason', permission.reason
+                  ) ORDER BY permission.decision DESC, permission.permission_key)
+                  FROM world_agent_permissions permission
+                  WHERE permission.agent_id=agent.agent_id
+                ), '[]'::jsonb) AS permissions
+         FROM world_agent_profiles agent
+         WHERE agent.slug=$1 AND agent.is_public=TRUE LIMIT 1`, [slug]
+      );
+      if (!result.rowCount) return res.status(404).json({ ok: false, error: "الگوی عامل هوشمند پیدا نشد." });
+      return res.set("Cache-Control", "public, max-age=60").json({ ok: true, agent: result.rows[0] });
+    } catch (error) { return publicError(res, error, "دریافت جزئیات عامل هوشمند ممکن نشد."); }
+  });
+
   router.get("/sources", async (_req, res) => {
     if (!ready()) return unavailable(res);
     try {
@@ -183,7 +243,7 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
   router.get("/metrics", async (_req, res) => {
     if (!ready()) return unavailable(res);
     try {
-      const [regions, entities, events, systems, geography, sources] = await Promise.all([
+      const [regions, entities, events, systems, geography, sources, agents] = await Promise.all([
         pool.query("SELECT COUNT(*)::int AS count FROM world_regions WHERE lifecycle_status='published'"),
         pool.query("SELECT entity_type, COUNT(*)::int AS count FROM world_entities WHERE lifecycle_status='published' GROUP BY entity_type ORDER BY entity_type"),
         pool.query("SELECT COUNT(*)::int AS count FROM world_events WHERE visibility='public'"),
@@ -193,17 +253,19 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
           COUNT(*) FILTER (WHERE entity_type='neighborhood' AND geometry IS NOT NULL)::int AS neighborhood_geometries,
           COUNT(*) FILTER (WHERE position ? 'lat' AND position ? 'lon')::int AS reference_points
           FROM world_entities WHERE lifecycle_status='published'`),
-        pool.query("SELECT verification_status, license_status, COUNT(*)::int AS count, COUNT(*) FILTER (WHERE geometry_import_allowed=TRUE)::int AS geometry_import_allowed FROM world_data_sources WHERE is_public=TRUE GROUP BY verification_status, license_status ORDER BY verification_status, license_status")
+        pool.query("SELECT verification_status, license_status, COUNT(*)::int AS count, COUNT(*) FILTER (WHERE geometry_import_allowed=TRUE)::int AS geometry_import_allowed FROM world_data_sources WHERE is_public=TRUE GROUP BY verification_status, license_status ORDER BY verification_status, license_status"),
+        pool.query("SELECT runtime_status, autonomy_level, enabled, COUNT(*)::int AS count FROM world_agent_profiles WHERE is_public=TRUE GROUP BY runtime_status, autonomy_level, enabled ORDER BY runtime_status, autonomy_level")
       ]);
       const entityCount = entities.rows.reduce((sum, row) => sum + row.count, 0);
       const systemCount = systems.rows.reduce((sum, row) => sum + row.count, 0);
       const sourceCount = sources.rows.reduce((sum, row) => sum + row.count, 0);
+      const agentCount = agents.rows.reduce((sum, row) => sum + row.count, 0);
       const geo = geography.rows[0] || {};
       return res.set("Cache-Control", "no-store").json({
-        ok: true, worldVersion: "0.9.0", generatedAt: new Date().toISOString(),
+        ok: true, worldVersion: "0.10.0", generatedAt: new Date().toISOString(),
         counts: { regions: regions.rows[0]?.count || 0, entities: entityCount,
-          publicEvents: events.rows[0]?.count || 0, citySystems: systemCount, dataSources: sourceCount },
-        entityTypes: entities.rows, systemStates: systems.rows, sourceStates: sources.rows,
+          publicEvents: events.rows[0]?.count || 0, citySystems: systemCount, dataSources: sourceCount, agentBlueprints: agentCount },
+        entityTypes: entities.rows, systemStates: systems.rows, sourceStates: sources.rows, agentStates: agents.rows,
         geography: geo,
         quality: {
           geometryBoundariesAvailable: Number(geo.district_geometries || 0) > 0 || Number(geo.neighborhood_geometries || 0) > 0,
@@ -211,6 +273,9 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
           sourceRegistryAvailable: sourceCount > 0,
           unverifiedSourcesPresent: sources.rows.some(row => row.verification_status !== "verified" || row.license_status === "unknown" || row.license_status === "not-reviewed"),
           sourceApprovalRequired: true,
+          agentRuntimeEnabled: agents.rows.some(row => row.enabled === true && row.runtime_status === "active"),
+          agentExecutionEnabled: false,
+          agentPrivateDataAccessEnabled: false,
           autonomousOperationsEnabled: false
         },
         note: "شاخص‌ها از رکوردهای منتشرشده پایگاه داده محاسبه می‌شوند؛ نبود دادهٔ زنده یا مرز GIS صریحاً گزارش می‌شود."
@@ -286,17 +351,18 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
   router.get("/snapshot", async (_req, res) => {
     if (!ready()) return unavailable(res);
     try {
-      const [regions, entities, events, clock, systems, sources] = await Promise.all([
+      const [regions, entities, events, clock, systems, sources, agents] = await Promise.all([
         pool.query("SELECT COUNT(*)::int AS count FROM world_regions WHERE lifecycle_status='published'"),
         pool.query("SELECT entity_type, COUNT(*)::int AS count FROM world_entities WHERE lifecycle_status='published' GROUP BY entity_type ORDER BY entity_type"),
         pool.query("SELECT COUNT(*)::int AS count FROM world_events WHERE visibility='public'"),
         pool.query(`SELECT CASE WHEN paused THEN world_anchor_at ELSE world_anchor_at + ((NOW()-real_anchor_at)*speed::double precision) END AS world_time, speed, paused FROM world_simulation_state WHERE clock_id=1`),
         pool.query("SELECT COUNT(*)::int AS count FROM world_systems WHERE is_public=TRUE"),
-        pool.query("SELECT COUNT(*)::int AS count FROM world_data_sources WHERE is_public=TRUE")
+        pool.query("SELECT COUNT(*)::int AS count FROM world_data_sources WHERE is_public=TRUE"),
+        pool.query("SELECT COUNT(*)::int AS count FROM world_agent_profiles WHERE is_public=TRUE")
       ]);
       return res.set("Cache-Control", "no-store").json({
-        ok: true, worldVersion: "0.9.0",
-        counts: { regions: regions.rows[0]?.count || 0, entities: entities.rows.reduce((sum, row) => sum + row.count, 0), publicEvents: events.rows[0]?.count || 0, citySystems: systems.rows[0]?.count || 0, dataSources: sources.rows[0]?.count || 0 },
+        ok: true, worldVersion: "0.10.0",
+        counts: { regions: regions.rows[0]?.count || 0, entities: entities.rows.reduce((sum, row) => sum + row.count, 0), publicEvents: events.rows[0]?.count || 0, citySystems: systems.rows[0]?.count || 0, dataSources: sources.rows[0]?.count || 0, agentBlueprints: agents.rows[0]?.count || 0 },
         entityTypes: entities.rows, clock: clock.rows[0] ? { ...clock.rows[0], ...describeWorldTime(clock.rows[0].world_time) } : null,
         layers: manifest.simulationLayers, activation: manifest.activation
       });
