@@ -125,7 +125,7 @@ async function main() {
 
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
   main().catch((error) => {
-    process.stderr.write(`GeoJSON import failed: ${error.message}\\n`);
+    process.stderr.write(`GeoJSON import failed: ${error.message}\n`);
     process.exitCode = 1;
   });
 }
