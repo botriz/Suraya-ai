@@ -69,6 +69,9 @@ jobs:
           test -s migrations/011_world_simulation_scenarios.sql
           test -s migrations/012_world_citizen_participation_ledger.sql
           test -s migrations/013_world_self_controlled_identity.sql
+          test -s migrations/014_world_identity_revocation.sql
+          grep -q "selfServiceRevocation\":true" migrations/014_world_identity_revocation.sql
+          grep -q "identityRevocation: true" world/world-api.js
           test -s public/world/identity.html
           test -s test/world-identity.test.js
           grep -q "world_identity_challenges" migrations/013_world_self_controlled_identity.sql
