@@ -246,7 +246,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
     const purpose = req.body?.purpose;
     const publicKey = parseEd25519PublicKey(req.body?.publicKey);
     if (!publicKey) return res.status(400).json({ ok: false, error: "کلید عمومی Ed25519 معتبر نیست." });
-    if (!["register","contribution","profile"].includes(purpose)) return res.status(400).json({ ok: false, error: "هدف درخواست هویت معتبر نیست." });
+    if (!["register","contribution","profile","resolve"].includes(purpose)) return res.status(400).json({ ok: false, error: "هدف درخواست هویت معتبر نیست." });
     try {
       await pool.query("DELETE FROM world_identity_challenges WHERE expires_at < NOW() - INTERVAL '1 day' OR consumed_at < NOW() - INTERVAL '1 day'");
       if (purpose === "register") {
@@ -315,6 +315,50 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
       if (client) await client.query("ROLLBACK").catch(() => {});
       if (error.code === "23505") return res.status(409).json({ ok: false, error: "نام مستعار یا کلید قبلاً ثبت شده است." });
       return publicError(res, error, "ثبت هویت خودکنترل‌شده ناموفق بود.");
+    } finally { client?.release(); }
+  });
+
+
+  router.post("/identity/resolve", identityRateLimit, async (req, res) => {
+    if (!ready()) return unavailable(res);
+    const challengeId = String(req.body?.challengeId || "").toLowerCase();
+    const proof = validChallengeInput(req.body?.challenge, req.body?.signature);
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(challengeId) || !proof) return res.status(400).json({ ok: false, error: "چالش یا امضای هویت معتبر نیست." });
+    let client;
+    try {
+      client = await pool.connect();
+      await client.query("BEGIN");
+      const match = await client.query(
+        \`SELECT challenge.key_fingerprint,challenge.challenge_hash,
+                citizen.citizen_id,citizen.public_id,citizen.public_alias,citizen.identity_model,citizen.public_profile
+         FROM world_identity_challenges challenge
+         JOIN world_citizens citizen ON citizen.key_fingerprint=challenge.key_fingerprint
+         WHERE challenge.challenge_id=$1 AND challenge.purpose='resolve'
+           AND challenge.consumed_at IS NULL AND challenge.expires_at>NOW()
+           AND citizen.identity_model='self-controlled-key' AND citizen.account_status='active'
+         FOR UPDATE OF challenge,citizen\`, [challengeId]
+      );
+      if (!match.rowCount || match.rows[0].challenge_hash.trim() !== proof.challengeHash) {
+        await client.query("ROLLBACK"); return res.status(401).json({ ok: false, error: "چالش بازیابی هویت نامعتبر یا منقضی است." });
+      }
+      const citizen = match.rows[0];
+      const keyRow = await client.query("SELECT public_key FROM world_citizens WHERE citizen_id=$1", [citizen.citizen_id]);
+      const key = parseEd25519PublicKey(keyRow.rows[0]?.public_key);
+      if (!key || key.fingerprint !== citizen.key_fingerprint.trim() ||
+          !verifySignature(null, identityProofMessage(proof.challengeBytes, "resolve", {}), key.key, proof.signatureBytes)) {
+        await client.query("ROLLBACK"); return res.status(401).json({ ok: false, error: "اثبات مالکیت کلید نامعتبر است." });
+      }
+      await client.query("UPDATE world_identity_challenges SET consumed_at=NOW() WHERE challenge_id=$1", [challengeId]);
+      await client.query("COMMIT");
+      return res.set("Cache-Control", "no-store").json({
+        ok: true,
+        citizen: { public_id: citizen.public_id, public_alias: citizen.public_alias,
+          identity_model: citizen.identity_model, public_profile: citizen.public_profile },
+        note: "پیوند هویت با امضای کلید خصوصی بازیابی شد؛ هیچ کلید خصوصی از سرور دریافت نمی‌شود."
+      });
+    } catch (error) {
+      if (client) await client.query("ROLLBACK").catch(() => {});
+      return publicError(res, error, "بازیابی پیوند هویت ناموفق بود.");
     } finally { client?.release(); }
   });
 
