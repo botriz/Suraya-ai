@@ -7,6 +7,7 @@ import { createWorldRouter } from "../world/world-api.js";
 let server;
 let baseUrl;
 let capturedLimit;
+let capturedEntityLimit;
 
 before(async () => {
   const app = express();
@@ -20,6 +21,7 @@ before(async () => {
         return { rowCount: 1, rows: [{ slug: params[0] || "tabriz", display_name: "تبریز", region_type: "city" }] };
       }
       if (sql.includes("FROM world_entities entity")) {
+        capturedEntityLimit = params[3];
         if (params[0] === "district") return { rowCount: 1, rows: [{ slug: "tabriz-municipal-district-01", display_name: "منطقهٔ ۱ شهرداری تبریز", entity_type: "district", region_slug: "tabriz", metadata: { districtNumber: 1, mapAccuracy: "schematic" } }] };
         if (params[0] === "neighborhood") return { rowCount: 1, rows: [{ slug: "tabriz-neighborhood-idehloo", display_name: "ایده‌لو", entity_type: "neighborhood", region_slug: "tabriz", parent_slug: "tabriz-municipal-district-01", parent_name: "منطقهٔ ۱ شهرداری تبریز", metadata: { mapAccuracy: "not-mapped" } }] };
         if (params[0] === "tabriz-neighborhood-idehloo") return { rowCount: 1, rows: [{ slug: "tabriz-neighborhood-idehloo", display_name: "ایده‌لو", entity_type: "neighborhood", region_slug: "tabriz", parent_slug: "tabriz-municipal-district-01", parent_name: "منطقهٔ ۱ شهرداری تبریز", metadata: { mapAccuracy: "not-mapped" } }] };
@@ -78,7 +80,7 @@ test("events endpoint clamps requested page size and returns public events", asy
   const response = await fetch(`${baseUrl}/events?limit=500`);
   const body = await response.json();
   assert.equal(response.status, 200);
-  assert.equal(capturedLimit, 250);
+  assert.equal(capturedLimit, 50);
   assert.equal(body.events.length, 1);
 });
 
@@ -102,6 +104,12 @@ test("district entities are available through the public entity filter", async (
   assert.equal(response.status, 200);
   assert.equal(body.entities[0].entity_type, "district");
   assert.equal(body.entities[0].metadata.districtNumber, 1);
+});
+
+test("entity listing supports the full current atlas up to 250 records", async () => {
+  const response = await fetch(`${baseUrl}/entities?limit=999`);
+  assert.equal(response.status, 200);
+  assert.equal(capturedEntityLimit, 250);
 });
 
 test("neighborhood entities can be filtered by their parent district", async () => {
