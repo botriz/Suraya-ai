@@ -9,6 +9,7 @@ COPY server.js ./
 COPY ai ./ai
 COPY health ./health
 COPY routes ./routes
+COPY utils ./utils
 COPY world ./world
 COPY migrations ./migrations
 COPY public ./public
