@@ -41,7 +41,7 @@ VALUES
   '© مشارکت‌کنندگان OpenStreetMap',
   'public','verified','reviewed',TRUE,TRUE,10,
   'منبع نقشهٔ پایهٔ کاوشگر و داده‌های جغرافیایی مشارکتی؛ هنگام استفاده باید انتساب و شرایط ODbL رعایت شود.',
-  '{"usedFor":"public-basemap","liveTiles":true,"geometryImported":false}'
+  '{"usedFor":"public-basemap","tileLayerEnabled":true,"geometryImported":false}'
  ),
  (
   'overpass-api','Overpass API','query-service',
