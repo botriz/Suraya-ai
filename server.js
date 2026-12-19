@@ -131,6 +131,8 @@ async function initializeDatabase() {
       await pool.query(worldScenarios);
       const worldParticipation = await readFile(path.join(__dirname, "migrations", "012_world_citizen_participation_ledger.sql"), "utf8");
       await pool.query(worldParticipation);
+      const worldIdentity = await readFile(path.join(__dirname, "migrations", "013_world_self_controlled_identity.sql"), "utf8");
+      await pool.query(worldIdentity);
       worldDatabaseReady = true;
       console.log("Suraya digital world schema ready");
     } catch (worldError) {
@@ -187,7 +189,7 @@ app.get("/api/capabilities", (_req, res) => {
   res.json({ ok: true, service: "Suraya", capabilities: currentCapabilities() });
 });
 
-app.use("/api/world/v1", createWorldRouter({ pool, isDatabaseReady: () => worldDatabaseReady }));
+app.use("/api/world/v1", createWorldRouter({ pool, isDatabaseReady: () => worldDatabaseReady, rateLimit }));
 app.use("/api/operator/v1", createOperatorRouter({ pool, getToken: () => process.env.SURAYA_OPERATOR_TOKEN }));
 app.use("/api/order", createCustomerOrderRouter({ pool, isDatabaseReady: () => databaseReady }));
 app.use("/api/creator/v1", createCreatorRouter({ engine: contentEngine, rateLimit }));
