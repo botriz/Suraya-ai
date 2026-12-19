@@ -41,6 +41,15 @@ VALUES
  ('world-translation','مترجم جهان','translation','communications','کمک به گسترش محتوای جهان به زبان‌های بیشتر.','یک متن عمومی از جهان را به فارسی، ترکی آذربایجانی یا انگلیسی ترجمه یا ویرایش کنید.',20,100,'{"kind":"translation","virtualOnly":true}')
 ON CONFLICT (slug) DO NOTHING;
 
+UPDATE world_game_activities SET system_slug='mobility' WHERE slug='accessibility-review';
+UPDATE world_game_activities SET system_slug='governance' WHERE slug IN ('scenario-lab','community-care');
+DO $ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='world_game_activity_system_fk' AND conrelid='world_game_activities'::regclass) THEN
+    ALTER TABLE world_game_activities ADD CONSTRAINT world_game_activity_system_fk
+      FOREIGN KEY(system_slug) REFERENCES world_systems(slug) ON DELETE SET NULL;
+  END IF;
+END $;
+
 CREATE TABLE IF NOT EXISTS world_game_characters (
   character_id BIGSERIAL PRIMARY KEY,
   citizen_id BIGINT NOT NULL UNIQUE REFERENCES world_citizens(citizen_id) ON DELETE RESTRICT,
