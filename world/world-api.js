@@ -2,14 +2,14 @@ import express from "express";
 import { describeWorldTime } from "./world-simulation.js";
 
 const manifest = {
-  world: "Suraya", apiVersion: "v1", worldVersion: "0.3.0", stage: "foundation",
+  world: "Suraya", apiVersion: "v1", worldVersion: "0.4.0", stage: "foundation",
   locale: { default: "azb-Arab", available: ["azb-Arab", "fa-IR", "en"] },
   officialLanguage: { name: "Azerbaijani Turkic", dialect: "Tabrizi", script: "Persian" },
   firstPlannedCity: { name: "Tabriz", status: "foundation" },
-  simulationLayers: ["nature", "time", "geography", "environment", "cities", "heritage", "water", "municipal-districts"],
+  simulationLayers: ["nature", "time", "geography", "environment", "cities", "heritage", "water", "municipal-districts", "neighborhoods", "entity-hierarchy"],
   activation: {
     publicReadApi: true, worldExplorer: true, publicRegions: true, publicEntities: true,
-    municipalDistricts: true, entityDetails: true, simulationClock: true, environmentCatalog: true, visitorAccounts: false,
+    municipalDistricts: true, neighborhoods: true, entityHierarchy: true, entityDetails: true, simulationClock: true, environmentCatalog: true, visitorAccounts: false,
     citizenRegistration: false, characters: false, autonomousActions: false,
     virtualLedger: false, realPayments: false
   }
@@ -27,7 +27,7 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
 
   router.get("/status", (_req, res) => {
     res.set("Cache-Control", "no-store").status(200).json({
-      ok: true, world: "Suraya", apiVersion: "v1", worldVersion: "0.3.0",
+      ok: true, world: "Suraya", apiVersion: "v1", worldVersion: "0.4.0",
       stage: "foundation", storage: ready() ? "ready" : "unavailable",
       writable: false, timestamp: new Date().toISOString()
     });
@@ -68,22 +68,45 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
     if (!ready()) return unavailable(res);
     const type = typeof req.query.type === "string" ? req.query.type.trim() : "";
     const region = typeof req.query.region === "string" ? req.query.region.trim().toLowerCase() : "";
-    const allowedTypes = new Set(["city_hub","landmark","nature","water","district","portal","habitat","building"]);
+    const parent = typeof req.query.parent === "string" ? req.query.parent.trim().toLowerCase() : "";
+    const allowedTypes = new Set(["city_hub","landmark","nature","water","district","neighborhood","portal","habitat","building"]);
     if (type && !allowedTypes.has(type)) return res.status(400).json({ ok: false, error: "نوع موجودیت معتبر نیست." });
     if (region && !/^[a-z0-9-]{1,100}$/.test(region)) return res.status(400).json({ ok: false, error: "شناسهٔ منطقه معتبر نیست." });
+    if (parent && !/^[a-z0-9-]{1,120}$/.test(parent)) return res.status(400).json({ ok: false, error: "شناسهٔ موجودیت والد معتبر نیست." });
     const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 30, 1), 100);
     try {
       const result = await pool.query(
         `SELECT entity.slug, entity.display_name, entity.entity_type, region.slug AS region_slug,
-                region.display_name AS region_name, entity.summary, entity.position, entity.metadata, entity.updated_at
+                region.display_name AS region_name, entity.summary, entity.position, entity.metadata, entity.updated_at,
+                parent.slug AS parent_slug, parent.display_name AS parent_name
          FROM world_entities entity LEFT JOIN world_regions region ON region.region_id=entity.region_id
+         LEFT JOIN world_entities parent ON parent.entity_id=entity.parent_entity_id AND parent.lifecycle_status='published'
          WHERE entity.lifecycle_status='published'
            AND ($1::text='' OR entity.entity_type=$1)
            AND ($2::text='' OR region.slug=$2)
-         ORDER BY entity.entity_type, entity.display_name LIMIT $3`, [type, region, limit]
+           AND ($3::text='' OR parent.slug=$3)
+         ORDER BY entity.entity_type, entity.display_name LIMIT $4`, [type, region, parent, limit]
       );
       return res.set("Cache-Control", "public, max-age=60").json({ ok: true, entities: result.rows, count: result.rowCount });
     } catch (error) { return publicError(res, error, "دریافت موجودیت‌های جهان ممکن نشد."); }
+  });
+
+  router.get("/entities/:slug", async (req, res) => {
+    const slug = String(req.params.slug || "").trim().toLowerCase();
+    if (!/^[a-z0-9-]{1,120}$/.test(slug)) return res.status(400).json({ ok: false, error: "شناسهٔ موجودیت معتبر نیست." });
+    if (!ready()) return unavailable(res);
+    try {
+      const result = await pool.query(
+        "SELECT entity.slug, entity.display_name, entity.entity_type, entity.summary, entity.position, " +
+        "entity.metadata, entity.updated_at, region.slug AS region_slug, region.display_name AS region_name, " +
+        "parent.slug AS parent_slug, parent.display_name AS parent_name " +
+        "FROM world_entities entity LEFT JOIN world_regions region ON region.region_id=entity.region_id " +
+        "LEFT JOIN world_entities parent ON parent.entity_id=entity.parent_entity_id AND parent.lifecycle_status='published' " +
+        "WHERE entity.slug=$1 AND entity.lifecycle_status='published' LIMIT 1", [slug]
+      );
+      if (!result.rowCount) return res.status(404).json({ ok: false, error: "موجودیت منتشرشده پیدا نشد." });
+      return res.set("Cache-Control", "public, max-age=60").json({ ok: true, entity: result.rows[0] });
+    } catch (error) { return publicError(res, error, "دریافت جزئیات موجودیت ممکن نشد."); }
   });
 
   router.get("/environment", async (req, res) => {
@@ -140,7 +163,7 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
         pool.query(`SELECT CASE WHEN paused THEN world_anchor_at ELSE world_anchor_at + ((NOW()-real_anchor_at)*speed::double precision) END AS world_time, speed, paused FROM world_simulation_state WHERE clock_id=1`)
       ]);
       return res.set("Cache-Control", "no-store").json({
-        ok: true, worldVersion: "0.3.0",
+        ok: true, worldVersion: "0.4.0",
         counts: { regions: regions.rows[0]?.count || 0, entities: entities.rows.reduce((sum, row) => sum + row.count, 0), publicEvents: events.rows[0]?.count || 0 },
         entityTypes: entities.rows, clock: clock.rows[0] ? { ...clock.rows[0], ...describeWorldTime(clock.rows[0].world_time) } : null,
         layers: manifest.simulationLayers, activation: manifest.activation
