@@ -11,7 +11,7 @@
 a{color:var(--mint);text-decoration:none}.shell{width:min(1440px,100%);margin:auto;padding:0 22px 40px}
 header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 0;border-bottom:1px solid #ffffff18}.brand{font-weight:800;font-size:18px}.brand span{color:var(--mint)}.nav{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
 .hero{padding:28px 0 18px;display:flex;align-items:end;justify-content:space-between;gap:20px}.eyebrow{color:var(--mint);font-size:11px;letter-spacing:.04em}.hero h1{font-size:clamp(25px,4vw,42px);line-height:1.35;margin:5px 0}.hero p{color:var(--muted);max-width:680px;margin:6px 0 0;font-size:13px}.live-pill{border:1px solid #79e6cf55;border-radius:30px;padding:7px 12px;color:var(--mint);font-size:11px;white-space:nowrap}
-.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:12px 0 18px}.stat{padding:12px 15px;border:1px solid var(--line);border-radius:15px;background:#0e1e2dbb}.stat small{display:block;color:var(--muted);font-size:11px}.stat strong{font-size:19px;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:12px 0 18px}.stat{padding:12px 15px;border:1px solid var(--line);border-radius:15px;background:#0e1e2dbb}.stat small{display:block;color:var(--muted);font-size:11px}.stat strong{font-size:19px;font-weight:700}
 .layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(290px,.85fr);gap:14px}.panel{background:linear-gradient(150deg,#14283bdf,#0d1b2bfa);border:1px solid var(--line);border-radius:20px;overflow:hidden;min-width:0}.panel-head{padding:15px 17px;border-bottom:1px solid #ffffff12;display:flex;align-items:center;justify-content:space-between;gap:10px}.panel-head h2{font-size:14px;margin:0}.sub{color:var(--muted);font-size:11px}.scene{min-height:470px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 52% 47%,#22545a 0,#153747 33%,#102538 65%,#0b1a2a 100%);display:grid;place-items:center}
 .scene:before,.scene:after{content:"";position:absolute;inset:-20%;border:1px solid #8cebd422;border-radius:50%;transform:rotate(-25deg) scaleY(.34);pointer-events:none}.scene:after{transform:rotate(38deg) scaleY(.26);border-style:dashed}.sky-wash{position:absolute;inset:0;z-index:0;pointer-events:none;transition:background 2s ease,opacity 2s ease}.scene[data-sky-phase="dawn"] .sky-wash{background:linear-gradient(145deg,#edaa7340,transparent 58%)}.scene[data-sky-phase="day"] .sky-wash{background:radial-gradient(ellipse at 50% 20%,#8fe9ce25,transparent 65%)}.scene[data-sky-phase="dusk"] .sky-wash{background:linear-gradient(145deg,#e77d713d,#7c6db533 55%,transparent)}.scene[data-sky-phase="night"] .sky-wash{background:radial-gradient(ellipse at 50% 25%,#6676b344,transparent 70%)}
 .map{width:min(96%,720px);height:auto;position:relative;z-index:1;filter:drop-shadow(0 20px 35px #0006)}
@@ -32,9 +32,9 @@ footer{padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
 </head>
 <body><div class="shell">
 <header><a class="brand" href="/world/">ثریا <span>· جهان دیجیتال</span></a><nav class="nav"><a href="/world/">درگاه</a><a href="/world/observatory.html">رصدخانه</a><a href="/world/visitors.html">بازدیدکنندگان</a><a href="/world/developers.html">توسعه‌دهندگان</a></nav></header>
-<section class="hero"><div><div class="eyebrow">WORLD CORE · VERSION 0.8.0</div><h1>کاوشگر جهان زنده</h1><p>از تبریز آغاز می‌کنیم: نقشهٔ پایهٔ جغرافیایی با نشانگرهای مکان‌هایی که مختصات مرجع دارند. مرز مناطق و محله‌ها تا زمان دریافت دادهٔ معتبر، نمایش داده نمی‌شوند.</p></div><div class="live-pill" id="apiState">در حال اتصال به هسته جهان…</div></section>
+<section class="hero"><div><div class="eyebrow">WORLD CORE · VERSION 0.9.0</div><h1>کاوشگر جهان زنده</h1><p>از تبریز آغاز می‌کنیم: نقشهٔ پایهٔ جغرافیایی با نشانگرهای مکان‌هایی که مختصات مرجع دارند. مرز مناطق و محله‌ها تا زمان دریافت دادهٔ معتبر، نمایش داده نمی‌شوند.</p></div><div class="live-pill" id="apiState">در حال اتصال به هسته جهان…</div></section>
 <section class="stats">
-<div class="stat"><small>مناطق منتشرشده</small><strong id="regionCount">—</strong></div><div class="stat"><small>موجودیت‌های جهان</small><strong id="entityCount">—</strong></div><div class="stat"><small>رویدادهای عمومی</small><strong id="eventCount">—</strong></div><div class="stat"><small>سامانه‌های شهری</small><strong id="systemCount">—</strong></div><div class="stat"><small>نسخه هسته</small><strong id="version">0.8.0</strong></div>
+<div class="stat"><small>مناطق منتشرشده</small><strong id="regionCount">—</strong></div><div class="stat"><small>موجودیت‌های جهان</small><strong id="entityCount">—</strong></div><div class="stat"><small>رویدادهای عمومی</small><strong id="eventCount">—</strong></div><div class="stat"><small>سامانه‌های شهری</small><strong id="systemCount">—</strong></div><div class="stat"><small>منابع داده</small><strong id="sourceCount">—</strong></div><div class="stat"><small>نسخه هسته</small><strong id="version">0.9.0</strong></div>
 </section>
 <div class="layout">
 <main class="panel"><div class="panel-head"><div><h2>اطلس مناطق شهرداری و محله‌های تبریز</h2><div class="sub">نشانگرها فقط نقاط مرجع ثبت‌شده‌اند؛ مرز مناطق هنوز وارد نشده است</div></div><span class="tag" id="selectedRegion">تبریز</span></div>
@@ -47,9 +47,9 @@ footer{padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
 <section class="panel"><div class="clockbox"><div class="eyebrow">SIMULATION CLOCK</div><div class="clock-time" id="worldClock">--:--:--</div><div class="clock-meta"><span id="clockDate">در حال دریافت…</span><span id="clockSpeed">سرعت ×۱</span><span id="skySeason">فصل</span></div></div><div class="notice">ساعت شبیه‌سازی مستقل از ساعت واقعی است؛ در نسخه فعلی سرعت پایه ×۱ و کنترل توقف/تغییر سرعت هنوز غیرفعال است.</div></section>
 <section class="panel"><div class="panel-head"><h2>ساختار جغرافیایی</h2><span class="sub">اطلس</span></div><div class="region-tree" id="regions"><div class="sub">در حال دریافت مناطق…</div></div></section>
 <section class="panel"><div class="panel-head"><h2>موجودیت‌های این منطقه</h2><span class="sub" id="entityCountLabel">—</span></div><div class="entities" id="entities"><div class="sub">در حال دریافت…</div></div></section>
-<section class="panel"><div class="panel-head"><h2>لایه‌های محیطی</h2><span class="sub">داده توصیفی</span></div><div class="events" id="environmentLayers"><div class="sub">در حال دریافت…</div></div><div class="notice">نقشهٔ پایه © مشارکت‌کنندگان OpenStreetMap. نشانگرها از منابع مکانی ثبت‌شده‌اند؛ مرز مناطق شهرداری و محله‌ها هنوز دادهٔ معتبر ندارند.</div><div class="notice">اندازه‌گیری زندهٔ آب‌وهوا، کیفیت هوا و منابع طبیعی هنوز وصل نشده است.</div></section><section class="panel"><div class="panel-head"><h2>حوزه‌های سامانه‌ای شهر</h2><span class="sub" id="systemStatus">نقشهٔ راه</span></div><div class="events" id="citySystems"><div class="sub">در حال دریافت حوزه‌های شهری…</div></div><div class="notice">این ۱۲ حوزه، کاتالوگ برنامه‌ریزی هستند؛ هیچ‌کدام به‌معنای اتصال به زیرساخت واقعی، حسگر یا اجرای عملیاتی نیستند.</div></section><section class="panel"><div class="panel-head"><h2>رویدادهای جهان</h2><span class="sub">دفتر عمومی</span></div><div class="events" id="events"><div class="sub">در حال دریافت…</div></div></section>
+<section class="panel"><div class="panel-head"><h2>لایه‌های محیطی</h2><span class="sub">داده توصیفی</span></div><div class="events" id="environmentLayers"><div class="sub">در حال دریافت…</div></div><div class="notice">نقشهٔ پایه © مشارکت‌کنندگان OpenStreetMap. نشانگرها از منابع مکانی ثبت‌شده‌اند؛ مرز مناطق شهرداری و محله‌ها هنوز دادهٔ معتبر ندارند.</div><div class="notice">اندازه‌گیری زندهٔ آب‌وهوا، کیفیت هوا و منابع طبیعی هنوز وصل نشده است.</div></section><section class="panel"><div class="panel-head"><h2>حوزه‌های سامانه‌ای شهر</h2><span class="sub" id="systemStatus">نقشهٔ راه</span></div><div class="events" id="citySystems"><div class="sub">در حال دریافت حوزه‌های شهری…</div></div><div class="notice">این ۱۲ حوزه، کاتالوگ برنامه‌ریزی هستند؛ هیچ‌کدام به‌معنای اتصال به زیرساخت واقعی، حسگر یا اجرای عملیاتی نیستند.</div></section><section class="panel"><div class="panel-head"><h2>دفتر منابع و اعتبار داده</h2><span class="sub" id="sourceStatus">منابع ثبت‌شده</span></div><div class="events" id="worldSources"><div class="sub">در حال دریافت دفتر منابع…</div></div><div class="notice">وجود نام یک منبع به‌معنای مجوز بازاستفاده یا دریافت داده نیست. وضعیت دسترسی، انتساب و مجوز هر منبع باید جداگانه بررسی شود.</div></section><section class="panel"><div class="panel-head"><h2>رویدادهای جهان</h2><span class="sub">دفتر عمومی</span></div><div class="events" id="events"><div class="sub">در حال دریافت…</div></div></section>
 </aside></div>
-<footer>ثریا · World Core 0.8.0 · اطلس و کاتالوگ سامانه‌های شهری · حساب شهروندی، کاراکترهای خودمختار، کیف پول و تراکنش هنوز فعال نیستند.</footer>
+<footer>ثریا · World Core 0.9.0 · اطلس، سامانه‌های شهری و دفتر منابع · حساب شهروندی، کاراکترهای خودمختار، کیف پول و تراکنش هنوز فعال نیستند.</footer>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
@@ -176,9 +176,24 @@ footer{padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
    item.append(title,state,summary);host.append(item);
   });
  }
+ function renderSources(data){
+  const host=$("worldSources");host.replaceChildren();
+  $("sourceCount").textContent=new Intl.NumberFormat("fa-IR").format(data.count||0);
+  $("sourceStatus").textContent=(data.importReadyCount||0).toLocaleString("fa-IR")+" منبع مجاز برای ورود هندسه";
+  const accessLabels={public:"دسترسی عمومی", "service-only":"سرویس پرس‌وجو", "access-unverified":"دسترسی تأییدنشده",restricted:"محدود", "research-reference":"مرجع پژوهشی"};
+  const reviewLabels={verified:"تأییدشده", "secondary-reported":"گزارش ثانویه", "research-reference":"مرجع پژوهشی", "pending-review":"نیازمند بازبینی"};
+  data.sources.forEach(source=>{
+   const item=document.createElement("div");item.className="event";
+   const title=document.createElement("strong");title.textContent=source.display_name;
+   const state=document.createElement("small");state.textContent=(accessLabels[source.access_status]||source.access_status)+" · "+(reviewLabels[source.verification_status]||source.verification_status)+" · مجوز: "+source.license_name;
+   const desc=document.createElement("small");desc.textContent=source.description;
+   const link=document.createElement("a");link.textContent="مشاهدهٔ منبع";link.href=source.source_url;link.target="_blank";link.rel="noopener noreferrer";link.style.display="inline-block";link.style.marginTop="5px";
+   item.append(title,state,desc,link);if(source.license_url){const license=document.createElement("a");license.textContent="شرایط مجوز";license.href=source.license_url;license.target="_blank";license.rel="noopener noreferrer";license.style.display="inline-block";license.style.marginTop="5px";license.style.marginRight="10px";item.append(license);}host.append(item);
+  });
+ }
  async function refresh(){
   try{
-   const [snapshot,regions,entities,events,clock,environment,systems]=await Promise.all([get("/snapshot"),get("/regions"),get("/entities?limit=250"),get("/events?limit=8"),get("/clock"),get("/environment"),get("/systems")]);
+   const [snapshot,regions,entities,events,clock,environment,systems,sources]=await Promise.all([get("/snapshot"),get("/regions"),get("/entities?limit=250"),get("/events?limit=8"),get("/clock"),get("/environment"),get("/systems"),get("/sources")]);
    $("apiState").textContent="هسته جهان متصل است · فقط‌خواندنی";
    $("regionCount").textContent=new Intl.NumberFormat("fa-IR").format(snapshot.counts.regions);
    $("entityCount").textContent=new Intl.NumberFormat("fa-IR").format(snapshot.counts.entities);
@@ -189,6 +204,7 @@ footer{padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
    if(!events.events.length){$("events").textContent="هنوز رویداد عمومی ثبت نشده است."}
    else events.events.forEach(event=>{const el=document.createElement("div");el.className="event";const title=document.createElement("strong");title.textContent=event.event_type;const date=document.createElement("small");date.textContent=faDate(event.occurred_at);el.append(title,date);$("events").append(el)});
    renderSystems(systems);
+   renderSources(sources);
    $("environmentLayers").replaceChildren();
    if(!environment.layers.length){$("environmentLayers").textContent="هنوز لایهٔ محیطی منتشرشده‌ای وجود ندارد."}
    else environment.layers.forEach(layer=>{const el=document.createElement("div");el.className="event";const title=document.createElement("strong");title.textContent=({terrain:"ناهمواری و زمین",ecology:"زیست‌بوم",water:"سامانه آبی",climate:"اقلیم",weather:"آب‌وهوا",resources:"منابع"})[layer.layer_type]||layer.layer_type;const desc=document.createElement("small");desc.textContent=(layer.region_name||"جهان")+" · نسخه "+layer.dataset_version+" · داده توصیفی";el.append(title,desc);$("environmentLayers").append(el)});

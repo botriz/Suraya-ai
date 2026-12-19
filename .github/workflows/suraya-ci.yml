@@ -63,6 +63,11 @@ jobs:
           test -s migrations/002_revenue_operations.sql
           test -s migrations/004_autonomous_agent.sql
           test -s migrations/005_customer_tracking.sql
+          test -s migrations/008_world_systems_catalog.sql
+          test -s migrations/009_world_data_sources_registry.sql
+          grep -q "world_systems" migrations/008_world_systems_catalog.sql
+          grep -q "world_data_sources" migrations/009_world_data_sources_registry.sql
+          grep -q "isSourceImportApproved" scripts/import-world-geojson.js
           test -s public/track.html
           grep -q tracking_token_hash migrations/005_customer_tracking.sql
           grep -q /api/order/track/:token server.js

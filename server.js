@@ -123,6 +123,8 @@ async function initializeDatabase() {
       await pool.query(geoJsonGeometry);
       const worldSystems = await readFile(path.join(__dirname, "migrations", "008_world_systems_catalog.sql"), "utf8");
       await pool.query(worldSystems);
+      const worldDataSources = await readFile(path.join(__dirname, "migrations", "009_world_data_sources_registry.sql"), "utf8");
+      await pool.query(worldDataSources);
       worldDatabaseReady = true;
       console.log("Suraya digital world schema ready");
     } catch (worldError) {
