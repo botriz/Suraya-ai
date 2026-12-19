@@ -65,6 +65,9 @@ jobs:
           test -s migrations/005_customer_tracking.sql
           test -s migrations/008_world_systems_catalog.sql
           test -s migrations/009_world_data_sources_registry.sql
+          test -s migrations/010_world_agent_catalog_permissions.sql
+          grep -q "world_agent_profiles" migrations/010_world_agent_catalog_permissions.sql
+          grep -q "agentExecution: false" world/world-api.js
           grep -q "world_systems" migrations/008_world_systems_catalog.sql
           grep -q "world_data_sources" migrations/009_world_data_sources_registry.sql
           grep -q "isSourceImportApproved" scripts/import-world-geojson.js
