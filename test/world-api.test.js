@@ -70,13 +70,15 @@ test("manifest keeps autonomous execution and payments disabled", async () => {
   assert.equal(body.manifest.activation.neighborhoods, true);
   assert.equal(body.manifest.activation.entityHierarchy, true);
   assert.equal(body.manifest.activation.neighborhoodCoverage, "districts-01-to-10-curated");
+  assert.equal(body.manifest.activation.geographicReferencePoints, true);
+  assert.equal(body.manifest.activation.municipalBoundaryGeometry, false);
 });
 
 test("events endpoint clamps requested page size and returns public events", async () => {
   const response = await fetch(`${baseUrl}/events?limit=500`);
   const body = await response.json();
   assert.equal(response.status, 200);
-  assert.equal(capturedLimit, 50);
+  assert.equal(capturedLimit, 250);
   assert.equal(body.events.length, 1);
 });
 
