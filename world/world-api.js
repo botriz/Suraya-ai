@@ -2,7 +2,7 @@ import express from "express";
 import { describeWorldTime } from "./world-simulation.js";
 
 const manifest = {
-  world: "Suraya", apiVersion: "v1", worldVersion: "0.11.0", stage: "expansion",
+  world: "Suraya", apiVersion: "v1", worldVersion: "0.12.0", stage: "expansion",
   locale: { default: "azb-Arab", available: ["azb-Arab", "fa-IR", "en"] },
   officialLanguage: { name: "Azerbaijani Turkic", dialect: "Tabrizi", script: "Persian" },
   firstPlannedCity: { name: "Tabriz", status: "foundation" },
@@ -27,7 +27,7 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
 
   router.get("/status", (_req, res) => {
     res.set("Cache-Control", "no-store").status(200).json({
-      ok: true, world: "Suraya", apiVersion: "v1", worldVersion: "0.11.0",
+      ok: true, world: "Suraya", apiVersion: "v1", worldVersion: "0.12.0",
       stage: "expansion", storage: ready() ? "ready" : "unavailable",
       writable: false, timestamp: new Date().toISOString()
     });
@@ -181,6 +181,100 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
     } catch (error) { return publicError(res, error, "دریافت جزئیات سناریو ممکن نشد."); }
   });
 
+
+  router.get("/participation", async (_req, res) => {
+    if (!ready()) return unavailable(res);
+    try {
+      const [citizens, contributions, points, categories] = await Promise.all([
+        pool.query("SELECT COUNT(*)::int AS count FROM world_citizens WHERE account_status='active' AND public_profile=TRUE"),
+        pool.query("SELECT COUNT(*)::int AS count FROM world_contributions contribution JOIN world_citizens citizen ON citizen.citizen_id=contribution.citizen_id WHERE contribution.review_status='verified' AND contribution.public_visibility=TRUE AND citizen.account_status='active' AND citizen.public_profile=TRUE"),
+        pool.query("SELECT COALESCE(SUM(contribution.reputation_points),0)::int AS total FROM world_contributions contribution JOIN world_citizens citizen ON citizen.citizen_id=contribution.citizen_id WHERE contribution.review_status='verified' AND contribution.public_visibility=TRUE AND citizen.account_status='active' AND citizen.public_profile=TRUE"),
+        pool.query("SELECT contribution.contribution_type, COUNT(*)::int AS verified_count, COALESCE(SUM(contribution.reputation_points),0)::int AS reputation_points FROM world_contributions contribution JOIN world_citizens citizen ON citizen.citizen_id=contribution.citizen_id WHERE contribution.review_status='verified' AND contribution.public_visibility=TRUE AND citizen.account_status='active' AND citizen.public_profile=TRUE GROUP BY contribution.contribution_type ORDER BY verified_count DESC, contribution.contribution_type")
+      ]);
+      return res.set("Cache-Control", "public, max-age=30").json({
+        ok: true, identityModel: "operator-created-pseudonym",
+        counts: {
+          activePublicCitizens: citizens.rows[0]?.count || 0,
+          verifiedPublicContributions: contributions.rows[0]?.count || 0,
+          nonFinancialReputationPoints: points.rows[0]?.total || 0
+        },
+        categories: categories.rows,
+        publicSelfRegistration: false,
+        financialValue: false,
+        note: "امتیازها فقط شاخص مشارکت تأییدشده‌اند؛ پول، توکن، دارایی قابل انتقال یا تعهد مالی نیستند. ثبت‌نام عمومی هنوز فعال نشده است."
+      });
+    } catch (error) { return publicError(res, error, "دریافت شاخص‌های مشارکت ممکن نشد."); }
+  });
+
+  router.get("/participation/contributions", async (req, res) => {
+    if (!ready()) return unavailable(res);
+    const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 20));
+    const type = typeof req.query.type === "string" ? req.query.type.trim() : "";
+    const allowed = new Set(["mapping","heritage","environment","accessibility","translation","research","community-care","software","education","other"]);
+    if (type && !allowed.has(type)) return res.status(400).json({ ok: false, error: "دستهٔ مشارکت معتبر نیست." });
+    try {
+      const result = await pool.query(
+        `SELECT contribution.public_id, contribution.contribution_type, contribution.title,
+                contribution.summary, contribution.reputation_points, contribution.created_at,
+                citizen.public_alias
+         FROM world_contributions contribution
+         JOIN world_citizens citizen ON citizen.citizen_id=contribution.citizen_id
+         WHERE contribution.review_status='verified' AND contribution.public_visibility=TRUE
+           AND citizen.account_status='active' AND citizen.public_profile=TRUE
+           AND ($1::text='' OR contribution.contribution_type=$1)
+         ORDER BY contribution.created_at DESC LIMIT $2`, [type, limit]
+      );
+      return res.set("Cache-Control", "public, max-age=30").json({
+        ok: true, contributions: result.rows, count: result.rowCount,
+        note: "فقط مشارکت‌های تأییدشده و عمومی نمایش داده می‌شوند؛ مدارک خصوصی و یادداشت بازبین منتشر نمی‌شوند."
+      });
+    } catch (error) { return publicError(res, error, "دریافت مشارکت‌های عمومی ممکن نشد."); }
+  });
+
+  router.get("/participation/leaderboard", async (req, res) => {
+    if (!ready()) return unavailable(res);
+    const limit = Math.min(25, Math.max(1, Number.parseInt(req.query.limit, 10) || 10));
+    try {
+      const result = await pool.query(
+        `SELECT citizen.public_id, citizen.public_alias,
+                COUNT(contribution.contribution_id)::int AS verified_contributions,
+                COALESCE(SUM(contribution.reputation_points),0)::int AS reputation_points
+         FROM world_citizens citizen
+         JOIN world_contributions contribution ON contribution.citizen_id=citizen.citizen_id
+         WHERE citizen.account_status='active' AND citizen.public_profile=TRUE
+           AND contribution.review_status='verified' AND contribution.public_visibility=TRUE
+         GROUP BY citizen.citizen_id
+         ORDER BY reputation_points DESC, verified_contributions DESC, citizen.public_alias
+         LIMIT $1`, [limit]
+      );
+      return res.set("Cache-Control", "public, max-age=30").json({
+        ok: true, leaderboard: result.rows, count: result.rowCount,
+        rankingBasis: "verified-non-financial-contributions",
+        note: "رتبه‌بندی صرفاً بر اساس امتیاز غیرمالی مشارکت تأییدشده است و ارزش اقتصادی یا هویت حقوقی را نشان نمی‌دهد."
+      });
+    } catch (error) { return publicError(res, error, "دریافت رتبه‌بندی مشارکت ممکن نشد."); }
+  });
+
+  router.get("/participation/citizens/:publicId", async (req, res) => {
+    const publicId = String(req.params.publicId || "").toLowerCase();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(publicId)) return res.status(400).json({ ok: false, error: "شناسه شهروند معتبر نیست." });
+    if (!ready()) return unavailable(res);
+    try {
+      const result = await pool.query(
+        `SELECT citizen.public_id, citizen.public_alias, citizen.created_at,
+                COUNT(contribution.contribution_id)::int AS verified_contributions,
+                COALESCE(SUM(contribution.reputation_points),0)::int AS reputation_points
+         FROM world_citizens citizen
+         LEFT JOIN world_contributions contribution ON contribution.citizen_id=citizen.citizen_id
+           AND contribution.review_status='verified' AND contribution.public_visibility=TRUE
+         WHERE citizen.public_id=$1 AND citizen.account_status='active' AND citizen.public_profile=TRUE
+         GROUP BY citizen.citizen_id LIMIT 1`, [publicId]
+      );
+      if (!result.rowCount) return res.status(404).json({ ok: false, error: "پروفایل عمومی پیدا نشد." });
+      return res.set("Cache-Control", "public, max-age=30").json({ ok: true, citizen: result.rows[0] });
+    } catch (error) { return publicError(res, error, "دریافت پروفایل عمومی ممکن نشد."); }
+  });
+
   router.get("/agents", async (_req, res) => {
     if (!ready()) return unavailable(res);
     try {
@@ -302,7 +396,7 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
       const scenarioCount = scenarios.rows.reduce((sum, row) => sum + row.count, 0);
       const geo = geography.rows[0] || {};
       return res.set("Cache-Control", "no-store").json({
-        ok: true, worldVersion: "0.11.0", generatedAt: new Date().toISOString(),
+        ok: true, worldVersion: "0.12.0", generatedAt: new Date().toISOString(),
         counts: { regions: regions.rows[0]?.count || 0, entities: entityCount,
           publicEvents: events.rows[0]?.count || 0, citySystems: systemCount, dataSources: sourceCount, agentBlueprints: agentCount, scenarioTemplates: scenarioCount },
         entityTypes: entities.rows, systemStates: systems.rows, sourceStates: sources.rows, agentStates: agents.rows, scenarioStates: scenarios.rows,
@@ -404,7 +498,7 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
         pool.query("SELECT COUNT(*)::int AS count FROM world_scenarios WHERE is_public=TRUE")
       ]);
       return res.set("Cache-Control", "no-store").json({
-        ok: true, worldVersion: "0.11.0",
+        ok: true, worldVersion: "0.12.0",
         counts: { regions: regions.rows[0]?.count || 0, entities: entities.rows.reduce((sum, row) => sum + row.count, 0), publicEvents: events.rows[0]?.count || 0, citySystems: systems.rows[0]?.count || 0, dataSources: sources.rows[0]?.count || 0, agentBlueprints: agents.rows[0]?.count || 0, scenarioTemplates: scenarios.rows[0]?.count || 0 },
         entityTypes: entities.rows, clock: clock.rows[0] ? { ...clock.rows[0], ...describeWorldTime(clock.rows[0].world_time) } : null,
         layers: manifest.simulationLayers, activation: manifest.activation
