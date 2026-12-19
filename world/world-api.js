@@ -2,14 +2,14 @@ import express from "express";
 import { describeWorldTime } from "./world-simulation.js";
 
 const manifest = {
-  world: "Suraya", apiVersion: "v1", worldVersion: "0.5.0", stage: "foundation",
+  world: "Suraya", apiVersion: "v1", worldVersion: "0.6.0", stage: "foundation",
   locale: { default: "azb-Arab", available: ["azb-Arab", "fa-IR", "en"] },
   officialLanguage: { name: "Azerbaijani Turkic", dialect: "Tabrizi", script: "Persian" },
   firstPlannedCity: { name: "Tabriz", status: "foundation" },
   simulationLayers: ["nature", "time", "geography", "environment", "cities", "heritage", "water", "municipal-districts", "neighborhoods", "entity-hierarchy"],
   activation: {
     publicReadApi: true, worldExplorer: true, publicRegions: true, publicEntities: true,
-    municipalDistricts: true, neighborhoods: true, entityHierarchy: true, entityDetails: true, neighborhoodCoverage: "districts-01-to-10-curated", simulationClock: true, environmentCatalog: true, visitorAccounts: false,
+    municipalDistricts: true, neighborhoods: true, entityHierarchy: true, entityDetails: true, neighborhoodCoverage: "districts-01-to-10-curated", geographicReferencePoints: true, municipalBoundaryGeometry: false, simulationClock: true, environmentCatalog: true, visitorAccounts: false,
     citizenRegistration: false, characters: false, autonomousActions: false,
     virtualLedger: false, realPayments: false
   }
@@ -27,7 +27,7 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
 
   router.get("/status", (_req, res) => {
     res.set("Cache-Control", "no-store").status(200).json({
-      ok: true, world: "Suraya", apiVersion: "v1", worldVersion: "0.5.0",
+      ok: true, world: "Suraya", apiVersion: "v1", worldVersion: "0.6.0",
       stage: "foundation", storage: ready() ? "ready" : "unavailable",
       writable: false, timestamp: new Date().toISOString()
     });
@@ -73,7 +73,7 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
     if (type && !allowedTypes.has(type)) return res.status(400).json({ ok: false, error: "نوع موجودیت معتبر نیست." });
     if (region && !/^[a-z0-9-]{1,100}$/.test(region)) return res.status(400).json({ ok: false, error: "شناسهٔ منطقه معتبر نیست." });
     if (parent && !/^[a-z0-9-]{1,120}$/.test(parent)) return res.status(400).json({ ok: false, error: "شناسهٔ موجودیت والد معتبر نیست." });
-    const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 30, 1), 100);
+    const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 30, 1), 250);
     try {
       const result = await pool.query(
         `SELECT entity.slug, entity.display_name, entity.entity_type, region.slug AS region_slug,
@@ -163,7 +163,7 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
         pool.query(`SELECT CASE WHEN paused THEN world_anchor_at ELSE world_anchor_at + ((NOW()-real_anchor_at)*speed::double precision) END AS world_time, speed, paused FROM world_simulation_state WHERE clock_id=1`)
       ]);
       return res.set("Cache-Control", "no-store").json({
-        ok: true, worldVersion: "0.5.0",
+        ok: true, worldVersion: "0.6.0",
         counts: { regions: regions.rows[0]?.count || 0, entities: entities.rows.reduce((sum, row) => sum + row.count, 0), publicEvents: events.rows[0]?.count || 0 },
         entityTypes: entities.rows, clock: clock.rows[0] ? { ...clock.rows[0], ...describeWorldTime(clock.rows[0].world_time) } : null,
         layers: manifest.simulationLayers, activation: manifest.activation
