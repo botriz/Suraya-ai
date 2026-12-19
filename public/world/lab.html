@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07121f"><meta name="description" content="آزمایشگاه پیش‌نمایش سناریوهای فرضی جهان دیجیتال ثریا.">
+<title>آزمایشگاه شبیه‌سازی | ثریا</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07121f;--panel:#102238;--line:#29465b;--text:#eff8f7;--muted:#9bb3bd;--mint:#79e6cf;--gold:#e9c27b;--red:#f18f91}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 0,#24515a66,transparent 38%),var(--bg);color:var(--text);font:15px/1.8 Vazirmatn,system-ui,sans-serif}.wrap{max-width:900px;margin:auto;padding:18px 14px 50px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #ffffff20;padding-bottom:15px}.brand{font-weight:800;font-size:19px}.brand b{color:var(--mint)}a{color:var(--mint);text-decoration:none}.panel{background:linear-gradient(145deg,#132a40,#0c1b2b);border:1px solid var(--line);border-radius:18px;padding:17px;margin-top:15px}.muted{color:var(--muted);font-size:13px}.notice{border-right:3px solid var(--gold);padding:9px 12px;background:#e9c27b12;border-radius:8px;color:#e8d5b2;font-size:13px;margin-top:12px}.field{display:grid;gap:5px;margin:12px 0}.field label{font-size:13px;color:var(--muted)}select,input{width:100%;background:#081726;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit;min-height:46px}button{border:0;border-radius:11px;padding:12px 18px;background:var(--mint);color:#08211f;font:700 14px Vazirmatn;min-height:46px;width:100%;margin-top:8px}button:disabled{opacity:.55}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.result{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}.metric{border:1px solid var(--line);border-radius:12px;padding:12px;background:#071726}.metric strong{display:block;font-size:21px;color:var(--mint);direction:ltr;text-align:right}.metric span{display:block;color:var(--muted);font-size:12px}.status{margin-top:10px;color:var(--muted);font-size:13px}.error{color:var(--red)}.assessment{font-size:17px;font-weight:800;margin-top:12px}.assumptions{padding-right:20px;color:var(--muted);font-size:13px}footer{color:var(--muted);font-size:12px;text-align:center;padding:22px}@media(max-width:520px){.grid,.result{grid-template-columns:1fr}.wrap{padding-inline:11px}.panel{padding:14px}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="top"><div class="brand">ثریا <b>· آزمایشگاه جهان</b></div><a href="/world/explorer.html">بازگشت به کاوشگر ←</a></header>
+<section class="panel"><h1>پیش‌نمایش سناریوهای جهان</h1><p class="muted">شش مدل محاسباتی قطعی برای بررسی فرضیه‌ها؛ پارامترها را تغییر بده و نتیجهٔ عددی را ببین.</p>
+<div class="notice">این نسخه از دادهٔ فرضی استفاده می‌کند؛ به حسگر، شبکهٔ شهری یا دادهٔ زنده تبریز متصل نیست. نتایج، پیش‌بینی رسمی یا توصیهٔ عملیاتی نیستند و هیچ اثر بیرونی ندارند.</div>
+<div class="field"><label for="scenario">سناریو</label><select id="scenario"><option>در حال دریافت مدل‌ها…</option></select></div>
+<div id="inputs" class="grid"></div><button id="run" disabled>محاسبهٔ پیش‌نمایش</button><div id="status" class="status">در حال بارگذاری مدل‌ها…</div></section>
+<section class="panel"><h2>نتیجهٔ محاسبه</h2><div id="result" class="muted">پس از انتخاب سناریو و اجرای پیش‌نمایش، شاخص‌ها اینجا نمایش داده می‌شوند.</div></section>
+<footer>Suraya World Core 0.15.0 · مدل قطعی و فرضی · بدون دادهٔ زنده یا اثر عملیاتی</footer>
+</main>
+<script>
+(()=> {
+ const $=id=>document.getElementById(id);let models=[],selected=null;
+ const api="/api/world/v1";
+ const faNumber=value=>Number(value).toLocaleString("fa-IR",{maximumFractionDigits:2});
+ async function request(url,options){const response=await fetch(api+url,options);const body=await response.json().catch(()=>({error:"پاسخ سرور قابل خواندن نیست."}));if(!response.ok)throw new Error(body.error||"درخواست ناموفق بود.");return body;}
+ function renderInputs(){
+  selected=models.find(x=>x.slug===$("scenario").value);$("inputs").replaceChildren();
+  if(!selected)return;
+  selected.inputs.forEach(field=>{
+   const wrap=document.createElement("div");wrap.className="field";
+   const label=document.createElement("label");label.textContent=field.label||field.key;label.htmlFor="field-"+field.key;
+   const input=document.createElement("input");input.id="field-"+field.key;input.type="number";input.step="any";input.min=String(field.min);input.max=String(field.max);input.value=String(field.default);
+   input.dataset.key=field.key;wrap.append(label,input);$("inputs").append(wrap);
+  });
+  $("status").textContent="مقادیر اولیه فرضی هستند؛ می‌توانی آن‌ها را تغییر بدهی.";
+ }
+ function renderResult(preview){
+  const grid=document.createElement("div");grid.className="result";
+  preview.indicators.forEach(item=>{
+   const card=document.createElement("div");card.className="metric";
+   const value=document.createElement("strong");value.textContent=faNumber(item.value)+" "+item.unit;
+   const label=document.createElement("span");label.textContent=item.label;
+   card.append(value,label);grid.append(card);
+  });
+  const assessment=document.createElement("div");assessment.className="assessment";assessment.textContent="ارزیابی مدل: "+preview.assessment;
+  const note=document.createElement("p");note.className="muted";note.textContent="مدل: "+preview.model+" · زمان محاسبه: "+new Date(preview.generatedAt).toLocaleString("fa-IR");
+  const list=document.createElement("ul");list.className="assumptions";preview.assumptions.forEach(text=>{const li=document.createElement("li");li.textContent=text;list.append(li)});
+  const safety=document.createElement("div");safety.className="notice";safety.textContent="دادهٔ زنده: متصل نیست · کالیبراسیون تبریز: انجام نشده · اثر بیرونی: غیرفعال";
+  $("result").replaceChildren(grid,assessment,note,list,safety);
+ }
+ async function init(){
+  try{
+   const data=await request("/simulation/models");models=data.models;
+   $("scenario").replaceChildren();
+   models.forEach(model=>{const option=document.createElement("option");option.value=model.slug;option.textContent=model.label;$("scenario").append(option)});
+   $("run").disabled=false;renderInputs();$("status").textContent="مدل‌ها آماده‌اند.";
+  }catch(error){$("status").textContent=error.message;$("status").classList.add("error")}
+ }
+ $("scenario").addEventListener("change",renderInputs);
+ $("run").addEventListener("click",async()=>{
+  if(!selected)return;const inputs={};$("inputs").querySelectorAll("input").forEach(input=>{inputs[input.dataset.key]=Number(input.value)});
+  $("run").disabled=true;$("status").textContent="در حال محاسبه…";
+  try{const data=await request("/scenarios/"+selected.slug+"/preview",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({inputs})});renderResult(data.preview);$("status").textContent="پیش‌نمایش محاسبه شد."}
+  catch(error){$("status").textContent=error.message;$("status").classList.add("error")}
+  finally{$("run").disabled=false}
+ });
+ init();
+})();
+</script></body></html>
