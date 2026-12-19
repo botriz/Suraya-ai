@@ -2,6 +2,7 @@ import express from "express";
 import { timingSafeEqual } from "node:crypto";
 
 const allowedStatuses = new Set(["pending", "quoted", "accepted", "in_progress", "delivered", "cancelled"]);
+const operatorWritableStatuses = new Set(["pending", "quoted", "in_progress", "delivered", "cancelled"]);
 
 export function createOperatorRouter({ pool, getToken }) {
   const router = express.Router();
@@ -73,10 +74,11 @@ export function createOperatorRouter({ pool, getToken }) {
       ? null : Number(req.body.quotedAmount);
     const currency = typeof req.body?.quotedCurrency === "string" ? req.body.quotedCurrency.trim().toUpperCase() : null;
     if (!/^SUR-[A-F0-9]{10}$/.test(publicId)) return res.status(400).json({ ok: false, error: "کد سفارش معتبر نیست." });
-    if (!allowedStatuses.has(status)) return res.status(400).json({ ok: false, error: "وضعیت سفارش معتبر نیست." });
+    if (!operatorWritableStatuses.has(status)) return res.status(400).json({ ok: false, error: "تأیید پیشنهاد قیمت فقط باید توسط مشتری انجام شود." });
     if (note !== null && note.length > 2000) return res.status(400).json({ ok: false, error: "یادداشت بیش از حد طولانی است." });
     if (amount !== null && (!Number.isFinite(amount) || amount <= 0 || amount > 1000000000)) return res.status(400).json({ ok: false, error: "مبلغ پیشنهادی معتبر نیست." });
     if (amount !== null && !currency) return res.status(400).json({ ok: false, error: "برای ثبت مبلغ، واحد پول را صریح انتخاب کنید." });
+    if (status === "quoted" && (amount === null || !currency)) return res.status(400).json({ ok: false, error: "برای ارسال پیشنهاد قیمت، مبلغ و واحد پول الزامی است." });
     if (currency && !["USD", "IRR", "IRT", "EUR"].includes(currency)) return res.status(400).json({ ok: false, error: "واحد پول پشتیبانی نمی‌شود." });
 
     let client;
@@ -92,6 +94,13 @@ export function createOperatorRouter({ pool, getToken }) {
              updated_at = NOW(),
              delivered_at = CASE WHEN $2 = 'delivered' THEN COALESCE(delivered_at, NOW()) ELSE delivered_at END
          WHERE public_id = $1
+           AND (
+             ($2 = 'pending' AND status = 'pending') OR
+             ($2 = 'quoted' AND status IN ('pending', 'quoted')) OR
+             ($2 = 'in_progress' AND status = 'accepted') OR
+             ($2 = 'delivered' AND status = 'in_progress') OR
+             ($2 = 'cancelled' AND status IN ('pending', 'quoted', 'accepted', 'in_progress'))
+           )
          RETURNING public_id, status, quoted_amount, quoted_currency, operator_note, updated_at, delivered_at`,
         [publicId, status, note, amount, currency]
       );
