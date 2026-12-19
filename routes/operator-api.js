@@ -1,6 +1,7 @@
 import express from "express";
 import { timingSafeEqual, createHash, randomUUID } from "node:crypto";
 import { reputationPolicySummary, suggestReputationPoints } from "../world/reputation-policy.js";
+import { progressionFor } from "../world/game-progression.js";
 
 const allowedStatuses = new Set(["pending", "quoted", "accepted", "in_progress", "delivered", "cancelled"]);
 const operatorWritableStatuses = new Set(["pending", "quoted", "in_progress", "delivered", "cancelled"]);
@@ -417,6 +418,69 @@ export function createOperatorRouter({ pool, getToken }) {
     } finally { client?.release(); }
   });
 
+
+
+  router.patch("/world/game/claims/:claimId/review",async(req,res)=>{
+    if(!pool) return res.status(503).json({ok:false,error:"پایگاه داده در دسترس نیست."});
+    const claimId=String(req.params.claimId||"").toLowerCase(),status=req.body?.status;
+    const note=typeof req.body?.reviewerNote==="string"?req.body.reviewerNote.trim():"";
+    const requestedXp=req.body?.xpAwarded===undefined?null:Number(req.body.xpAwarded);
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(claimId)) return res.status(400).json({ok:false,error:"شناسه گزارش معتبر نیست."});
+    if(!["approved","rejected","needs_revision"].includes(status)) return res.status(400).json({ok:false,error:"وضعیت بازبینی معتبر نیست."});
+    if(note.length>1000||(status!=="approved"&&note.length<5)) return res.status(400).json({ok:false,error:"برای رد یا درخواست اصلاح، دلیل حداقل ۵ نویسه‌ای لازم است."});
+    let client;
+    try{
+      client=await pool.connect();await client.query("BEGIN");
+      const selected=await client.query(
+        `SELECT claim.claim_id,claim.citizen_id,claim.activity_slug,claim.review_status,activity.base_xp,
+                character.total_xp,character.level,character.skill_points
+         FROM world_game_activity_claims claim JOIN world_game_activities activity ON activity.slug=claim.activity_slug
+         JOIN world_game_characters character ON character.citizen_id=claim.citizen_id
+         WHERE claim.claim_id=$1 FOR UPDATE OF claim,character`,[claimId]);
+      if(!selected.rowCount){await client.query("ROLLBACK");return res.status(404).json({ok:false,error:"گزارش مأموریت پیدا نشد."});}
+      const item=selected.rows[0];
+      if(!["pending","needs_revision"].includes(item.review_status)){await client.query("ROLLBACK");return res.status(409).json({ok:false,error:"این گزارش قبلاً نهایی شده است."});}
+      const xp=status==="approved"?(requestedXp===null?Number(item.base_xp):requestedXp):0;
+      if(!Number.isInteger(xp)||xp<0||xp>Number(item.base_xp)){await client.query("ROLLBACK");return res.status(400).json({ok:false,error:"XP تأییدی باید بین صفر و سقف مأموریت باشد."});}
+      const updated=await client.query(
+        `UPDATE world_game_activity_claims SET review_status=$2,xp_awarded=$3,reviewer_note=$4,reviewed_at=NOW()
+         WHERE claim_id=$1 RETURNING claim_id,citizen_id,activity_slug,review_status,xp_awarded,reviewer_note,reviewed_at`,
+        [claimId,status,xp,note||null]);
+      let character=null;
+      if(status==="approved"){
+        const progression=progressionFor(Number(item.total_xp)+xp);
+        const changed=await client.query(
+          `UPDATE world_game_characters SET total_xp=total_xp+$2,level=$3,
+             skill_points=skill_points+CASE WHEN $3>level THEN $3-level ELSE 0 END,updated_at=NOW()
+           WHERE citizen_id=$1 RETURNING character_name,total_xp,level,skill_points`,
+          [item.citizen_id,xp,progression.level]);
+        character=changed.rows[0];
+      }
+      const audit=await appendParticipationEvent(client,{eventType:"game.activity_claim_reviewed",citizenId:item.citizen_id,
+        payload:{claimId,activitySlug:item.activity_slug,status,xpAwarded:xp,reviewerNote:note||null,progressionVersion:"suraya-game-progression-v1"}});
+      await client.query("COMMIT");
+      return res.json({ok:true,claim:updated.rows[0],character,audit});
+    }catch(error){
+      if(client) await client.query("ROLLBACK").catch(()=>{});
+      console.error("World game activity review failed:",error.message);
+      return res.status(500).json({ok:false,error:"بازبینی مأموریت ناموفق بود."});
+    }finally{client?.release();}
+  });
+
+  router.get("/world/game/claims",async(req,res)=>{
+    if(!pool) return res.status(503).json({ok:false,error:"پایگاه داده در دسترس نیست."});
+    const status=["pending","approved","rejected","needs_revision"].includes(req.query.status)?req.query.status:"pending";
+    const limit=Math.min(100,Math.max(1,Number.parseInt(req.query.limit,10)||50));
+    try{
+      const result=await pool.query(
+        `SELECT claim.claim_id,claim.activity_slug,activity.display_name,activity.base_xp,claim.evidence_text,claim.evidence_url,
+                claim.review_status,claim.created_at,citizen.public_id,citizen.public_alias
+         FROM world_game_activity_claims claim JOIN world_game_activities activity ON activity.slug=claim.activity_slug
+         JOIN world_citizens citizen ON citizen.citizen_id=claim.citizen_id
+         WHERE claim.review_status=$1 ORDER BY claim.created_at ASC LIMIT $2`,[status,limit]);
+      return res.json({ok:true,claims:result.rows,count:result.rowCount});
+    }catch(error){console.error("World game claims read failed:",error.message);return res.status(500).json({ok:false,error:"دریافت گزارش‌های مأموریت ناموفق بود."});}
+  });
 
   router.get("/world/participation/audit/verify", async (_req, res) => {
     if (!pool) return res.status(503).json({ ok: false, error: "پایگاه داده در دسترس نیست." });
