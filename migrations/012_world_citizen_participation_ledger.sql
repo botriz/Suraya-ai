@@ -68,6 +68,7 @@ CREATE TABLE IF NOT EXISTS world_participation_events (
   citizen_id BIGINT REFERENCES world_citizens(citizen_id) ON DELETE RESTRICT,
   contribution_id BIGINT REFERENCES world_contributions(contribution_id) ON DELETE RESTRICT,
   payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+  canonical_payload TEXT NOT NULL,
   previous_hash CHAR(64) NOT NULL,
   event_hash CHAR(64) NOT NULL UNIQUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
