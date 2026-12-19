@@ -24,7 +24,7 @@ const publicError = (res, error, message) => {
   return res.status(503).json({ ok: false, error: message });
 };
 
-export function createWorldRouter({ pool, isDatabaseReady }) {
+export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
   const router = express.Router();
   const ready = () => Boolean(pool && isDatabaseReady());
   const unavailable = (res) => res.status(503).json({ ok: false, error: "پایگاه دادهٔ جهان هنوز آماده نیست." });
