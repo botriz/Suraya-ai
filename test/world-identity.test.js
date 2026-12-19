@@ -53,7 +53,7 @@ const pool = {
         }
         if (sql.includes("SELECT challenge.key_fingerprint,challenge.challenge_hash")) {
           const row = challenges.get(params[0]); const found = row ? citizens.get(row.key_fingerprint) : null;
-          return row && row.purpose === "resolve" && !row.consumed_at && found
+          return row && ["resolve","revoke"].includes(row.purpose) && !row.consumed_at && found
             ? { rowCount: 1, rows: [{ key_fingerprint: row.key_fingerprint, challenge_hash: row.challenge_hash, citizen_id: found.citizen_id, public_id: found.public_id, public_alias: found.public_alias, identity_model: found.identity_model, public_profile: found.public_profile }] }
             : { rowCount: 0, rows: [] };
         }
@@ -78,6 +78,8 @@ const pool = {
           citizen = { citizen_id: 7 + citizens.size, public_id: params[0], public_alias: params[1], display_name: params[2], identity_model: "self-controlled-key", public_key: params[2], key_fingerprint: params[3], public_profile: false, account_status: "active" }; citizens.set(citizen.key_fingerprint, citizen);
           return { rowCount: 1, rows: [{ citizen_id: citizen.citizen_id, public_id: citizen.public_id, public_alias: citizen.public_alias, identity_model: citizen.identity_model, public_profile: citizen.public_profile, created_at: new Date().toISOString() }] };
         }
+        if (sql.includes("UPDATE world_citizens SET account_status='suspended'")) { const found = [...citizens.values()].find(item => item.citizen_id === params[0]); found.account_status = "suspended"; found.public_profile = false; return { rowCount: 1, rows: [] }; }
+        if (sql.includes("UPDATE world_contributions SET public_visibility=FALSE")) return { rowCount: contributions.length, rows: [] };
         if (sql.includes("UPDATE world_citizens SET public_profile")) {
           const found = [...citizens.values()].find(item => item.citizen_id === params[0]); found.public_profile = params[1];
           return { rowCount: 1, rows: [] };
@@ -220,6 +222,25 @@ test("contribution payload cannot be altered after the citizen signs it", async 
     body: JSON.stringify({ challengeId: issued.challengeId, challenge: issued.challenge, signature, ...signedPayload, title: "عنوان دستکاری‌شده" })
   });
   assert.equal(response.status, 401);
+});
+
+test("citizen can revoke identity with signed proof and withdraw public visibility", async () => {
+  const issued = await challenge("revoke");
+  const payload = { confirm: true };
+  const response = await fetch(baseUrl + "/api/world/v1/identity/revoke", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ challengeId: issued.challengeId, challenge: issued.challenge, signature: signed(issued.challenge, "revoke", payload), ...payload })
+  });
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.revoked, true);
+  assert.equal(body.publicProfile, false);
+  assert.equal(citizen.account_status, "suspended");
+  const nextChallenge = await fetch(baseUrl + "/api/world/v1/identity/challenge", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ publicKey, purpose: "profile" })
+  });
+  assert.equal(nextChallenge.status, 404);
 });
 
 test("identity migration stores public keys only and one-time challenge hashes", async () => {
