@@ -69,7 +69,7 @@ const pool = {
         }
         if (sql.includes("SELECT public_key FROM world_citizens")) { const found = [...citizens.values()].find(item => item.citizen_id === params[0]); return { rowCount: found ? 1 : 0, rows: found ? [{ public_key: found.public_key }] : [] }; }
         if (sql.includes("INSERT INTO world_citizens")) {
-          citizen = { citizen_id: 7 + citizens.size, public_id: params[0], public_alias: params[1], display_name: params[2], identity_model: "self-controlled-key", public_key: params[3], key_fingerprint: params[4], public_profile: false, account_status: "active" }; citizens.set(citizen.key_fingerprint, citizen);
+          citizen = { citizen_id: 7 + citizens.size, public_id: params[0], public_alias: params[1], display_name: params[2], identity_model: "self-controlled-key", public_key: params[2], key_fingerprint: params[3], public_profile: false, account_status: "active" }; citizens.set(citizen.key_fingerprint, citizen);
           return { rowCount: 1, rows: [citizen] };
         }
         if (sql.includes("UPDATE world_citizens SET public_profile")) {
