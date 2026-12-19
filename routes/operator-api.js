@@ -167,7 +167,7 @@ export function createOperatorRouter({ pool, getToken }) {
       await client.query("COMMIT");
       res.json({ ok: true, order: updated.rows[0] });
     } catch (error) {
-      if (client) await client.query("ROLLBACK").catch(() => {});
+      if (client) if (client) await client.query("ROLLBACK").catch(() => {});
       console.error("Operator order update failed:", error.message);
       res.status(500).json({ ok: false, error: "به‌روزرسانی سفارش ناموفق بود." });
     } finally {
@@ -223,7 +223,7 @@ export function createOperatorRouter({ pool, getToken }) {
       await client.query("COMMIT");
       return res.status(201).json({ ok: true, citizen, audit });
     } catch (error) {
-      await client.query("ROLLBACK").catch(() => {});
+      if (client) await client.query("ROLLBACK").catch(() => {});
       if (error.code === "23505") return res.status(409).json({ ok: false, error: "این نام نمایشی قبلاً ثبت شده است." });
       console.error("World citizen creation failed:", error.message);
       return res.status(500).json({ ok: false, error: "ثبت شهروند دیجیتال ناموفق بود." });
@@ -253,7 +253,7 @@ export function createOperatorRouter({ pool, getToken }) {
       await client.query("COMMIT");
       return res.json({ ok: true, citizen: { public_id: citizen.public_id, public_alias: citizen.public_alias, account_status: citizen.account_status }, audit });
     } catch (error) {
-      await client.query("ROLLBACK").catch(() => {});
+      if (client) await client.query("ROLLBACK").catch(() => {});
       console.error("World citizen status update failed:", error.message);
       return res.status(500).json({ ok: false, error: "تغییر وضعیت شهروند ناموفق بود." });
     } finally { client?.release(); }
@@ -325,7 +325,7 @@ export function createOperatorRouter({ pool, getToken }) {
       await client.query("COMMIT");
       return res.status(201).json({ ok: true, contribution, audit });
     } catch (error) {
-      await client.query("ROLLBACK").catch(() => {});
+      if (client) await client.query("ROLLBACK").catch(() => {});
       console.error("World contribution submission failed:", error.message);
       return res.status(500).json({ ok: false, error: "ثبت مشارکت ناموفق بود." });
     } finally { client?.release(); }
@@ -367,7 +367,7 @@ export function createOperatorRouter({ pool, getToken }) {
       await client.query("COMMIT");
       return res.json({ ok: true, contribution: { public_id: item.public_id, title: item.title, review_status: item.review_status, reputation_points: item.reputation_points, public_visibility: item.public_visibility }, audit });
     } catch (error) {
-      await client.query("ROLLBACK").catch(() => {});
+      if (client) await client.query("ROLLBACK").catch(() => {});
       console.error("World contribution review failed:", error.message);
       return res.status(500).json({ ok: false, error: "بازبینی مشارکت ناموفق بود." });
     } finally { client?.release(); }
