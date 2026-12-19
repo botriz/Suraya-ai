@@ -99,6 +99,23 @@ VALUES
   '{"version":"0.2.0","entityCount":8,"sourceMode":"curated-static-baseline"}'::jsonb)
 ON CONFLICT (idempotency_key) DO NOTHING;
 
+INSERT INTO world_environment_layers(region_id, layer_type, dataset_version, data, source_reference, review_status)
+SELECT region.region_id, seed.layer_type, 'curated-0.2.0', seed.data::jsonb,
+       'Suraya curated baseline; descriptive only, not a live sensor feed', 'published'
+FROM (VALUES
+ ('tabriz','terrain','{"description":"لایهٔ پایهٔ ناهمواری و جایگاه شهری تبریز؛ نقشهٔ ارتفاعی دقیق هنوز وارد نشده است.","dataMode":"descriptive","live":false}'),
+ ('tabriz','ecology','{"description":"چارچوب توصیفی فضای سبز شهری و زیست‌بوم پیرامونی؛ دادهٔ پوشش گیاهی و تنوع زیستی هنوز نیازمند منبع معتبر است.","dataMode":"descriptive","live":false}'),
+ ('urmia-lake','water','{"description":"لایهٔ توصیفی دریاچه ارومیه؛ سطح آب، شوری و کیفیت آب به منبع پایش زنده متصل نیست.","dataMode":"descriptive","live":false}'),
+ ('tabriz','climate','{"description":"جایگاه اقلیمی منطقه برای توسعهٔ آینده؛ پیش‌بینی و اندازه‌گیری زنده ارائه نمی‌شود.","dataMode":"descriptive","live":false}')
+) AS seed(region_slug,layer_type,data)
+JOIN world_regions region ON region.slug=seed.region_slug
+WHERE NOT EXISTS (
+ SELECT 1 FROM world_environment_layers existing
+ WHERE existing.region_id=region.region_id
+   AND existing.layer_type=seed.layer_type
+   AND existing.dataset_version='curated-0.2.0'
+);
+
 INSERT INTO world_schema_migrations(version)
 VALUES ('002_world_expansion')
 ON CONFLICT (version) DO NOTHING;
