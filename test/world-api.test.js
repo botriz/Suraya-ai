@@ -13,7 +13,7 @@ before(async () => {
   const pool = {
     async query(_sql, params) {
       capturedLimit = params[0];
-      return { rows: [{ event_id: 1, event_type: "world.foundation.created", schema_version: 1, payload: {} }] };
+      return { rowCount: 1, rows: [{ event_id: 1, event_type: "world.foundation.created", schema_version: 1, payload: {} }] };
     }
   };
   app.use("/api/world/v1", createWorldRouter({ pool, isDatabaseReady: () => true }));
