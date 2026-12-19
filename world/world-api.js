@@ -762,6 +762,27 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
     } catch(error) { return publicError(res,error,"دریافت مأموریت‌های شهر ممکن نشد."); }
   });
 
+
+  router.get("/game/status",async(_req,res)=>{
+    if(!ready()) return unavailable(res);
+    try{
+      const [activities,characters,claims,xp]=await Promise.all([
+        pool.query("SELECT COUNT(*)::int AS count FROM world_game_activities WHERE is_active=TRUE"),
+        pool.query("SELECT COUNT(*)::int AS count FROM world_game_characters"),
+        pool.query("SELECT review_status,COUNT(*)::int AS count FROM world_game_activity_claims GROUP BY review_status"),
+        pool.query("SELECT COALESCE(SUM(total_xp),0)::bigint AS total FROM world_game_characters")
+      ]);
+      return res.set("Cache-Control","no-store").json({
+        ok:true,counts:{activeActivities:activities.rows[0]?.count||0,characters:characters.rows[0]?.count||0,
+          pendingClaims:claims.rows.find(x=>x.review_status==="pending")?.count||0,
+          approvedClaims:claims.rows.find(x=>x.review_status==="approved")?.count||0,
+          totalVirtualXp:Number(xp.rows[0]?.total||0)},
+        financialValue:false,transferability:false,realMunicipalBenefits:false,autonomousActions:false,
+        note:"این آمار فقط پیشرفت مجازی بازی را توصیف می‌کند؛ XP پول یا دارایی قابل انتقال نیست."
+      });
+    }catch(error){return publicError(res,error,"گزارش وضعیت بازی شهری ممکن نشد.");}
+  });
+
   router.post("/game/character", identityRateLimit, async (req,res) => {
     if(!ready()) return unavailable(res);
     const challengeId=String(req.body?.challengeId||"").toLowerCase();
