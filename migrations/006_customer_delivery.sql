@@ -1,0 +1,3 @@
+ALTER TABLE suraya_orders
+  ADD COLUMN IF NOT EXISTS delivery_note TEXT NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS delivery_url TEXT;

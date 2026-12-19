@@ -101,6 +101,7 @@ async function initializeDatabase() {
     await pool.query(await readFile(path.join(__dirname, "migrations", "002_revenue_operations.sql"), "utf8"));
     await pool.query(await readFile(path.join(__dirname, "migrations", "004_autonomous_agent.sql"), "utf8"));
     await pool.query(await readFile(path.join(__dirname, "migrations", "005_customer_tracking.sql"), "utf8"));
+    await pool.query(await readFile(path.join(__dirname, "migrations", "006_customer_delivery.sql"), "utf8"));
     databaseReady = true;
     databaseError = "";
     console.log("Suraya order database ready");
@@ -181,7 +182,7 @@ app.get("/api/order/track/:token", async (req, res) => {
   try {
     const tokenHash = hashOrderTrackingToken(token);
     const result = await pool.query(
-      `SELECT public_id, service_title, status, quoted_amount, quoted_currency, created_at, updated_at, delivered_at
+      `SELECT public_id, service_title, status, quoted_amount, quoted_currency, created_at, updated_at, delivered_at, delivery_note, delivery_url
        FROM suraya_orders WHERE tracking_token_hash = $1 LIMIT 1`,
       [tokenHash]
     );
