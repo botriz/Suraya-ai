@@ -62,6 +62,10 @@ jobs:
           test -s migrations/001_world_foundation.sql
           test -s migrations/002_revenue_operations.sql
           test -s migrations/004_autonomous_agent.sql
+          test -s migrations/005_customer_tracking.sql
+          test -s public/track.html
+          grep -q tracking_token_hash migrations/005_customer_tracking.sql
+          grep -q /api/order/track/:token server.js
           grep -q 'world_regions' migrations/001_world_foundation.sql
           grep -q 'world_events' migrations/001_world_foundation.sql
           grep -q 'suraya_order_events' migrations/002_revenue_operations.sql
