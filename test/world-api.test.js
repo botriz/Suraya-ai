@@ -21,6 +21,8 @@ before(async () => {
       }
       if (sql.includes("FROM world_entities entity")) {
         if (params[0] === "district") return { rowCount: 1, rows: [{ slug: "tabriz-municipal-district-01", display_name: "منطقهٔ ۱ شهرداری تبریز", entity_type: "district", region_slug: "tabriz", metadata: { districtNumber: 1, mapAccuracy: "schematic" } }] };
+        if (params[0] === "neighborhood") return { rowCount: 1, rows: [{ slug: "tabriz-neighborhood-idehloo", display_name: "ایده‌لو", entity_type: "neighborhood", region_slug: "tabriz", parent_slug: "tabriz-municipal-district-01", parent_name: "منطقهٔ ۱ شهرداری تبریز", metadata: { mapAccuracy: "not-mapped" } }] };
+        if (params[0] === "tabriz-neighborhood-idehloo") return { rowCount: 1, rows: [{ slug: "tabriz-neighborhood-idehloo", display_name: "ایده‌لو", entity_type: "neighborhood", region_slug: "tabriz", parent_slug: "tabriz-municipal-district-01", parent_name: "منطقهٔ ۱ شهرداری تبریز", metadata: { mapAccuracy: "not-mapped" } }] };
         return { rowCount: 1, rows: [{ slug: "el-goli-park", display_name: "ائل‌گلی", entity_type: "nature", region_slug: "tabriz" }] };
       }
       if (sql.includes("FROM world_environment_layers layer")) {
@@ -61,10 +63,12 @@ test("manifest keeps autonomous execution and payments disabled", async () => {
   assert.equal(body.manifest.activation.autonomousActions, false);
   assert.equal(body.manifest.activation.realPayments, false);
   assert.equal(body.manifest.firstPlannedCity.name, "Tabriz");
-  assert.equal(body.manifest.worldVersion, "0.3.0");
+  assert.equal(body.manifest.worldVersion, "0.4.0");
   assert.equal(body.manifest.activation.worldExplorer, true);
   assert.equal(body.manifest.activation.municipalDistricts, true);
   assert.equal(body.manifest.activation.entityDetails, true);
+  assert.equal(body.manifest.activation.neighborhoods, true);
+  assert.equal(body.manifest.activation.entityHierarchy, true);
 });
 
 test("events endpoint clamps requested page size and returns public events", async () => {
@@ -95,6 +99,21 @@ test("district entities are available through the public entity filter", async (
   assert.equal(response.status, 200);
   assert.equal(body.entities[0].entity_type, "district");
   assert.equal(body.entities[0].metadata.districtNumber, 1);
+});
+
+test("neighborhood entities can be filtered by their parent district", async () => {
+  const response = await fetch(`${baseUrl}/entities?type=neighborhood&region=tabriz&parent=tabriz-municipal-district-01`);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.entities[0].entity_type, "neighborhood");
+  assert.equal(body.entities[0].parent_slug, "tabriz-municipal-district-01");
+});
+
+test("entity detail endpoint returns parent hierarchy", async () => {
+  const response = await fetch(`${baseUrl}/entities/tabriz-neighborhood-idehloo`);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.entity.parent_name, "منطقهٔ ۱ شهرداری تبریز");
 });
 
 test("environment endpoint explicitly marks measurements as non-live", async () => {
