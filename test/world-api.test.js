@@ -119,7 +119,7 @@ test("manifest keeps autonomous execution and payments disabled", async () => {
   assert.equal(body.manifest.activation.autonomousActions, false);
   assert.equal(body.manifest.activation.realPayments, false);
   assert.equal(body.manifest.firstPlannedCity.name, "Tabriz");
-  assert.equal(body.manifest.worldVersion, "0.13.0");
+  assert.equal(body.manifest.worldVersion, "0.14.0");
   assert.equal(body.manifest.activation.worldExplorer, true);
   assert.equal(body.manifest.activation.municipalDistricts, true);
   assert.equal(body.manifest.activation.entityDetails, true);
@@ -154,6 +154,8 @@ test("manifest keeps autonomous execution and payments disabled", async () => {
   assert.equal(body.manifest.activation.identityProofOfPossession, true);
   assert.equal(body.manifest.activation.privateKeyServerStorage, false);
   assert.equal(body.manifest.activation.realWorldIdentityVerification, false);
+  assert.equal(body.manifest.activation.identityRecovery, true);
+  assert.equal(body.manifest.activation.identityRevocation, true);
   assert.equal(body.manifest.activation.externalScenarioEffects, false);
 });
 
@@ -279,7 +281,7 @@ test("world metrics expose data quality and disabled live operations", async () 
   const response = await fetch(`${baseUrl}/metrics`);
   const body = await response.json();
   assert.equal(response.status, 200);
-  assert.equal(body.worldVersion, "0.13.0");
+  assert.equal(body.worldVersion, "0.14.0");
   assert.equal(body.counts.citySystems, 12);
   assert.equal(body.counts.dataSources, 5);
   assert.equal(body.quality.liveCityDataAvailable, false);
