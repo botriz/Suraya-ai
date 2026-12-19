@@ -788,7 +788,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
       const result=await client.query(
         `SELECT character.character_name,character.archetype,character.city_role,character.total_xp,character.level,character.skill_points,
                 citizen.public_id,citizen.public_alias,
-                COALESCE((SELECT json_agg(json_build_object('activity_slug',claim.activity_slug,'review_status',claim.review_status,'xp_awarded',claim.xp_awarded,'created_at',claim.created_at) ORDER BY claim.created_at DESC)
+                COALESCE((SELECT json_agg(json_build_object('activity_slug',claim.activity_slug,'review_status',claim.review_status,'xp_awarded',claim.xp_awarded,'reviewer_note',claim.reviewer_note,'created_at',claim.created_at) ORDER BY claim.created_at DESC)
                   FROM world_game_activity_claims claim WHERE claim.citizen_id=citizen.citizen_id),'[]'::json) AS claims
          FROM world_game_characters character JOIN world_citizens citizen ON citizen.citizen_id=character.citizen_id
          WHERE character.citizen_id=$1 LIMIT 1`,[citizen.citizen_id]);
@@ -838,14 +838,26 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
         await client.query("ROLLBACK");return res.status(403).json({ok:false,error:"سطح کاراکتر برای این مأموریت کافی نیست."});
       }
       const existing=await client.query(
-        "SELECT review_status FROM world_game_activity_claims WHERE citizen_id=$1 AND activity_slug=$2 AND review_status IN ('pending','needs_revision','approved') LIMIT 1",
+        "SELECT claim_id,review_status FROM world_game_activity_claims WHERE citizen_id=$1 AND activity_slug=$2 AND review_status IN ('pending','approved') LIMIT 1",
         [citizen.citizen_id,activitySlug]);
-      if(existing.rowCount){await client.query("ROLLBACK");return res.status(409).json({ok:false,error:"این مأموریت قبلاً ثبت شده یا در انتظار بررسی است."});}
-      const attempt=await client.query("SELECT COALESCE(MAX(attempt_no),0)+1 AS next_attempt FROM world_game_activity_claims WHERE citizen_id=$1 AND activity_slug=$2",[citizen.citizen_id,activitySlug]);
-      const claim=await client.query(
-        `INSERT INTO world_game_activity_claims(claim_id,citizen_id,activity_slug,attempt_no,evidence_text,evidence_url)
-         VALUES($1,$2,$3,$4,$5,$6) RETURNING claim_id,activity_slug,attempt_no,review_status,created_at`,
-        [randomUUID(),citizen.citizen_id,activitySlug,Number(attempt.rows[0].next_attempt),evidenceText,evidenceUrl]);
+      if(existing.rowCount){await client.query("ROLLBACK");return res.status(409).json({ok:false,error:"این مأموریت قبلاً ثبت یا تأیید شده است."});}
+      const revision=await client.query(
+        "SELECT claim_id,attempt_no FROM world_game_activity_claims WHERE citizen_id=$1 AND activity_slug=$2 AND review_status='needs_revision' ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
+        [citizen.citizen_id,activitySlug]);
+      let claim;
+      if(revision.rowCount){
+        claim=await client.query(
+          `UPDATE world_game_activity_claims SET evidence_text=$2,evidence_url=$3,review_status='pending',
+             reviewer_note=NULL,reviewed_at=NULL
+           WHERE claim_id=$1 RETURNING claim_id,activity_slug,attempt_no,review_status,created_at`,
+          [revision.rows[0].claim_id,evidenceText,evidenceUrl]);
+      }else{
+        const attempt=await client.query("SELECT COALESCE(MAX(attempt_no),0)+1 AS next_attempt FROM world_game_activity_claims WHERE citizen_id=$1 AND activity_slug=$2",[citizen.citizen_id,activitySlug]);
+        claim=await client.query(
+          `INSERT INTO world_game_activity_claims(claim_id,citizen_id,activity_slug,attempt_no,evidence_text,evidence_url)
+           VALUES($1,$2,$3,$4,$5,$6) RETURNING claim_id,activity_slug,attempt_no,review_status,created_at`,
+          [randomUUID(),citizen.citizen_id,activitySlug,Number(attempt.rows[0].next_attempt),evidenceText,evidenceUrl]);
+      }
       await client.query("UPDATE world_identity_challenges SET consumed_at=NOW() WHERE challenge_id=$1",[challengeId]);
       const audit=await appendIdentityAudit(client,"game.activity_claim_submitted",citizen.citizen_id,
         {claimId:claim.rows[0].claim_id,activitySlug,attemptNo:claim.rows[0].attempt_no});
