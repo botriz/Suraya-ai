@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
 import { readFile } from "node:fs/promises";
-import { createHash, randomBytes } from "node:crypto";
+import { createOrderTrackingToken, hashOrderTrackingToken } from "./utils/order-tracking.js";
 import { createWorldRouter } from "./world/world-api.js";
 import { createHealthRouter } from "./health/health-router.js";
 import { createOperatorRouter } from "./routes/operator-api.js";
@@ -177,7 +177,7 @@ app.get("/api/order/track/:token", async (req, res) => {
   if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return res.status(404).json({ ok: false, error: "کد پیگیری معتبر نیست یا سفارشی پیدا نشد." });
   if (!databaseReady || !pool) return res.status(503).json({ ok: false, error: "سامانه پیگیری موقتاً در دسترس نیست." });
   try {
-    const tokenHash = createHash("sha256").update(token).digest("hex");
+    const tokenHash = hashOrderTrackingToken(token);
     const result = await pool.query(
       `SELECT public_id, service_title, status, quoted_amount, quoted_currency, created_at, updated_at, delivered_at
        FROM suraya_orders WHERE tracking_token_hash = $1 LIMIT 1`,
@@ -218,8 +218,8 @@ app.post("/api/order", rateLimit, async (req, res) => {
   }
 
   const service = services[serviceCode];
-  const trackingToken = randomBytes(32).toString("base64url");
-  const trackingTokenHash = createHash("sha256").update(trackingToken).digest("hex");
+  const trackingToken = createOrderTrackingToken();
+  const trackingTokenHash = hashOrderTrackingToken(trackingToken);
   try {
     const inserted = await pool.query(
       `INSERT INTO suraya_orders
