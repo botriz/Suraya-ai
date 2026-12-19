@@ -16,7 +16,7 @@ test("identity page stores encrypted private key and never sends it to the serve
   assert.match(html, /PBKDF2/);
   assert.match(html, /indexedDB/);
   assert.match(html, /revokeIdentity/);
-  assert.match(html, /identity\\/revoke/);
+  assert.match(html, /identity\/revoke/);
   assert.match(html, /exportKey\("pkcs8"/);
   assert.match(html, /publicKey:vault\.publicKey/);
   assert.doesNotMatch(html, /privateKey\s*:\s*privateKey/);
