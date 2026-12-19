@@ -4,9 +4,10 @@ import { describeWorldTime } from "./world-simulation.js";
 import { listSimulationModels, previewScenario } from "./simulation-engine.js";
 import { reputationPolicySummary } from "./reputation-policy.js";
 import { progressionFor } from "./game-progression.js";
+import { progressionFor } from "./game-progression.js";
 
 const manifest = {
-  world: "Suraya", apiVersion: "v1", worldVersion: "0.16.0", stage: "expansion",
+  world: "Suraya", apiVersion: "v1", worldVersion: "0.17.0", stage: "expansion",
   locale: { default: "azb-Arab", available: ["azb-Arab", "fa-IR", "en"] },
   officialLanguage: { name: "Azerbaijani Turkic", dialect: "Tabrizi", script: "Persian" },
   firstPlannedCity: { name: "Tabriz", status: "foundation" },
@@ -18,7 +19,7 @@ const manifest = {
     selfControlledIdentity: true, identityProofOfPossession: true, privateKeyServerStorage: false, realWorldIdentityVerification: false, identityRecovery: true, identityRevocation: true,
     participationPublicFeed: true, contributionModeration: true, reputationPoints: true, reputationScoringPolicy: true, humanReviewForReputation: true,
     financialValue: false, virtualLedger: false, realPayments: false,
-    characters: false, autonomousActions: false
+    characters: true, cityActivityCatalog: true, reviewedGameProgression: true, autonomousActions: false, financialValue: false
   }
 };
 
@@ -280,7 +281,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
     const purpose = req.body?.purpose;
     const publicKey = parseEd25519PublicKey(req.body?.publicKey);
     if (!publicKey) return res.status(400).json({ ok: false, error: "کلید عمومی Ed25519 معتبر نیست." });
-    if (!["register","contribution","profile","resolve","revoke"].includes(purpose)) return res.status(400).json({ ok: false, error: "هدف درخواست هویت معتبر نیست." });
+    if (!["register","contribution","profile","resolve","revoke","game-profile","game-activity"].includes(purpose)) return res.status(400).json({ ok: false, error: "هدف درخواست هویت معتبر نیست." });
     try {
       await pool.query("DELETE FROM world_identity_challenges WHERE expires_at < NOW() - INTERVAL '1 day' OR consumed_at < NOW() - INTERVAL '1 day'");
       if (purpose === "register") {
@@ -745,6 +746,116 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
       if (!result.rowCount) return res.status(404).json({ ok: false, error: "منبع داده پیدا نشد." });
       return res.set("Cache-Control", "public, max-age=60").json({ ok: true, source: result.rows[0] });
     } catch (error) { return publicError(res, error, "دریافت جزئیات منبع داده ممکن نشد."); }
+  });
+
+
+  router.get("/game/activities", async (_req,res) => {
+    if (!ready()) return unavailable(res);
+    try {
+      const result=await pool.query(
+        `SELECT slug,display_name,domain,system_slug,description,instructions,base_xp,min_level,verification_mode,sort_order
+         FROM world_game_activities WHERE is_active=TRUE ORDER BY sort_order,display_name`
+      );
+      return res.set("Cache-Control","public, max-age=60").json({ok:true,activities:result.rows,count:result.rowCount,
+        progressionVersion:"suraya-game-progression-v1",
+        note:"مأموریت‌ها به حوزه‌های شهری متصل‌اند؛ XP فقط پس از بازبینی انسانی ثبت می‌شود و ارزش مالی ندارد."});
+    } catch(error) { return publicError(res,error,"دریافت مأموریت‌های شهر ممکن نشد."); }
+  });
+
+  router.post("/game/character", identityRateLimit, async (req,res) => {
+    if(!ready()) return unavailable(res);
+    const challengeId=String(req.body?.challengeId||"").toLowerCase();
+    const proof=validChallengeInput(req.body?.challenge,req.body?.signature);
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(challengeId)||!proof)
+      return res.status(400).json({ok:false,error:"چالش یا امضای هویت معتبر نیست."});
+    let client;
+    try {
+      client=await pool.connect(); await client.query("BEGIN");
+      const match=await client.query(
+        `SELECT challenge.key_fingerprint,challenge.challenge_hash,citizen.citizen_id,citizen.public_id,citizen.public_alias,citizen.public_key
+         FROM world_identity_challenges challenge JOIN world_citizens citizen ON citizen.key_fingerprint=challenge.key_fingerprint
+         WHERE challenge.challenge_id=$1 AND challenge.purpose='game-profile' AND challenge.consumed_at IS NULL
+           AND challenge.expires_at>NOW() AND citizen.account_status='active'
+         FOR UPDATE OF challenge,citizen`,[challengeId]);
+      if(!match.rowCount||match.rows[0].challenge_hash.trim()!==proof.challengeHash){
+        await client.query("ROLLBACK"); return res.status(401).json({ok:false,error:"چالش ورود به شهر نامعتبر یا منقضی است."});
+      }
+      const citizen=match.rows[0],key=parseEd25519PublicKey(citizen.public_key);
+      if(!key||key.fingerprint!==citizen.key_fingerprint.trim()||
+        !verifySignature(null,identityProofMessage(proof.challengeBytes,"game-profile",{}),key.key,proof.signatureBytes)){
+        await client.query("ROLLBACK"); return res.status(401).json({ok:false,error:"امضای ورود به شهر معتبر نیست."});
+      }
+      const result=await client.query(
+        `SELECT character.character_name,character.archetype,character.city_role,character.total_xp,character.level,character.skill_points,
+                citizen.public_id,citizen.public_alias,
+                COALESCE((SELECT json_agg(json_build_object('activity_slug',claim.activity_slug,'review_status',claim.review_status,'xp_awarded',claim.xp_awarded,'created_at',claim.created_at) ORDER BY claim.created_at DESC)
+                  FROM world_game_activity_claims claim WHERE claim.citizen_id=citizen.citizen_id),'[]'::json) AS claims
+         FROM world_game_characters character JOIN world_citizens citizen ON citizen.citizen_id=character.citizen_id
+         WHERE character.citizen_id=$1 LIMIT 1`,[citizen.citizen_id]);
+      await client.query("UPDATE world_identity_challenges SET consumed_at=NOW() WHERE challenge_id=$1",[challengeId]);
+      await client.query("COMMIT");
+      const row=result.rows[0];
+      return res.set("Cache-Control","no-store").json({ok:true,character:{...row,progress:progressionFor(Number(row.total_xp))}});
+    } catch(error) {
+      if(client) await client.query("ROLLBACK").catch(()=>{});
+      return publicError(res,error,"ورود به کاراکتر شهر ناموفق بود.");
+    } finally { client?.release(); }
+  });
+
+  router.post("/game/activities/claim",identityRateLimit,async(req,res)=>{
+    if(!ready()) return unavailable(res);
+    const challengeId=String(req.body?.challengeId||"").toLowerCase();
+    const proof=validChallengeInput(req.body?.challenge,req.body?.signature);
+    const activitySlug=typeof req.body?.activitySlug==="string"?req.body.activitySlug.trim().toLowerCase():"";
+    const evidenceText=typeof req.body?.evidenceText==="string"?req.body.evidenceText.trim():"";
+    const evidenceUrl=typeof req.body?.evidenceUrl==="string"&&req.body.evidenceUrl.trim()?req.body.evidenceUrl.trim():null;
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(challengeId)||!proof)
+      return res.status(400).json({ok:false,error:"چالش یا امضای هویت معتبر نیست."});
+    if(!/^[a-z0-9-]{2,80}$/.test(activitySlug)||evidenceText.length<40||evidenceText.length>2000)
+      return res.status(400).json({ok:false,error:"شناسه مأموریت یا شرح فعالیت معتبر نیست."});
+    if(evidenceUrl){try{const u=new URL(evidenceUrl);if(u.protocol!=="https:"||!u.hostname||u.username||u.password||evidenceUrl.length>2048)throw new Error("invalid");}catch{return res.status(400).json({ok:false,error:"مدرک باید یک پیوند HTTPS معتبر باشد."});}}
+    let client;
+    try{
+      client=await pool.connect();await client.query("BEGIN");
+      const match=await client.query(
+        `SELECT challenge.key_fingerprint,challenge.challenge_hash,citizen.citizen_id,citizen.public_id,citizen.public_key
+         FROM world_identity_challenges challenge JOIN world_citizens citizen ON citizen.key_fingerprint=challenge.key_fingerprint
+         WHERE challenge.challenge_id=$1 AND challenge.purpose='game-activity' AND challenge.consumed_at IS NULL
+           AND challenge.expires_at>NOW() AND citizen.account_status='active'
+         FOR UPDATE OF challenge,citizen`,[challengeId]);
+      if(!match.rowCount||match.rows[0].challenge_hash.trim()!==proof.challengeHash){
+        await client.query("ROLLBACK");return res.status(401).json({ok:false,error:"چالش مأموریت نامعتبر یا منقضی است."});
+      }
+      const citizen=match.rows[0],key=parseEd25519PublicKey(citizen.public_key);
+      if(!key||key.fingerprint!==citizen.key_fingerprint.trim()||
+        !verifySignature(null,identityProofMessage(proof.challengeBytes,"game-activity",{activitySlug,evidenceText,evidenceUrl}),key.key,proof.signatureBytes)){
+        await client.query("ROLLBACK");return res.status(401).json({ok:false,error:"امضای مأموریت معتبر نیست."});
+      }
+      const activity=await client.query("SELECT slug,base_xp,min_level FROM world_game_activities WHERE slug=$1 AND is_active=TRUE FOR SHARE",[activitySlug]);
+      if(!activity.rowCount){await client.query("ROLLBACK");return res.status(404).json({ok:false,error:"مأموریت فعال پیدا نشد."});}
+      const character=await client.query("SELECT level FROM world_game_characters WHERE citizen_id=$1 FOR UPDATE",[citizen.citizen_id]);
+      if(!character.rowCount||Number(character.rows[0].level)<Number(activity.rows[0].min_level)){
+        await client.query("ROLLBACK");return res.status(403).json({ok:false,error:"سطح کاراکتر برای این مأموریت کافی نیست."});
+      }
+      const existing=await client.query(
+        "SELECT review_status FROM world_game_activity_claims WHERE citizen_id=$1 AND activity_slug=$2 AND review_status IN ('pending','needs_revision','approved') LIMIT 1",
+        [citizen.citizen_id,activitySlug]);
+      if(existing.rowCount){await client.query("ROLLBACK");return res.status(409).json({ok:false,error:"این مأموریت قبلاً ثبت شده یا در انتظار بررسی است."});}
+      const attempt=await client.query("SELECT COALESCE(MAX(attempt_no),0)+1 AS next_attempt FROM world_game_activity_claims WHERE citizen_id=$1 AND activity_slug=$2",[citizen.citizen_id,activitySlug]);
+      const claim=await client.query(
+        `INSERT INTO world_game_activity_claims(claim_id,citizen_id,activity_slug,attempt_no,evidence_text,evidence_url)
+         VALUES($1,$2,$3,$4,$5,$6) RETURNING claim_id,activity_slug,attempt_no,review_status,created_at`,
+        [randomUUID(),citizen.citizen_id,activitySlug,Number(attempt.rows[0].next_attempt),evidenceText,evidenceUrl]);
+      await client.query("UPDATE world_identity_challenges SET consumed_at=NOW() WHERE challenge_id=$1",[challengeId]);
+      const audit=await appendIdentityAudit(client,"game.activity_claim_submitted",citizen.citizen_id,
+        {claimId:claim.rows[0].claim_id,activitySlug,attemptNo:claim.rows[0].attempt_no});
+      await client.query("COMMIT");
+      return res.status(201).json({ok:true,claim:claim.rows[0],audit,note:"گزارش برای بررسی انسانی ثبت شد؛ تا زمان تأیید هیچ XP افزوده نمی‌شود."});
+    }catch(error){
+      if(client) await client.query("ROLLBACK").catch(()=>{});
+      if(error.code==="23505") return res.status(409).json({ok:false,error:"این مأموریت هم‌اکنون ثبت یا تأیید شده است."});
+      return publicError(res,error,"ثبت گزارش مأموریت ناموفق بود.");
+    }finally{client?.release();}
   });
 
   router.get("/metrics", async (_req, res) => {
