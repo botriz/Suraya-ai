@@ -345,11 +345,15 @@ export function createOperatorRouter({ pool, getToken }) {
          SET review_status=$2, reputation_points=$3, reviewer_note=$4,
              reviewed_at=NOW(), updated_at=NOW()
          WHERE public_id=$1
-         RETURNING contribution_id, citizen_id, public_id, review_status, reputation_points, title`,
+         RETURNING contribution_id, citizen_id, public_id, review_status, reputation_points, title, evidence_url, source_slug`,
         [publicId, status, points, reviewerNote || null]
       );
       if (!updated.rowCount) { await client.query("ROLLBACK"); return res.status(404).json({ ok: false, error: "مشارکت پیدا نشد." }); }
       const item = updated.rows[0];
+      if (status === "verified" && !item.evidence_url && !item.source_slug) {
+        await client.query("ROLLBACK");
+        return res.status(400).json({ ok: false, error: "برای تأیید مشارکت، مدرک HTTPS یا منبع ثبت‌شده لازم است." });
+      }
       const audit = await appendParticipationEvent(client, {
         eventType: "contribution.reviewed", citizenId: item.citizen_id, contributionId: item.contribution_id,
         payload: { publicId, status, reputationPoints: points }
