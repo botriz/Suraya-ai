@@ -20,7 +20,8 @@ export function perksForLevel(level) {
 }
 export function progressionFor(totalXp) {
   const level=levelForXp(totalXp);
-  const currentThreshold=LEVEL_THRESHOLDS[Math.min(level-1,LEVEL_THRESHOLDS.length-1)] + (level>LEVEL_THRESHOLDS.length? (level-LEVEL_THRESHOLDS.length)*1800:0);
-  const nextThreshold=level<LEVEL_THRESHOLDS.length?LEVEL_THRESHOLDS[level]:level*1800+LEVEL_THRESHOLDS.at(-1)-(LEVEL_THRESHOLDS.length*1800);
+  const thresholdForLevel=(target)=>target<=LEVEL_THRESHOLDS.length?LEVEL_THRESHOLDS[target-1]:LEVEL_THRESHOLDS.at(-1)+(target-LEVEL_THRESHOLDS.length)*1800;
+  const currentThreshold=thresholdForLevel(level);
+  const nextThreshold=thresholdForLevel(level+1);
   return {version:GAME_PROGRESSION_VERSION,totalXp,level,currentLevelXp:Math.max(0,totalXp-currentThreshold),nextLevelXp:Math.max(0,nextThreshold-totalXp),nextLevelAt:nextThreshold,perks:perksForLevel(level)};
 }
