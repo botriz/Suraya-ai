@@ -13,6 +13,7 @@ import { createContentEngine } from "./ai/content-engine.js";
 import { buildCapabilities } from "./health/capabilities.js";
 import { createAutonomousAgent } from "./ai/autonomous-agent.js";
 import { createAgentRouter } from "./routes/agent-api.js";
+import { createCustomerOrderRouter } from "./routes/customer-order-api.js";
 
 dotenv.config();
 
@@ -165,6 +166,7 @@ app.get("/api/capabilities", (_req, res) => {
 
 app.use("/api/world/v1", createWorldRouter({ pool, isDatabaseReady: () => worldDatabaseReady }));
 app.use("/api/operator/v1", createOperatorRouter({ pool, getToken: () => process.env.SURAYA_OPERATOR_TOKEN }));
+app.use("/api/order", createCustomerOrderRouter({ pool, isDatabaseReady: () => databaseReady }));
 app.use("/api/creator/v1", createCreatorRouter({ engine: contentEngine, rateLimit }));
 app.use("/api/agent/v1", createAgentRouter({ agent: autonomousAgent, getToken: () => process.env.SURAYA_OPERATOR_TOKEN }));
 
