@@ -50,7 +50,7 @@ const operatorPool = {
           return { rowCount: 1, rows: [row] };
         }
         if (sql.includes("SELECT contribution_id FROM world_contributions")) return { rowCount: 1, rows: [{ contribution_id: this.lastContribution?.contribution_id || 20 }] };
-        if (sql.includes("UPDATE world_contributions")) return { rowCount: 1, rows: [{ contribution_id: 20, citizen_id: 10, public_id: contributionId, review_status: params[1], reputation_points: params[2], title: "ثبت نقطهٔ میراثی" }] };
+        if (sql.includes("UPDATE world_contributions")) return { rowCount: 1, rows: [{ contribution_id: 20, citizen_id: 10, public_id: contributionId, review_status: params[1], reputation_points: params[2], title: "ثبت نقطهٔ میراثی", evidence_url: "https://example.org/evidence", source_slug: null }] };
         if (sql.includes("INSERT INTO world_participation_events")) {
           const row = { event_id: nextEvent++, event_type: params[0], citizen_id: params[1], contribution_id: params[2], payload: JSON.parse(params[3]), canonical_payload: params[4], previous_hash: params[5], event_hash: params[6], created_at: new Date().toISOString() };
           auditEvents.push(row);
@@ -149,7 +149,7 @@ test("operator rejects malformed contribution before database write", async () =
 test("operator submits pending contribution with zero reputation", async () => {
   const response = await fetch(operatorUrl + "/api/operator/v1/world/contributions", {
     method: "POST", headers: { Authorization: "Bearer test-secret", "Content-Type": "application/json" },
-    body: JSON.stringify({ citizenPublicId: citizenId, type: "mapping", title: "ثبت نقطهٔ میراثی", summary: "یک نقطهٔ مرجع با منبع بررسی‌شده ثبت شد." })
+    body: JSON.stringify({ citizenPublicId: citizenId, type: "mapping", title: "ثبت نقطهٔ میراثی", summary: "یک نقطهٔ مرجع با منبع بررسی‌شده ثبت شد.", evidenceUrl: "https://example.org/evidence" })
   });
   const body = await response.json();
   assert.equal(response.status, 201);
