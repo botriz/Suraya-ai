@@ -28,7 +28,7 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
   router.get("/status", (_req, res) => {
     res.set("Cache-Control", "no-store").status(200).json({
       ok: true, world: "Suraya", apiVersion: "v1", worldVersion: "0.8.0",
-      stage: "foundation", storage: ready() ? "ready" : "unavailable",
+      stage: "expansion", storage: ready() ? "ready" : "unavailable",
       writable: false, timestamp: new Date().toISOString()
     });
   });
