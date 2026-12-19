@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { validateFeatureCollection, isSourceImportApproved } from "../scripts/import-world-geojson.js";
+import { validateFeatureCollection, isSourceImportApproved, isSourceUrlAllowed } from "../scripts/import-world-geojson.js";
 
 const polygonFeature = (overrides = {}) => ({
   type: "Feature",
@@ -63,4 +63,15 @@ test("allows geometry import only for verified sources with reviewed or inherite
     geometry_import_allowed: false, verification_status: "verified", license_status: "reviewed"
   }), false);
   assert.equal(isSourceImportApproved(null), false);
+});
+
+test("source URL must match a registered HTTPS source endpoint", () => {
+  const source = {
+    source_url: "https://www.openstreetmap.org/copyright",
+    metadata: { queryEndpoint: "https://overpass-api.de/api/interpreter" }
+  };
+  assert.equal(isSourceUrlAllowed(source, "https://overpass-api.de/api/interpreter?data=abc"), true);
+  assert.equal(isSourceUrlAllowed(source, "https://overpass-api.de.evil.test/api/interpreter"), false);
+  assert.equal(isSourceUrlAllowed(source, "http://overpass-api.de/api/interpreter"), false);
+  assert.equal(isSourceUrlAllowed(source, "https://example.com/data.geojson"), false);
 });
