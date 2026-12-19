@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07121f"><title>مدیریت مشارکت جهان | ثریا</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07121f;--panel:#102238;--line:#2a485d;--text:#eff8f7;--muted:#9bb3bd;--mint:#79e6cf;--gold:#e9c27b;--red:#f18f91}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#24515a55,transparent 42%),var(--bg);color:var(--text);font:14px/1.8 Vazirmatn,system-ui,sans-serif}.wrap{max-width:1100px;margin:auto;padding:20px 14px 50px}header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:15px;border-bottom:1px solid #ffffff20}.brand{font-weight:800;font-size:18px}.brand b{color:var(--mint)}a{color:var(--mint);text-decoration:none}.tag{border:1px solid #e9c27b66;color:var(--gold);padding:4px 10px;border-radius:20px;font-size:11px}.hero{padding:22px 0}.hero h1{font-size:clamp(23px,5vw,36px);margin:0}.hero p{color:var(--muted);max-width:700px;font-size:12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.panel{background:linear-gradient(145deg,#142b40,#0c1c2d);border:1px solid var(--line);border-radius:17px;padding:16px;min-width:0}.panel h2{font-size:15px;margin:0 0 12px}.wide{grid-column:1/-1}.field{display:grid;gap:5px;margin:9px 0}.field label{color:var(--muted);font-size:11px}.field input,.field select,.field textarea{width:100%;background:#081827;border:1px solid #31516a;border-radius:10px;padding:10px;color:var(--text);font:inherit;min-width:0}.field textarea{min-height:75px;resize:vertical}button{border:0;border-radius:10px;padding:9px 13px;background:var(--mint);color:#08211e;font:700 12px Vazirmatn;cursor:pointer}button.secondary{background:#20384d;color:var(--text);border:1px solid #3a5b70}button.danger{background:#4b252d;color:#ffd9dc;border:1px solid #8e4650}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.status{font-size:11px;color:var(--muted);min-height:22px}.status.error{color:var(--red)}.item{padding:11px;border:1px solid #ffffff18;background:#091a2a;border-radius:12px;margin:8px 0}.item strong{display:block;font-size:12px}.item small{display:block;color:var(--muted);font-size:10px;overflow-wrap:anywhere}.review{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:9px}.review input{width:90px;background:#102238;border:1px solid var(--line);border-radius:8px;padding:7px;color:var(--text)}.mono{font:10px ui-monospace,monospace;overflow-wrap:anywhere;color:#b9d8d2}.hidden{display:none!important}.warning{padding:11px;border:1px solid #e9c27b66;border-radius:11px;color:#ead8ae;font-size:11px;margin:12px 0}.top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}@media(max-width:700px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}header{align-items:flex-start;flex-direction:column}}
+</style></head>
+<body><div class="wrap">
+<header><a class="brand" href="/world/">ثریا <b>· مرکز مشارکت جهان</b></a><span class="tag">دسترسی مدیر · خصوصی</span></header>
+<section class="hero"><h1>شهروندان و دفتر مشارکت</h1><p>ثبت پروفایل مستعار، دریافت شواهد مشارکت، بازبینی انسانی و امتیازدهی غیرمالی. این پنل هیچ پرداخت، کیف پول، خرید امتیاز یا ثبت‌نام عمومی انجام نمی‌دهد.</p></section>
+<section class="panel" id="authPanel"><h2>اتصال امن مدیر</h2><div class="field"><label for="token">توکن مدیر ثریا</label><input id="token" type="password" autocomplete="current-password" placeholder="Bearer token"></div><div class="top-actions"><button id="connect">اتصال و دریافت داده‌ها</button><button class="secondary" id="forget">پاک‌کردن توکن از نشست</button></div><div class="status" id="authStatus">توکن فقط در حافظهٔ نشست مرورگر نگهداری می‌شود.</div></section>
+<div id="workspace" class="grid hidden" style="margin-top:14px">
+<section class="panel"><h2>ثبت شهروند مستعار</h2><form id="citizenForm"><div class="field"><label>نام نمایشی</label><input name="displayName" minlength="2" maxlength="80" required></div><div class="field"><label>نام مستعار عمومی</label><input name="publicAlias" minlength="2" maxlength="40" required></div><div class="actions"><button>ثبت پروفایل</button></div></form><div class="status" id="citizenStatus"></div></section>
+<section class="panel"><h2>ثبت مشارکت برای بازبینی</h2><form id="contributionForm"><div class="field"><label>شهروند</label><select name="citizenPublicId" id="citizenSelect" required><option value="">ابتدا شهروند ثبت کنید</option></select></div><div class="field"><label>حوزه مشارکت</label><select name="type"><option value="mapping">نقشه و جغرافیا</option><option value="heritage">میراث فرهنگی</option><option value="environment">محیط‌زیست</option><option value="accessibility">دسترس‌پذیری</option><option value="translation">ترجمه</option><option value="research">پژوهش</option><option value="community-care">مراقبت اجتماعی</option><option value="software">نرم‌افزار</option><option value="education">آموزش</option><option value="other">سایر</option></select></div><div class="field"><label>عنوان</label><input name="title" minlength="3" maxlength="140" required></div><div class="field"><label>شرح و شواهد (حداقل ۲۰ نویسه)</label><textarea name="summary" minlength="20" maxlength="2000" required></textarea></div><div class="field"><label>پیوند مدرک HTTPS (اختیاری)</label><input name="evidenceUrl" type="url" placeholder="https://..."></div><div class="field"><label>شناسه منبع (اختیاری)</label><input name="sourceSlug" maxlength="100" placeholder="مثلاً openstreetmap"></div><div class="actions"><button>ثبت در صف بازبینی</button></div></form><div class="status" id="contributionStatus"></div></section>
+<section class="panel wide"><div class="top-actions" style="justify-content:space-between"><h2>صف مشارکت‌ها</h2><button class="secondary" id="reload">به‌روزرسانی</button></div><div id="contributionList"><div class="status">هنوز بارگذاری نشده است.</div></div></section>
+<section class="panel wide"><h2>شهروندان ثبت‌شده</h2><div id="citizenList"></div></section>
+<section class="panel wide"><h2>دفتر ممیزی زنجیره‌ای</h2><div class="status">هش هر رویداد به هش رویداد قبلی متصل است. این ساختار شواهد دستکاری را آشکار می‌کند، اما بلاک‌چین عمومی یا تضمین مطلق در برابر مدیر پایگاه داده نیست.</div><div id="auditList"></div></section>
+</div>
+<footer class="status" style="text-align:center;padding:20px">World Core 0.12.0 · اطلاعات هویتی حساس دریافت نکنید؛ ایمیل، تلفن، نشانی منزل و شناسه دولتی در این سامانه لازم نیست.</footer>
+</div>
+<script>
+(()=>{
+ const $=id=>document.getElementById(id);
+ let token="";
+ const headers=()=>({"Authorization":"Bearer "+token,"Content-Type":"application/json"});
+ async function api(path,options={}){
+  const response=await fetch("/api/operator/v1"+path,{...options,headers:{...headers(),...(options.headers||{})}});
+  const body=await response.json().catch(()=>({ok:false,error:"پاسخ سرور قابل خواندن نیست."}));
+  if(!response.ok)throw new Error(body.error||"درخواست ناموفق بود.");
+  return body;
+ }
+ function status(id,message,error=false){$(id).textContent=message;$(id).classList.toggle("error",error);}
+ function item(title,lines=[]){
+  const el=document.createElement("div");el.className="item";
+  const strong=document.createElement("strong");strong.textContent=title;el.append(strong);
+  lines.forEach(line=>{const small=document.createElement("small");small.textContent=line;el.append(small)});
+  return el;
+ }
+ async function load(){
+  const [citizens,contributions,audit]=await Promise.all([
+   api("/world/citizens?limit=100"),api("/world/contributions?limit=100"),api("/world/participation/audit?limit=30")
+  ]);
+  $("citizenList").replaceChildren();
+  $("citizenSelect").replaceChildren();
+  if(!citizens.citizens.length){$("citizenList").textContent="هنوز پروفایلی ثبت نشده است.";}
+  citizens.citizens.forEach(c=>{
+   $("citizenList").append(item(c.public_alias+" · "+c.display_name,["شناسه: "+c.public_id,"وضعیت: "+c.account_status+" · مشارکت تأییدشده: "+c.verified_contributions+" · امتیاز غیرمالی: "+c.reputation_points]));
+   if(c.account_status==="active"){const option=document.createElement("option");option.value=c.public_id;option.textContent=c.public_alias+" · "+c.display_name;$("citizenSelect").append(option);}
+  });
+  if(!$("citizenSelect").options.length){const option=document.createElement("option");option.value="";option.textContent="ابتدا شهروند ثبت کنید";$("citizenSelect").append(option);}
+  $("contributionList").replaceChildren();
+  if(!contributions.contributions.length){$("contributionList").textContent="صف مشارکت خالی است.";}
+  contributions.contributions.forEach(c=>{
+   const el=item(c.title,[c.public_alias+" · "+c.contribution_type+" · "+c.review_status,"شرح: "+c.summary,"مدرک: "+(c.evidence_url||"ثبت نشده"),"شناسه: "+c.public_id]);
+   if(c.review_status==="pending"||c.review_status==="needs_revision"){
+    const review=document.createElement("div");review.className="review";
+    const points=document.createElement("input");points.type="number";points.min="0";points.max="1000";points.value="0";points.setAttribute("aria-label","امتیاز غیرمالی");
+    const verify=document.createElement("button");verify.textContent="تأیید و امتیازدهی";
+    verify.addEventListener("click",async()=>{try{await api("/world/contributions/"+c.public_id+"/review",{method:"PATCH",body:JSON.stringify({status:"verified",reputationPoints:Number(points.value)})});await load();}catch(e){status("contributionStatus",e.message,true)}});
+    const reject=document.createElement("button");reject.className="danger";reject.textContent="رد";
+    reject.addEventListener("click",async()=>{try{await api("/world/contributions/"+c.public_id+"/review",{method:"PATCH",body:JSON.stringify({status:"rejected",reputationPoints:0})});await load();}catch(e){status("contributionStatus",e.message,true)}});
+    review.append(points,verify,reject);el.append(review);
+   }
+   $("contributionList").append(el);
+  });
+  $("auditList").replaceChildren();
+  const head=audit.head;
+  if(head){$("auditList").append(item("سر زنجیره",["آخرین رویداد: "+head.last_event_id,"آخرین هش: "+head.last_event_hash]));}
+  audit.events.forEach(e=>$("auditList").append(item("#"+e.event_id+" · "+e.event_type,["زمان: "+e.created_at,"هش قبلی: "+e.previous_hash,"هش رویداد: "+e.event_hash])));
+ }
+ $("connect").addEventListener("click",async()=>{
+  token=$("token").value.trim();
+  if(!token){status("authStatus","توکن مدیر را وارد کنید.",true);return;}
+  try{await api("/world/citizens?limit=1");sessionStorage.setItem("suraya-world-operator-token",token);$("workspace").classList.remove("hidden");status("authStatus","اتصال مدیر برقرار شد.");await load();}
+  catch(e){token="";status("authStatus",e.message,true);}
+ });
+ $("forget").addEventListener("click",()=>{token="";$("token").value="";sessionStorage.removeItem("suraya-world-operator-token");$("workspace").classList.add("hidden");status("authStatus","توکن از نشست پاک شد.");});
+ $("reload").addEventListener("click",()=>load().catch(e=>status("authStatus",e.message,true)));
+ $("citizenForm").addEventListener("submit",async event=>{
+  event.preventDefault();const data=Object.fromEntries(new FormData(event.currentTarget));
+  try{const result=await api("/world/citizens",{method:"POST",body:JSON.stringify(data)});status("citizenStatus","پروفایل مستعار ثبت شد: "+result.citizen.public_id);event.currentTarget.reset();await load();}
+  catch(e){status("citizenStatus",e.message,true);}
+ });
+ $("contributionForm").addEventListener("submit",async event=>{
+  event.preventDefault();const data=Object.fromEntries(new FormData(event.currentTarget));if(!data.evidenceUrl)delete data.evidenceUrl;if(!data.sourceSlug)delete data.sourceSlug;
+  try{const result=await api("/world/contributions",{method:"POST",body:JSON.stringify(data)});status("contributionStatus","مشارکت با وضعیت در انتظار بازبینی ثبت شد: "+result.contribution.public_id);event.currentTarget.reset();await load();}
+  catch(e){status("contributionStatus",e.message,true);}
+ });
+ const saved=sessionStorage.getItem("suraya-world-operator-token");
+ if(saved){$("token").value=saved;}
+})();
+</script></body></html>
