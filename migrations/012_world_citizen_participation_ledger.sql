@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS world_citizens (
     CHECK (account_status IN ('active','suspended')),
   identity_model VARCHAR(24) NOT NULL DEFAULT 'operator-created-pseudonym'
     CHECK (identity_model IN ('operator-created-pseudonym','self-controlled-key','verified-credential')),
-  public_profile BOOLEAN NOT NULL DEFAULT TRUE,
+  public_profile BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS world_contributions (
     CHECK (review_status IN ('pending','verified','rejected','needs_revision')),
   reputation_points INTEGER NOT NULL DEFAULT 0
     CHECK (reputation_points BETWEEN 0 AND 1000),
-  public_visibility BOOLEAN NOT NULL DEFAULT TRUE,
+  public_visibility BOOLEAN NOT NULL DEFAULT FALSE,
   reviewer_note TEXT,
   reviewed_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
