@@ -38,7 +38,7 @@ const operatorPool = {
         if (["BEGIN","COMMIT","ROLLBACK"].includes(sql)) return { rowCount: 0, rows: [] };
         if (sql.includes("SELECT last_event_hash")) return { rowCount: 1, rows: [{ last_event_hash: lastHash }] };
         if (sql.includes("INSERT INTO world_citizens")) {
-          const row = { citizen_id: nextCitizen++, public_id: params[0], public_alias: params[1], display_name: params[2], account_status: "active", identity_model: "operator-created-pseudonym", created_at: new Date().toISOString() };
+          const row = { citizen_id: nextCitizen++, public_id: params[0], public_alias: params[1], display_name: params[2], account_status: "active", identity_model: "operator-created-pseudonym", public_profile: params[3], created_at: new Date().toISOString() };
           this.lastCitizen = row;
           return { rowCount: 1, rows: [row] };
         }
@@ -50,7 +50,7 @@ const operatorPool = {
           return { rowCount: 1, rows: [row] };
         }
         if (sql.includes("SELECT contribution_id FROM world_contributions")) return { rowCount: 1, rows: [{ contribution_id: this.lastContribution?.contribution_id || 20 }] };
-        if (sql.includes("UPDATE world_contributions")) return { rowCount: 1, rows: [{ contribution_id: 20, citizen_id: 10, public_id: contributionId, review_status: params[1], reputation_points: params[2], title: "ثبت نقطهٔ میراثی", evidence_url: "https://example.org/evidence", source_slug: null }] };
+        if (sql.includes("UPDATE world_contributions")) return { rowCount: 1, rows: [{ contribution_id: 20, citizen_id: 10, public_id: contributionId, review_status: params[1], reputation_points: params[2], title: "ثبت نقطهٔ میراثی", evidence_url: "https://example.org/evidence", source_slug: null, public_visibility: params[4] }] };
         if (sql.includes("INSERT INTO world_participation_events")) {
           const row = { event_id: nextEvent++, event_type: params[0], citizen_id: params[1], contribution_id: params[2], payload: JSON.parse(params[3]), canonical_payload: params[4], previous_hash: params[5], event_hash: params[6], created_at: new Date().toISOString() };
           auditEvents.push(row);
@@ -134,6 +134,7 @@ test("operator creates pseudonymous citizen with no PII fields", async () => {
   const body = await response.json();
   assert.equal(response.status, 201);
   assert.equal(body.citizen.identity_model, "operator-created-pseudonym");
+  assert.equal(body.citizen.public_profile, false);
   assert.equal("email" in body.citizen, false);
   assert.match(body.audit.eventHash, /^[a-f0-9]{64}$/);
 });
@@ -160,12 +161,13 @@ test("operator submits pending contribution with zero reputation", async () => {
 test("operator awards reputation only after verification", async () => {
   const response = await fetch(operatorUrl + "/api/operator/v1/world/contributions/" + contributionId + "/review", {
     method: "PATCH", headers: { Authorization: "Bearer test-secret", "Content-Type": "application/json" },
-    body: JSON.stringify({ status: "verified", reputationPoints: 11, reviewerNote: "منبع بررسی شد" })
+    body: JSON.stringify({ status: "verified", reputationPoints: 11, reviewerNote: "منبع بررسی شد", publicVisibility: true })
   });
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.contribution.review_status, "verified");
   assert.equal(body.contribution.reputation_points, 11);
+  assert.equal(body.contribution.public_visibility, true);
   assert.equal(auditEvents.length, 3);
   assert.notEqual(auditEvents[0].event_hash, auditEvents[1].event_hash);
   assert.equal(auditEvents[1].previous_hash, auditEvents[0].event_hash);
@@ -198,6 +200,8 @@ test("participation migration establishes append-only hash-linked audit and no f
   assert.match(migration, /world_participation_events_no_update/);
   assert.match(migration, /REPEAT\('0',64\)/);
   assert.match(migration, /canonical_payload TEXT NOT NULL/);
+  assert.match(migration, /public_profile BOOLEAN NOT NULL DEFAULT FALSE/);
+  assert.match(migration, /public_visibility BOOLEAN NOT NULL DEFAULT FALSE/);
   assert.match(migration, /financialValue":false/);
   assert.match(migration, /publicSelfRegistration":false/);
 });
