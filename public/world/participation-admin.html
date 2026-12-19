@@ -57,13 +57,19 @@
    const el=item(c.title,[c.public_alias+" · "+c.contribution_type+" · "+c.review_status,"شرح: "+c.summary,"مدرک: "+(c.evidence_url||"ثبت نشده"),"شناسه: "+c.public_id]);
    if(c.review_status==="pending"||c.review_status==="needs_revision"){
     const review=document.createElement("div");review.className="review";
-    const points=document.createElement("input");points.type="number";points.min="0";points.max="1000";points.value="0";points.setAttribute("aria-label","امتیاز غیرمالی");
+    const impact=document.createElement("select");impact.setAttribute("aria-label","اثرگذاری");[1,2,3,4,5].forEach(n=>{const o=document.createElement("option");o.value=String(n);o.textContent="اثرگذاری "+n+"/5";impact.append(o)});impact.value="3";
+    const quality=document.createElement("select");quality.setAttribute("aria-label","کیفیت");[1,2,3,4,5].forEach(n=>{const o=document.createElement("option");o.value=String(n);o.textContent="کیفیت مدرک "+n+"/5";quality.append(o)});quality.value="3";
+    const points=document.createElement("input");points.type="number";points.min="0";points.max="100";points.value="0";points.setAttribute("aria-label","امتیاز غیرمالی");
+    const note=document.createElement("input");note.type="text";note.maxLength=1000;note.placeholder="دلیل بازبینی یا تغییر امتیاز (اختیاری)";
+    const recommend=document.createElement("button");recommend.className="secondary";recommend.textContent="محاسبهٔ امتیاز پیشنهادی";
+    const suggestion=document.createElement("small");suggestion.textContent="امتیاز خودکار صادر نمی‌شود؛ بازبین باید نتیجه را بررسی کند.";
+    recommend.addEventListener("click",async()=>{try{const result=await api("/world/contributions/"+c.public_id+"/recommendation",{method:"POST",body:JSON.stringify({impactScore:Number(impact.value),qualityScore:Number(quality.value)})});points.value=String(result.recommendation.suggestedPoints);suggestion.textContent="پیشنهاد سیاست "+result.recommendation.policyVersion+": "+result.recommendation.suggestedPoints+" امتیاز؛ امتیاز نهایی با بازبین است.";}catch(e){status("contributionStatus",e.message,true)}});
     const publishLabel=document.createElement("label");publishLabel.style.fontSize="10px";const publish=document.createElement("input");publish.type="checkbox";publishLabel.append(publish,document.createTextNode(" انتشار عمومی پس از تأیید"));
-    const verify=document.createElement("button");verify.textContent="تأیید و امتیازدهی";
-    verify.addEventListener("click",async()=>{try{await api("/world/contributions/"+c.public_id+"/review",{method:"PATCH",body:JSON.stringify({status:"verified",reputationPoints:Number(points.value),publicVisibility:publish.checked})});await load();}catch(e){status("contributionStatus",e.message,true)}});
+    const verify=document.createElement("button");verify.textContent="تأیید و ثبت امتیاز";
+    verify.addEventListener("click",async()=>{try{await api("/world/contributions/"+c.public_id+"/review",{method:"PATCH",body:JSON.stringify({status:"verified",reputationPoints:Number(points.value),impactScore:Number(impact.value),qualityScore:Number(quality.value),reviewerNote:note.value,publicVisibility:publish.checked})});await load();}catch(e){status("contributionStatus",e.message,true)}});
     const reject=document.createElement("button");reject.className="danger";reject.textContent="رد";
     reject.addEventListener("click",async()=>{try{await api("/world/contributions/"+c.public_id+"/review",{method:"PATCH",body:JSON.stringify({status:"rejected",reputationPoints:0})});await load();}catch(e){status("contributionStatus",e.message,true)}});
-    review.append(points,publishLabel,verify,reject);el.append(review);
+    review.append(impact,quality,recommend,suggestion,points,note,publishLabel,verify,reject);el.append(review);
    }
    $("contributionList").append(el);
   });

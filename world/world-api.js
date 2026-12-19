@@ -2,9 +2,10 @@ import express from "express";
 import { createHash, createPublicKey, randomBytes, randomUUID, verify as verifySignature } from "node:crypto";
 import { describeWorldTime } from "./world-simulation.js";
 import { listSimulationModels, previewScenario } from "./simulation-engine.js";
+import { reputationPolicySummary } from "./reputation-policy.js";
 
 const manifest = {
-  world: "Suraya", apiVersion: "v1", worldVersion: "0.15.0", stage: "expansion",
+  world: "Suraya", apiVersion: "v1", worldVersion: "0.16.0", stage: "expansion",
   locale: { default: "azb-Arab", available: ["azb-Arab", "fa-IR", "en"] },
   officialLanguage: { name: "Azerbaijani Turkic", dialect: "Tabrizi", script: "Persian" },
   firstPlannedCity: { name: "Tabriz", status: "foundation" },
@@ -14,7 +15,7 @@ const manifest = {
     municipalDistricts: true, neighborhoods: true, entityHierarchy: true, entityDetails: true, citySystemsCatalog: true, worldMetrics: true, sourceRegistry: true, dataProvenance: true, unverifiedSourcesNotApproved: true, agentCatalog: true, agentRuntime: false, agentExecution: false, agentWriteAccess: false, agentPrivateDataAccess: false, scenarioCatalog: true, scenarioPreviewEngine: true, scenarioRuns: false, liveSimulationData: false, externalScenarioEffects: false, systemOperations: false, liveCityData: false, neighborhoodCoverage: "districts-01-to-10-curated", geographicReferencePoints: true, geoJsonEntityGeometry: true, municipalBoundaryGeometry: false, simulationClock: true, environmentCatalog: true, visitorAccounts: false,
     citizenRegistry: true, citizenPseudonymousProfiles: true, citizenSelfRegistration: true,
     selfControlledIdentity: true, identityProofOfPossession: true, privateKeyServerStorage: false, realWorldIdentityVerification: false, identityRecovery: true, identityRevocation: true,
-    participationPublicFeed: true, contributionModeration: true, reputationPoints: true,
+    participationPublicFeed: true, contributionModeration: true, reputationPoints: true, reputationScoringPolicy: true, humanReviewForReputation: true,
     financialValue: false, virtualLedger: false, realPayments: false,
     characters: false, autonomousActions: false
   }
@@ -86,7 +87,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
 
   router.get("/status", (_req, res) => {
     res.set("Cache-Control", "no-store").status(200).json({
-      ok: true, world: "Suraya", apiVersion: "v1", worldVersion: "0.15.0",
+      ok: true, world: "Suraya", apiVersion: "v1", worldVersion: "0.16.0",
       stage: "expansion", storage: ready() ? "ready" : "unavailable",
       writable: false, timestamp: new Date().toISOString()
     });
@@ -547,6 +548,14 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
     } finally { client?.release(); }
   });
 
+
+  router.get("/participation/reputation-policy", (_req, res) => {
+    return res.set("Cache-Control", "public, max-age=300").json({
+      ok: true, policy: reputationPolicySummary(),
+      note: "امتیازها غیرمالی و غیرقابل‌انتقال‌اند؛ پیشنهاد الگوریتمی جایگزین بازبینی انسانی نمی‌شود."
+    });
+  });
+
   router.get("/participation", async (_req, res) => {
     if (!ready()) return unavailable(res);
     try {
@@ -761,7 +770,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
       const scenarioCount = scenarios.rows.reduce((sum, row) => sum + row.count, 0);
       const geo = geography.rows[0] || {};
       return res.set("Cache-Control", "no-store").json({
-        ok: true, worldVersion: "0.15.0", generatedAt: new Date().toISOString(),
+        ok: true, worldVersion: "0.16.0", generatedAt: new Date().toISOString(),
         counts: { regions: regions.rows[0]?.count || 0, entities: entityCount,
           publicEvents: events.rows[0]?.count || 0, citySystems: systemCount, dataSources: sourceCount, agentBlueprints: agentCount, scenarioTemplates: scenarioCount },
         entityTypes: entities.rows, systemStates: systems.rows, sourceStates: sources.rows, agentStates: agents.rows, scenarioStates: scenarios.rows,
@@ -863,7 +872,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
         pool.query("SELECT COUNT(*)::int AS count FROM world_scenarios WHERE is_public=TRUE")
       ]);
       return res.set("Cache-Control", "no-store").json({
-        ok: true, worldVersion: "0.15.0",
+        ok: true, worldVersion: "0.16.0",
         counts: { regions: regions.rows[0]?.count || 0, entities: entities.rows.reduce((sum, row) => sum + row.count, 0), publicEvents: events.rows[0]?.count || 0, citySystems: systems.rows[0]?.count || 0, dataSources: sources.rows[0]?.count || 0, agentBlueprints: agents.rows[0]?.count || 0, scenarioTemplates: scenarios.rows[0]?.count || 0 },
         entityTypes: entities.rows, clock: clock.rows[0] ? { ...clock.rows[0], ...describeWorldTime(clock.rows[0].world_time) } : null,
         layers: manifest.simulationLayers, activation: manifest.activation

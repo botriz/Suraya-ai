@@ -28,6 +28,7 @@ let lastHash = "0".repeat(64);
 const auditEvents = [];
 const operatorPool = {
   async query(sql, params = []) {
+    if (sql.includes("SELECT contribution_type,evidence_url,source_slug FROM world_contributions")) return { rowCount: 1, rows: [{ contribution_type: "mapping", evidence_url: "https://example.org/evidence", source_slug: null }] };
     if (sql.includes("FROM world_participation_events")) return { rowCount: auditEvents.length, rows: sql.includes("ORDER BY event_id ASC") ? auditEvents.slice() : auditEvents.slice().reverse() };
     if (sql.includes("FROM world_participation_chain")) return { rowCount: 1, rows: [{ last_event_id: nextEvent - 1, last_event_hash: lastHash }] };
     throw new Error("Unexpected operator pool query: " + sql);
@@ -50,7 +51,7 @@ const operatorPool = {
           return { rowCount: 1, rows: [row] };
         }
         if (sql.includes("SELECT contribution_id FROM world_contributions")) return { rowCount: 1, rows: [{ contribution_id: this.lastContribution?.contribution_id || 20 }] };
-        if (sql.includes("UPDATE world_contributions")) return { rowCount: 1, rows: [{ contribution_id: 20, citizen_id: 10, public_id: contributionId, review_status: params[1], reputation_points: params[2], title: "ثبت نقطهٔ میراثی", evidence_url: "https://example.org/evidence", source_slug: null, public_visibility: params[4] }] };
+        if (sql.includes("UPDATE world_contributions")) return { rowCount: 1, rows: [{ contribution_id: 20, citizen_id: 10, public_id: contributionId, review_status: params[1], reputation_points: params[2], contribution_type: "mapping", title: "ثبت نقطهٔ میراثی", evidence_url: "https://example.org/evidence", source_slug: null, public_visibility: params[4] }] };
         if (sql.includes("INSERT INTO world_participation_events")) {
           const row = { event_id: nextEvent++, event_type: params[0], citizen_id: params[1], contribution_id: params[2], payload: JSON.parse(params[3]), canonical_payload: params[4], previous_hash: params[5], event_hash: params[6], created_at: new Date().toISOString() };
           auditEvents.push(row);
@@ -80,6 +81,16 @@ before(async () => {
 });
 after(async () => {
   for (const server of [publicServer, operatorServer]) if (server) await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+});
+
+test("public reputation policy exposes transparent non-financial scoring rules", async () => {
+  const response = await fetch(publicUrl + "/api/world/v1/participation/reputation-policy");
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.policy.version, "suraya-reputation-v1");
+  assert.equal(body.policy.financialValue, false);
+  assert.equal(body.policy.transferable, false);
+  assert.equal(body.policy.scoring.humanReviewRequired, true);
 });
 
 test("public participation overview exposes only verified non-financial totals", async () => {
@@ -158,15 +169,38 @@ test("operator submits pending contribution with zero reputation", async () => {
   assert.equal(body.contribution.reputation_points, 0);
 });
 
+test("operator receives a transparent recommendation for a contribution", async () => {
+  const response = await fetch(operatorUrl + "/api/operator/v1/world/contributions/" + contributionId + "/recommendation", {
+    method: "POST", headers: { Authorization: "Bearer test-secret", "Content-Type": "application/json" },
+    body: JSON.stringify({ impactScore: 1, qualityScore: 1 })
+  });
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.recommendation.suggestedPoints, 20);
+  assert.equal(body.recommendation.financialValue, false);
+});
+
+test("operator must explain any deviation from the suggested score", async () => {
+  const response = await fetch(operatorUrl + "/api/operator/v1/world/contributions/" + contributionId + "/review", {
+    method: "PATCH", headers: { Authorization: "Bearer test-secret", "Content-Type": "application/json" },
+    body: JSON.stringify({ status: "verified", reputationPoints: 21, impactScore: 1, qualityScore: 1, reviewerNote: "اختلاف", publicVisibility: true })
+  });
+  const body = await response.json();
+  assert.equal(response.status, 400);
+  assert.equal(body.suggestedPoints, 20);
+});
+
 test("operator awards reputation only after verification", async () => {
   const response = await fetch(operatorUrl + "/api/operator/v1/world/contributions/" + contributionId + "/review", {
     method: "PATCH", headers: { Authorization: "Bearer test-secret", "Content-Type": "application/json" },
-    body: JSON.stringify({ status: "verified", reputationPoints: 11, reviewerNote: "منبع بررسی شد", publicVisibility: true })
+    body: JSON.stringify({ status: "verified", reputationPoints: 20, impactScore: 1, qualityScore: 1, reviewerNote: "منبع بررسی شد", publicVisibility: true })
   });
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.contribution.review_status, "verified");
-  assert.equal(body.contribution.reputation_points, 11);
+  assert.equal(body.contribution.reputation_points, 20);
+  assert.equal(body.recommendation.suggestedPoints, 20);
+  assert.equal(auditEvents[2].payload.policyVersion, "suraya-reputation-v1");
   assert.equal(body.contribution.public_visibility, true);
   assert.equal(auditEvents.length, 3);
   assert.notEqual(auditEvents[0].event_hash, auditEvents[1].event_hash);
