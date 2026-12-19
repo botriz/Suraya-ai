@@ -329,14 +329,14 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
       client = await pool.connect();
       await client.query("BEGIN");
       const match = await client.query(
-        \`SELECT challenge.key_fingerprint,challenge.challenge_hash,
+        `SELECT challenge.key_fingerprint,challenge.challenge_hash,
                 citizen.citizen_id,citizen.public_id,citizen.public_alias,citizen.identity_model,citizen.public_profile
          FROM world_identity_challenges challenge
          JOIN world_citizens citizen ON citizen.key_fingerprint=challenge.key_fingerprint
          WHERE challenge.challenge_id=$1 AND challenge.purpose='resolve'
            AND challenge.consumed_at IS NULL AND challenge.expires_at>NOW()
            AND citizen.identity_model='self-controlled-key' AND citizen.account_status='active'
-         FOR UPDATE OF challenge,citizen\`, [challengeId]
+         FOR UPDATE OF challenge,citizen`, [challengeId]
       );
       if (!match.rowCount || match.rows[0].challenge_hash.trim() !== proof.challengeHash) {
         await client.query("ROLLBACK"); return res.status(401).json({ ok: false, error: "چالش بازیابی هویت نامعتبر یا منقضی است." });
