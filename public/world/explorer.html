@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07121f"><meta name="description" content="کاوشگر تعاملی جهان دیجیتال ثریا؛ اطلس مناطق، شهر تبریز، طبیعت، میراث و ساعت شبیه‌سازی.">
+<title>کاوشگر جهان زنده | ثریا</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07121f;--panel:#101f31;--panel2:#14283b;--line:#29465b;--text:#eff8f7;--muted:#9bb3bd;--mint:#79e6cf;--blue:#6cb8d8;--gold:#e9c27b;--violet:#a99aff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 82% -10%,#24515a66,transparent 38%),radial-gradient(ellipse at 0 45%,#3b397044,transparent 35%),var(--bg);color:var(--text);font:15px/1.8 Vazirmatn,system-ui,sans-serif;min-height:100vh}
+a{color:var(--mint);text-decoration:none}.shell{width:min(1440px,100%);margin:auto;padding:0 22px 40px}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 0;border-bottom:1px solid #ffffff18}.brand{font-weight:800;font-size:18px}.brand span{color:var(--mint)}.nav{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.hero{padding:28px 0 18px;display:flex;align-items:end;justify-content:space-between;gap:20px}.eyebrow{color:var(--mint);font-size:11px;letter-spacing:.04em}.hero h1{font-size:clamp(25px,4vw,42px);line-height:1.35;margin:5px 0}.hero p{color:var(--muted);max-width:680px;margin:6px 0 0;font-size:13px}.live-pill{border:1px solid #79e6cf55;border-radius:30px;padding:7px 12px;color:var(--mint);font-size:11px;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 18px}.stat{padding:12px 15px;border:1px solid var(--line);border-radius:15px;background:#0e1e2dbb}.stat small{display:block;color:var(--muted);font-size:11px}.stat strong{font-size:19px;font-weight:700}
+.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(290px,.85fr);gap:14px}.panel{background:linear-gradient(150deg,#14283bdf,#0d1b2bfa);border:1px solid var(--line);border-radius:20px;overflow:hidden;min-width:0}.panel-head{padding:15px 17px;border-bottom:1px solid #ffffff12;display:flex;align-items:center;justify-content:space-between;gap:10px}.panel-head h2{font-size:14px;margin:0}.sub{color:var(--muted);font-size:11px}.scene{min-height:470px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 52% 47%,#22545a 0,#153747 33%,#102538 65%,#0b1a2a 100%);display:grid;place-items:center}
+.scene:before,.scene:after{content:"";position:absolute;inset:-20%;border:1px solid #8cebd422;border-radius:50%;transform:rotate(-25deg) scaleY(.34);pointer-events:none}.scene:after{transform:rotate(38deg) scaleY(.26);border-style:dashed}
+.map{width:min(96%,720px);height:auto;position:relative;z-index:1;filter:drop-shadow(0 20px 35px #0006)}
+.landmass{fill:#4d9b8a;fill-opacity:.24;stroke:#8be3c7;stroke-opacity:.55;stroke-width:1.5}.river{fill:none;stroke:#68c9e8;stroke-width:10;stroke-opacity:.5;stroke-linecap:round}.road{fill:none;stroke:#d9c58a;stroke-width:2;stroke-opacity:.4;stroke-dasharray:6 7}.ring{fill:none;stroke:#8cebd5;stroke-opacity:.2;stroke-width:1}.city-core{fill:#8debd5;stroke:#eafff8;stroke-width:2;filter:drop-shadow(0 0 10px #8debd5)}.pin{cursor:pointer;outline:none}.pin circle{fill:#e9c27b;stroke:#fff0c8;stroke-width:2;filter:drop-shadow(0 0 9px #e9c27b88)}.pin text{fill:#fff;font:12px Vazirmatn;paint-order:stroke;stroke:#0b1b2b;stroke-width:4px;stroke-linejoin:round}.pin:focus circle,.pin:hover circle{fill:var(--mint);stroke:#fff;stroke-width:3}.map-label{fill:#c5dcd9;font:11px Vazirmatn}.scene-caption{position:absolute;bottom:13px;right:15px;left:15px;display:flex;justify-content:space-between;gap:10px;color:#c1d9d5;font-size:10px;z-index:2}
+.layers{display:flex;gap:7px;flex-wrap:wrap;padding:13px 15px;border-top:1px solid #ffffff12}.layer{border:1px solid var(--line);background:#0b1928;color:var(--muted);padding:6px 11px;border-radius:30px;font:inherit;font-size:11px;cursor:pointer}.layer[aria-pressed=true]{color:var(--mint);border-color:#79e6cf88;background:#79e6cf12}
+.side{display:grid;gap:14px;align-content:start}.clockbox{padding:17px;background:linear-gradient(135deg,#1d3d4a,#17283c)}.clock-time{font-size:25px;font-weight:800;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}.clock-meta{display:flex;justify-content:space-between;color:var(--muted);font-size:10px}
+.region-tree{padding:12px 15px;display:grid;gap:8px}.region{display:flex;justify-content:space-between;gap:10px;text-align:right;border:1px solid #ffffff12;background:#0d1b2a;border-radius:12px;padding:9px 11px;color:var(--text);cursor:pointer;font:inherit}.region small{color:var(--muted);font-size:10px}.region.active{border-color:var(--mint);background:#79e6cf12}
+.entities{display:grid;gap:8px;padding:12px 14px;max-height:430px;overflow:auto}.entity{display:grid;grid-template-columns:38px minmax(0,1fr);gap:10px;align-items:center;padding:10px;border:1px solid #ffffff12;border-radius:13px;background:#0c1a29;cursor:pointer;text-align:right;color:var(--text);font:inherit}.entity:hover,.entity:focus-visible{border-color:#79e6cf88}.entity-icon{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:#79e6cf18;font-size:19px}.entity strong{display:block;font-size:12px}.entity small{display:block;color:var(--muted);font-size:10px;line-height:1.6}.entity p{margin:3px 0 0;color:#c0d0d2;font-size:10px;line-height:1.7}
+.detail{padding:15px 17px;border-top:1px solid #ffffff12}.detail h3{margin:0;font-size:14px}.detail p{margin:6px 0;color:var(--muted);font-size:11px}.tag{display:inline-block;padding:3px 8px;border:1px solid #79e6cf55;border-radius:20px;color:var(--mint);font-size:9px}
+.notice{padding:12px 15px;color:#dfc99e;font-size:10px;border-top:1px solid #ffffff12}.events{display:grid;gap:7px;padding:12px 15px}.event{border-right:2px solid var(--mint);background:#0b1a28;padding:8px 11px;border-radius:8px;font-size:11px}.event small{display:block;color:var(--muted);font-size:9px}
+footer{padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
+[hidden]{display:none!important}
+@media(max-width:850px){.shell{padding-inline:13px}.layout{grid-template-columns:1fr}.scene{min-height:360px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{align-items:flex-start;flex-direction:column}.nav{gap:9px}}
+@media(max-width:480px){header{align-items:flex-start;flex-direction:column}.nav{font-size:10px}.scene{min-height:300px}.panel{border-radius:16px}.clock-time{font-size:22px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+</style></head>
+<body><div class="shell">
+<header><a class="brand" href="/world/">ثریا <span>· جهان دیجیتال</span></a><nav class="nav"><a href="/world/">درگاه</a><a href="/world/observatory.html">رصدخانه</a><a href="/world/visitors.html">بازدیدکنندگان</a><a href="/world/developers.html">توسعه‌دهندگان</a></nav></header>
+<section class="hero"><div><div class="eyebrow">WORLD CORE · VERSION 0.2.0</div><h1>کاوشگر جهان زنده</h1><p>از تبریز آغاز می‌کنیم: مناطق، مکان‌های فرهنگی، طبیعت، آب و زیرساخت‌های مجازی را کشف کن. این نقشه یک نمای شماتیک تعاملی است؛ داده‌های زندهٔ جغرافیایی و هواشناسی هنوز متصل نیستند.</p></div><div class="live-pill" id="apiState">در حال اتصال به هسته جهان…</div></section>
+<section class="stats">
+<div class="stat"><small>مناطق منتشرشده</small><strong id="regionCount">—</strong></div><div class="stat"><small>موجودیت‌های جهان</small><strong id="entityCount">—</strong></div><div class="stat"><small>رویدادهای عمومی</small><strong id="eventCount">—</strong></div><div class="stat"><small>نسخه هسته</small><strong id="version">0.2</strong></div>
+</section>
+<div class="layout">
+<main class="panel"><div class="panel-head"><div><h2>اطلس تعاملی تبریز و پیرامون</h2><div class="sub">برای مشاهده جزئیات، نقاط روی نقشه را انتخاب کن</div></div><span class="tag" id="selectedRegion">تبریز</span></div>
+<div class="scene">
+<svg class="map" viewBox="0 0 720 470" role="img" aria-label="نقشه شماتیک و غیرمقیاس از هسته شهر تبریز و نقاط شاخص">
+<defs><radialGradient id="core"><stop stop-color="#7ce7d1" stop-opacity=".38"/><stop offset="1" stop-color="#7ce7d1" stop-opacity="0"/></radialGradient></defs>
+<ellipse cx="360" cy="235" rx="245" ry="180" fill="url(#core)"/>
+<path class="landmass" d="M75 215 118 130 210 88 290 112 345 70 440 92 520 126 633 185 602 276 540 330 445 375 350 354 262 394 170 345 95 290Z"/>
+<path class="river" d="M94 300Q180 260 240 286T365 264T505 284T635 250"/>
+<path class="road" d="M110 185Q250 230 340 190T610 170M145 330Q290 280 380 310T580 330M300 90Q350 190 350 365M480 95Q425 205 480 360"/>
+<ellipse class="ring" cx="360" cy="235" rx="200" ry="130"/><ellipse class="ring" cx="360" cy="235" rx="130" ry="200" transform="rotate(58 360 235)"/>
+<g id="mapPins">
+<g class="pin" tabindex="0" role="button" data-entity="tabriz-city-core" transform="translate(360 225)"><circle r="9"/><text x="17" y="4">هسته شهر تبریز</text></g>
+<g class="pin" tabindex="0" role="button" data-entity="tabriz-grand-bazaar" transform="translate(302 190)"><circle r="6"/><text x="-10" y="-13" text-anchor="end">بازار تاریخی</text></g>
+<g class="pin" tabindex="0" role="button" data-entity="tabriz-blue-mosque" transform="translate(330 250)"><circle r="6"/><text x="-12" y="18" text-anchor="end">مسجد کبود</text></g>
+<g class="pin" tabindex="0" role="button" data-entity="el-goli-park" transform="translate(445 290)"><circle r="6"/><text x="12" y="4">ائل‌گلی</text></g>
+<g class="pin" tabindex="0" role="button" data-entity="eynali-highlands" transform="translate(300 112)"><circle r="6"/><text x="-12" y="-12" text-anchor="end">ارتفاعات عینالی</text></g>
+<g class="pin" tabindex="0" role="button" data-entity="suraya-nature-gateway" transform="translate(520 180)"><circle r="6"/><text x="12" y="4">دروازه طبیعت</text></g>
+</g>
+<text class="map-label" x="85" y="430">نمای شماتیک · فاقد مقیاس و مختصات ناوبری</text>
+</svg><div class="scene-caption"><span>تبریز · نخستین هسته شهری</span><span>لایه‌های شهر / طبیعت / میراث</span></div></div>
+<div class="layers" id="layerFilters"><button class="layer" data-type="" aria-pressed="true">همه</button><button class="layer" data-type="city_hub" aria-pressed="false">شهر</button><button class="layer" data-type="landmark" aria-pressed="false">میراث</button><button class="layer" data-type="nature" aria-pressed="false">طبیعت</button><button class="layer" data-type="water" aria-pressed="false">آب</button><button class="layer" data-type="portal" aria-pressed="false">درگاه‌ها</button><button class="layer" data-type="building" aria-pressed="false">ساختمان‌ها</button></div>
+<div class="detail" id="entityDetail"><span class="tag">راهنمای جهان</span><h3>یک نقطه را انتخاب کن</h3><p>هر موجودیت، شناسه و مشخصات مستقل دارد. با انتخاب آن، جزئیات از هستهٔ جهان دریافت می‌شود.</p></div>
+</main>
+<aside class="side">
+<section class="panel"><div class="clockbox"><div class="eyebrow">SIMULATION CLOCK</div><div class="clock-time" id="worldClock">--:--:--</div><div class="clock-meta"><span id="clockDate">در حال دریافت…</span><span id="clockSpeed">سرعت ×۱</span></div></div><div class="notice">ساعت شبیه‌سازی مستقل از ساعت واقعی است؛ در نسخه فعلی سرعت پایه ×۱ و کنترل توقف/تغییر سرعت هنوز غیرفعال است.</div></section>
+<section class="panel"><div class="panel-head"><h2>ساختار جغرافیایی</h2><span class="sub">اطلس</span></div><div class="region-tree" id="regions"><div class="sub">در حال دریافت مناطق…</div></div></section>
+<section class="panel"><div class="panel-head"><h2>موجودیت‌های این منطقه</h2><span class="sub" id="entityCountLabel">—</span></div><div class="entities" id="entities"><div class="sub">در حال دریافت…</div></div></section>
+<section class="panel"><div class="panel-head"><h2>رویدادهای جهان</h2><span class="sub">دفتر عمومی</span></div><div class="events" id="events"><div class="sub">در حال دریافت…</div></div></section>
+</aside></div>
+<footer>ثریا · World Core 0.2.0 · اطلاعات ثابتِ منتشرشده · حساب شهروندی، کاراکترهای خودمختار، کیف پول و تراکنش هنوز فعال نیستند.</footer>
+</div>
+<script>
+(()=> {
+ const $=id=>document.getElementById(id);
+ const api="/api/world/v1";
+ let allEntities=[],selectedRegion="tabriz",selectedType="";
+ const labels={city_hub:"هسته شهری",landmark:"میراث فرهنگی",nature:"طبیعت",water:"آب",district:"محله",portal:"درگاه",habitat:"زیستگاه",building:"ساختمان"};
+ const icons={city_hub:"🏙️",landmark:"🏛️",nature:"🌿",water:"💧",district:"🧭",portal:"✧",habitat:"🦋",building:"🏢"};
+ const faDate=value=>new Intl.DateTimeFormat("fa-IR",{dateStyle:"medium",timeStyle:"short"}).format(new Date(value));
+ async function get(path){const r=await fetch(api+path,{headers:{Accept:"application/json"},cache:"no-store"});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||"پاسخ هسته جهان نامعتبر است");return d;}
+ function showEntity(entity){
+  if(!entity)return;
+  $("entityDetail").replaceChildren();
+  const tag=document.createElement("span");tag.className="tag";tag.textContent=labels[entity.entity_type]||entity.entity_type;
+  const title=document.createElement("h3");title.textContent=entity.display_name;
+  const desc=document.createElement("p");desc.textContent=entity.summary||"برای این موجودیت هنوز توضیحی ثبت نشده است.";
+  const meta=document.createElement("p");meta.textContent="شناسه: "+entity.slug+" · منطقه: "+(entity.region_name||"تبریز");
+  $("entityDetail").append(tag,title,desc,meta);
+  document.querySelectorAll(".pin").forEach(pin=>pin.classList.toggle("selected",pin.dataset.entity===entity.slug));
+ }
+ function renderEntities(){
+  const filtered=allEntities.filter(e=>(!selectedType||e.entity_type===selectedType)&&(!selectedRegion||e.region_slug===selectedRegion));
+  $("entities").replaceChildren();$("entityCountLabel").textContent=new Intl.NumberFormat("fa-IR").format(filtered.length)+" مورد";
+  if(!filtered.length){$("entities").textContent="برای این فیلتر مورد منتشرشده‌ای وجود ندارد.";return;}
+  filtered.forEach(entity=>{
+   const button=document.createElement("button");button.className="entity";button.type="button";
+   const icon=document.createElement("span");icon.className="entity-icon";icon.textContent=icons[entity.entity_type]||"✧";
+   const body=document.createElement("span");const name=document.createElement("strong");name.textContent=entity.display_name;
+   const kind=document.createElement("small");kind.textContent=labels[entity.entity_type]||entity.entity_type;
+   const desc=document.createElement("p");desc.textContent=entity.summary||"";
+   body.append(name,kind,desc);button.append(icon,body);button.addEventListener("click",()=>showEntity(entity));$("entities").append(button);
+  });
+ }
+ function renderRegions(regions){
+  const host=$("regions");host.replaceChildren();
+  const order=["iran","east-azerbaijan","tabriz","urmia-lake"];
+  regions.sort((a,b)=>order.indexOf(a.slug)-order.indexOf(b.slug));
+  regions.forEach(region=>{
+   const button=document.createElement("button");button.type="button";button.className="region"+(region.slug===selectedRegion?" active":"");
+   const name=document.createElement("span");name.textContent=region.display_name;
+   const kind=document.createElement("small");kind.textContent=({country:"کشور",province:"استان",city:"شهر",natural_area:"منطقه طبیعی"})[region.region_type]||region.region_type;
+   button.append(name,kind);button.addEventListener("click",()=>{selectedRegion=region.slug;document.querySelectorAll(".region").forEach(x=>x.classList.remove("active"));button.classList.add("active");$("selectedRegion").textContent=region.display_name;renderEntities();});
+   host.append(button);
+  });
+ }
+ async function refresh(){
+  try{
+   const [snapshot,regions,entities,events,clock]=await Promise.all([get("/snapshot"),get("/regions"),get("/entities?limit=100"),get("/events?limit=8"),get("/clock")]);
+   $("apiState").textContent="هسته جهان متصل است · فقط‌خواندنی";
+   $("regionCount").textContent=new Intl.NumberFormat("fa-IR").format(snapshot.counts.regions);
+   $("entityCount").textContent=new Intl.NumberFormat("fa-IR").format(snapshot.counts.entities);
+   $("eventCount").textContent=new Intl.NumberFormat("fa-IR").format(snapshot.counts.publicEvents);
+   $("version").textContent=snapshot.worldVersion;
+   renderRegions(regions.regions);allEntities=entities.entities;renderEntities();
+   $("events").replaceChildren();
+   if(!events.events.length){$("events").textContent="هنوز رویداد عمومی ثبت نشده است."}
+   else events.events.forEach(event=>{const el=document.createElement("div");el.className="event";const title=document.createElement("strong");title.textContent=event.event_type;const date=document.createElement("small");date.textContent=faDate(event.occurred_at);el.append(title,date);$("events").append(el)});
+   $("clockSpeed").textContent="سرعت ×"+Number(clock.clock.speed).toLocaleString("fa-IR");
+   const tick=()=>{const base=new Date(clock.clock.world_time);if(!clock.clock.paused)base.setTime(base.getTime()+(Date.now()-window.__worldClockFetchedAt)*Number(clock.clock.speed));$("worldClock").textContent=new Intl.DateTimeFormat("fa-IR",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(base);$("clockDate").textContent=new Intl.DateTimeFormat("fa-IR",{dateStyle:"full"}).format(base);};
+   window.__worldClockFetchedAt=Date.now();tick();clearInterval(window.__worldClockTimer);window.__worldClockTimer=setInterval(tick,1000);
+  }catch(error){$("apiState").textContent="اتصال به هسته برقرار نشد";$("apiState").title=error.message;}
+ }
+ document.querySelectorAll("#layerFilters [data-type]").forEach(button=>button.addEventListener("click",()=>{selectedType=button.dataset.type;document.querySelectorAll("#layerFilters .layer").forEach(x=>x.setAttribute("aria-pressed",String(x===button)));renderEntities()}));
+ document.querySelectorAll(".pin").forEach(pin=>{const activate=()=>{const entity=allEntities.find(x=>x.slug===pin.dataset.entity);if(entity)showEntity(entity)};pin.addEventListener("click",activate);pin.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();activate()}})});
+ refresh();setInterval(refresh,60000);
+})();
+</script></body></html>
