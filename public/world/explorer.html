@@ -188,7 +188,7 @@ footer{padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
    const state=document.createElement("small");state.textContent=(accessLabels[source.access_status]||source.access_status)+" · "+(reviewLabels[source.verification_status]||source.verification_status)+" · مجوز: "+source.license_name;
    const desc=document.createElement("small");desc.textContent=source.description;
    const link=document.createElement("a");link.textContent="مشاهدهٔ منبع";link.href=source.source_url;link.target="_blank";link.rel="noopener noreferrer";link.style.display="inline-block";link.style.marginTop="5px";
-   item.append(title,state,desc,link);host.append(item);
+   item.append(title,state,desc,link);if(source.license_url){const license=document.createElement("a");license.textContent="شرایط مجوز";license.href=source.license_url;license.target="_blank";license.rel="noopener noreferrer";license.style.display="inline-block";license.style.marginTop="5px";license.style.marginRight="10px";item.append(license);}host.append(item);
   });
  }
  async function refresh(){
