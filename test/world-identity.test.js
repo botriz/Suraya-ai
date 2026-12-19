@@ -29,6 +29,7 @@ function signed(challenge, purpose, payload) {
 
 const pool = {
   async query(sql, params = []) {
+    if (sql.includes("DELETE FROM world_identity_challenges")) return { rowCount: 0, rows: [] };
     if (sql.includes("SELECT 1 FROM world_citizens WHERE key_fingerprint=$1 LIMIT 1")) {
       const found = citizens.get(params[0]); return { rowCount: found ? 1 : 0, rows: found ? [{ one: 1 }] : [] };
     }
