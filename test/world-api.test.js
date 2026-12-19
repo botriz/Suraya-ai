@@ -158,7 +158,12 @@ test("manifest keeps autonomous execution and payments disabled", async () => {
   assert.equal(body.manifest.activation.identityRevocation, true);
   assert.equal(body.manifest.activation.scenarioPreviewEngine, true);
   assert.equal(body.manifest.activation.reputationScoringPolicy, true);
-  assert.equal(body.manifest.activation.humanReviewForReputation, true);\n  assert.equal(body.manifest.activation.characters, true);\n  assert.equal(body.manifest.activation.cityActivityCatalog, true);\n  assert.equal(body.manifest.activation.reviewedGameProgression, true);\n  assert.equal(body.manifest.activation.gameActivityHumanReview, true);\n  assert.equal(body.manifest.activation.gamePerksVirtualOnly, true);
+  assert.equal(body.manifest.activation.humanReviewForReputation, true);
+  assert.equal(body.manifest.activation.characters, true);
+  assert.equal(body.manifest.activation.cityActivityCatalog, true);
+  assert.equal(body.manifest.activation.reviewedGameProgression, true);
+  assert.equal(body.manifest.activation.gameActivityHumanReview, true);
+  assert.equal(body.manifest.activation.gamePerksVirtualOnly, true);
   assert.equal(body.manifest.activation.liveSimulationData, false);
   assert.equal(body.manifest.activation.externalScenarioEffects, false);
 });
