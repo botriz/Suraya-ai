@@ -15,6 +15,22 @@ before(async () => {
   const pool = {
     async query(sql, params = []) {
       capturedLimit = params[0];
+      if (sql.includes("FROM world_data_sources") && sql.includes("WHERE slug=$1")) {
+        return params[0] === "openstreetmap"
+          ? { rowCount: 1, rows: [{ slug: "openstreetmap", display_name: "OpenStreetMap و مشارکت‌کنندگان", license_name: "ODbL 1.0", access_status: "public", verification_status: "verified", license_status: "reviewed", geometry_import_allowed: true }] }
+          : { rowCount: 0, rows: [] };
+      }
+      if (sql.includes("FROM world_data_sources") && sql.includes("GROUP BY verification_status")) {
+        return { rowCount: 3, rows: [
+          { verification_status: "verified", license_status: "reviewed", count: 1, geometry_import_allowed: 1 },
+          { verification_status: "verified", license_status: "inherited", count: 1, geometry_import_allowed: 1 },
+          { verification_status: "secondary-reported", license_status: "unknown", count: 3, geometry_import_allowed: 0 }
+        ] };
+      }
+      if (sql.includes("COUNT(*)") && sql.includes("FROM world_data_sources")) return { rowCount: 1, rows: [{ count: 5 }] };
+      if (sql.includes("FROM world_data_sources")) {
+        return { rowCount: 5, rows: [{ slug: "openstreetmap", display_name: "OpenStreetMap و مشارکت‌کنندگان", license_name: "ODbL 1.0", access_status: "public", verification_status: "verified", license_status: "reviewed", geometry_import_allowed: true }] };
+      }
       if (sql.includes("FROM world_systems") && sql.includes("WHERE slug=$1")) {
         return params[0] === "mobility"
           ? { rowCount: 1, rows: [{ slug: "mobility", display_name: "حمل‌ونقل و جابه‌جایی", domain: "transport", maturity_status: "planned", data_status: "not-connected", permission_mode: "read-only", metadata: { liveData: false } }] }
@@ -93,6 +109,9 @@ test("manifest keeps autonomous execution and payments disabled", async () => {
   assert.equal(body.manifest.activation.systemOperations, false);
   assert.equal(body.manifest.activation.liveCityData, false);
   assert.equal(body.manifest.activation.worldMetrics, true);
+  assert.equal(body.manifest.activation.sourceRegistry, true);
+  assert.equal(body.manifest.activation.dataProvenance, true);
+  assert.equal(body.manifest.activation.unverifiedSourcesNotApproved, true);
 });
 
 test("events endpoint clamps requested page size and returns public events", async () => {
@@ -184,6 +203,7 @@ test("snapshot aggregates public world metrics", async () => {
   assert.equal(body.counts.entities, 2);
   assert.equal(body.counts.publicEvents, 2);
   assert.equal(body.counts.citySystems, 12);
+  assert.equal(body.counts.dataSources, 5);
 });
 
 test("city systems catalog exposes planned domains without claiming live operation", async () => {
@@ -216,8 +236,44 @@ test("world metrics expose data quality and disabled live operations", async () 
   assert.equal(response.status, 200);
   assert.equal(body.worldVersion, "0.8.0");
   assert.equal(body.counts.citySystems, 12);
+  assert.equal(body.counts.dataSources, 5);
   assert.equal(body.quality.liveCityDataAvailable, false);
+  assert.equal(body.quality.sourceRegistryAvailable, true);
+  assert.equal(body.quality.unverifiedSourcesPresent, true);
+  assert.equal(body.quality.sourceApprovalRequired, true);
   assert.equal(body.quality.autonomousOperationsEnabled, false);
+});
+
+test("public data sources expose licensing and access status", async () => {
+  const response = await fetch(`${baseUrl}/sources`);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.count, 5);
+  assert.equal(body.sources[0].license_name, "ODbL 1.0");
+  assert.match(body.note, /مجوز/);
+});
+
+test("data source detail returns attribution and license metadata", async () => {
+  const response = await fetch(`${baseUrl}/sources/openstreetmap`);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.source.slug, "openstreetmap");
+  assert.equal(body.source.geometry_import_allowed, true);
+});
+
+test("unknown data source detail returns 404", async () => {
+  const response = await fetch(`${baseUrl}/sources/not-a-source`);
+  assert.equal(response.status, 404);
+});
+
+test("data source registry migration records five sources and explicit review states", async () => {
+  const migration = await readFile(new URL("../migrations/009_world_data_sources_registry.sql", import.meta.url), "utf8");
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS world_data_sources/);
+  const seededSources = migration.match(/^  \('[a-z0-9-]+','/gm) || [];
+  assert.equal(seededSources.length, 5);
+  assert.match(migration, /access-unverified/);
+  assert.match(migration, /reusePermissionConfirmed":false/);
+  assert.match(migration, /world\.data-sources\.registry\.published/);
 });
 
 test("world systems migration seeds twelve planned domains without live data", async () => {
