@@ -20,6 +20,7 @@ before(async () => {
       if (sql.includes("FROM world_regions child")) {
         return { rowCount: 1, rows: [{ slug: params[0] || "tabriz", display_name: "تبریز", region_type: "city" }] };
       }
+      if (sql.includes("COUNT(*) FILTER (WHERE geometry IS NOT NULL)")) return { rowCount: 1, rows: [{ geojson_geometries: 0, district_geometries: 0, neighborhood_geometries: 0, reference_points: 5 }] };
       if (sql.includes("FROM world_entities entity")) {
         capturedEntityLimit = params[3];
         if (params[0] === "district") return { rowCount: 1, rows: [{ slug: "tabriz-municipal-district-01", display_name: "منطقهٔ ۱ شهرداری تبریز", entity_type: "district", region_slug: "tabriz", metadata: { districtNumber: 1, mapAccuracy: "schematic" } }] };
@@ -65,7 +66,7 @@ test("manifest keeps autonomous execution and payments disabled", async () => {
   assert.equal(body.manifest.activation.autonomousActions, false);
   assert.equal(body.manifest.activation.realPayments, false);
   assert.equal(body.manifest.firstPlannedCity.name, "Tabriz");
-  assert.equal(body.manifest.worldVersion, "0.6.0");
+  assert.equal(body.manifest.worldVersion, "0.7.0");
   assert.equal(body.manifest.activation.worldExplorer, true);
   assert.equal(body.manifest.activation.municipalDistricts, true);
   assert.equal(body.manifest.activation.entityDetails, true);
@@ -74,6 +75,7 @@ test("manifest keeps autonomous execution and payments disabled", async () => {
   assert.equal(body.manifest.activation.neighborhoodCoverage, "districts-01-to-10-curated");
   assert.equal(body.manifest.activation.geographicReferencePoints, true);
   assert.equal(body.manifest.activation.municipalBoundaryGeometry, false);
+  assert.equal(body.manifest.activation.geoJsonEntityGeometry, true);
 });
 
 test("events endpoint clamps requested page size and returns public events", async () => {
@@ -125,6 +127,17 @@ test("entity detail endpoint returns parent hierarchy", async () => {
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.entity.parent_name, "منطقهٔ ۱ شهرداری تبریز");
+});
+
+test("geography endpoint reports missing administrative geometry without inventing boundaries", async () => {
+  const response = await fetch(`${baseUrl}/geography`);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.geometryFormat, "GeoJSON Geometry");
+  assert.equal(body.counts.geojson_geometries, 0);
+  assert.equal(body.counts.reference_points, 5);
+  assert.equal(body.municipalBoundaryGeometry, false);
+  assert.equal(body.neighborhoodBoundaryGeometry, false);
 });
 
 test("environment endpoint explicitly marks measurements as non-live", async () => {
