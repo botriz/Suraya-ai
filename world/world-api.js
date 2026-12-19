@@ -50,6 +50,12 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
     } catch { return null; }
   }
 
+  function identityProofMessage(challengeBytes, purpose, payload) {
+    const canonical = JSON.stringify({ protocol: "SURAYA-ID-V1", purpose, payload });
+    const digest = createHash("sha256").update(canonical).digest();
+    return Buffer.concat([Buffer.from("SURAYA-ID-V1\\0"), challengeBytes, digest]);
+  }
+
   function validChallengeInput(challenge, signature) {
     const challengeBytes = decodeBase64Url(challenge, 32);
     const signatureBytes = decodeBase64Url(signature, 64);
@@ -286,7 +292,7 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
       );
       if (!challengeRow.rowCount || challengeRow.rows[0].key_fingerprint.trim() !== publicKey.fingerprint ||
           challengeRow.rows[0].challenge_hash.trim() !== proof.challengeHash ||
-          !verifySignature(null, proof.challengeBytes, publicKey.key, proof.signatureBytes)) {
+          !verifySignature(null, identityProofMessage(proof.challengeBytes, "register", { publicAlias }), publicKey.key, proof.signatureBytes)) {
         await client.query("ROLLBACK");
         return res.status(401).json({ ok: false, error: "اثبات مالکیت کلید نامعتبر، منقضی یا مصرف‌شده است." });
       }
@@ -336,7 +342,7 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
       const citizen = match.rows[0];
       const key = parseEd25519PublicKey((await client.query("SELECT public_key FROM world_citizens WHERE citizen_id=$1", [citizen.citizen_id])).rows[0].public_key);
       if (!key || key.fingerprint !== match.rows[0].key_fingerprint.trim() ||
-          !verifySignature(null, proof.challengeBytes, key.key, proof.signatureBytes)) {
+          !verifySignature(null, identityProofMessage(proof.challengeBytes, "profile", { publicProfile }), key.key, proof.signatureBytes)) {
         await client.query("ROLLBACK"); return res.status(401).json({ ok: false, error: "امضای کلید معتبر نیست." });
       }
       await client.query("UPDATE world_citizens SET public_profile=$2,updated_at=NOW() WHERE citizen_id=$1", [citizen.citizen_id, publicProfile]);
@@ -388,7 +394,7 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
       const citizen = match.rows[0];
       const key = parseEd25519PublicKey(citizen.public_key);
       if (!key || key.fingerprint !== citizen.key_fingerprint.trim() ||
-          !verifySignature(null, proof.challengeBytes, key.key, proof.signatureBytes)) {
+          !verifySignature(null, identityProofMessage(proof.challengeBytes, "contribution", { type, title, summary, evidenceUrl, sourceSlug }), key.key, proof.signatureBytes)) {
         await client.query("ROLLBACK"); return res.status(401).json({ ok: false, error: "امضای کلید معتبر نیست." });
       }
       if (sourceSlug) {
