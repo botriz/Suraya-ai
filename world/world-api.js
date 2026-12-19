@@ -1,4 +1,5 @@
 import express from "express";
+import { describeWorldTime } from "./world-simulation.js";
 
 const manifest = {
   world: "Suraya", apiVersion: "v1", worldVersion: "0.2.0", stage: "foundation",
@@ -113,7 +114,7 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
          FROM world_simulation_state WHERE clock_id=1 LIMIT 1`
       );
       if (!result.rowCount) return res.status(503).json({ ok: false, error: "ساعت جهان پیکربندی نشده است." });
-      return res.set("Cache-Control", "no-store").json({ ok: true, clock: result.rows[0] });
+      return res.set("Cache-Control", "no-store").json({ ok: true, clock: { ...result.rows[0], ...describeWorldTime(result.rows[0].world_time) } });
     } catch (error) { return publicError(res, error, "خواندن ساعت جهان ممکن نشد."); }
   });
 
@@ -141,7 +142,7 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
       return res.set("Cache-Control", "no-store").json({
         ok: true, worldVersion: "0.2.0",
         counts: { regions: regions.rows[0]?.count || 0, entities: entities.rows.reduce((sum, row) => sum + row.count, 0), publicEvents: events.rows[0]?.count || 0 },
-        entityTypes: entities.rows, clock: clock.rows[0] || null,
+        entityTypes: entities.rows, clock: clock.rows[0] ? { ...clock.rows[0], ...describeWorldTime(clock.rows[0].world_time) } : null,
         layers: manifest.simulationLayers, activation: manifest.activation
       });
     } catch (error) { return publicError(res, error, "ساخت تصویر کلی جهان ممکن نشد."); }

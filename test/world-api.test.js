@@ -100,6 +100,9 @@ test("simulation clock is read-only and available from the API", async () => {
   assert.equal(response.status, 200);
   assert.equal(body.ok, true);
   assert.equal(body.clock.speed, "1.000");
+  assert.equal(body.clock.timeZone, "Asia/Tehran");
+  assert.equal(body.clock.season, "winter");
+  assert.equal(body.clock.liveWeather, false);
 });
 
 test("snapshot aggregates public world metrics", async () => {
