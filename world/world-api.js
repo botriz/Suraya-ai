@@ -225,6 +225,15 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
   });
 
 
+
+  router.get("/simulation/models", (_req, res) => {
+    return res.set("Cache-Control", "public, max-age=300").json({
+      ok: true, model: "suraya-deterministic-preview-v1",
+      models: listSimulationModels(), count: listSimulationModels().length,
+      liveDataConnected: false, externalEffectsEnabled: false
+    });
+  });
+
   router.post("/scenarios/:slug/preview", identityRateLimit, async (req, res) => {
     const slug = String(req.params.slug || "").trim().toLowerCase();
     if (!/^[a-z0-9-]{2,100}$/.test(slug)) return res.status(400).json({ ok: false, error: "شناسهٔ سناریو معتبر نیست." });
