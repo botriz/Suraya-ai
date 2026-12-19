@@ -15,6 +15,18 @@ before(async () => {
   const pool = {
     async query(sql, params = []) {
       capturedLimit = params[0];
+      if (sql.includes("FROM world_agent_profiles agent") && sql.includes("WHERE agent.slug=$1")) {
+        return params[0] === "world-observer"
+          ? { rowCount: 1, rows: [{ slug: "world-observer", display_name: "ناظر جهان", runtime_status: "disabled", autonomy_level: "observe", enabled: false, approval_required: true, max_actions_per_hour: 0, daily_budget_usd: "0.00", permissions: [{ permission_key: "read:public-world", decision: "allow" }, { permission_key: "write:world-state", decision: "deny" }] }] }
+          : { rowCount: 0, rows: [] };
+      }
+      if (sql.includes("FROM world_agent_profiles") && sql.includes("GROUP BY runtime_status")) {
+        return { rowCount: 1, rows: [{ runtime_status: "disabled", autonomy_level: "observe", enabled: false, count: 4 }] };
+      }
+      if (sql.includes("COUNT(*)") && sql.includes("FROM world_agent_profiles")) return { rowCount: 1, rows: [{ count: 4 }] };
+      if (sql.includes("FROM world_agent_profiles agent")) {
+        return { rowCount: 4, rows: [{ slug: "world-observer", display_name: "ناظر جهان", runtime_status: "disabled", autonomy_level: "observe", enabled: false, approval_required: true, max_actions_per_hour: 0, daily_budget_usd: "0.00", permissions: [{ permission_key: "read:public-world", decision: "allow" }] }] };
+      }
       if (sql.includes("FROM world_data_sources") && sql.includes("WHERE slug=$1")) {
         return params[0] === "openstreetmap"
           ? { rowCount: 1, rows: [{ slug: "openstreetmap", display_name: "OpenStreetMap و مشارکت‌کنندگان", license_name: "ODbL 1.0", access_status: "public", verification_status: "verified", license_status: "reviewed", geometry_import_allowed: false }] }
@@ -112,6 +124,11 @@ test("manifest keeps autonomous execution and payments disabled", async () => {
   assert.equal(body.manifest.activation.sourceRegistry, true);
   assert.equal(body.manifest.activation.dataProvenance, true);
   assert.equal(body.manifest.activation.unverifiedSourcesNotApproved, true);
+  assert.equal(body.manifest.activation.agentCatalog, true);
+  assert.equal(body.manifest.activation.agentRuntime, false);
+  assert.equal(body.manifest.activation.agentExecution, false);
+  assert.equal(body.manifest.activation.agentWriteAccess, false);
+  assert.equal(body.manifest.activation.agentPrivateDataAccess, false);
 });
 
 test("events endpoint clamps requested page size and returns public events", async () => {
@@ -204,6 +221,7 @@ test("snapshot aggregates public world metrics", async () => {
   assert.equal(body.counts.publicEvents, 2);
   assert.equal(body.counts.citySystems, 12);
   assert.equal(body.counts.dataSources, 5);
+  assert.equal(body.counts.agentBlueprints, 4);
 });
 
 test("city systems catalog exposes planned domains without claiming live operation", async () => {
@@ -234,13 +252,17 @@ test("world metrics expose data quality and disabled live operations", async () 
   const response = await fetch(`${baseUrl}/metrics`);
   const body = await response.json();
   assert.equal(response.status, 200);
-  assert.equal(body.worldVersion, "0.9.0");
+  assert.equal(body.worldVersion, "0.10.0");
   assert.equal(body.counts.citySystems, 12);
   assert.equal(body.counts.dataSources, 5);
   assert.equal(body.quality.liveCityDataAvailable, false);
   assert.equal(body.quality.sourceRegistryAvailable, true);
   assert.equal(body.quality.unverifiedSourcesPresent, true);
   assert.equal(body.quality.sourceApprovalRequired, true);
+  assert.equal(body.counts.agentBlueprints, 4);
+  assert.equal(body.quality.agentRuntimeEnabled, false);
+  assert.equal(body.quality.agentExecutionEnabled, false);
+  assert.equal(body.quality.agentPrivateDataAccessEnabled, false);
   assert.equal(body.quality.autonomousOperationsEnabled, false);
 });
 
@@ -284,6 +306,44 @@ test("world systems migration seeds twelve planned domains without live data", a
   assert.equal(seededDomains.length, 12);
   assert.match(migration, /'planned','not-connected','read-only'/);
   assert.match(migration, /world\.systems\.catalog\.published/);
+});
+
+test("public intelligent-agent catalog keeps every blueprint disabled", async () => {
+  const response = await fetch(`${baseUrl}/agents`);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.count, 4);
+  assert.equal(body.enabledCount, 0);
+  assert.equal(body.executionEnabled, false);
+  assert.equal(body.agents[0].runtime_status, "disabled");
+});
+
+test("agent detail exposes deny-by-default permissions", async () => {
+  const response = await fetch(`${baseUrl}/agents/world-observer`);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.agent.enabled, false);
+  assert.equal(body.agent.approval_required, true);
+  assert.equal(body.agent.max_actions_per_hour, 0);
+  assert.ok(body.agent.permissions.some(permission => permission.permission_key === "write:world-state" && permission.decision === "deny"));
+});
+
+test("unknown agent blueprint returns 404", async () => {
+  const response = await fetch(`${baseUrl}/agents/not-an-agent`);
+  assert.equal(response.status, 404);
+});
+
+test("agent migration creates four disabled blueprints and explicit deny permissions", async () => {
+  const migration = await readFile(new URL("../migrations/010_world_agent_catalog_permissions.sql", import.meta.url), "utf8");
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS world_agent_profiles/);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS world_agent_permissions/);
+  const expectedAgents = ["world-observer", "heritage-curator", "environment-analyst", "urban-planning-advisor"];
+  const seededAgents = expectedAgents.filter(slug => migration.includes(`  '${slug}',`));
+  assert.equal(seededAgents.length, 4);
+  assert.match(migration, /'write:world-state','deny'/);
+  assert.match(migration, /'access:private-customer-data','deny'/);
+  assert.match(migration, /'spend:funds','deny'/);
+  assert.match(migration, /world\.agents\.catalog\.published/);
 });
 
 test("events endpoint fails closed when storage is unavailable", async () => {
