@@ -1,5 +1,6 @@
 import express from "express";
 import { timingSafeEqual, createHash, randomUUID } from "node:crypto";
+import { reputationPolicySummary, suggestReputationPoints } from "../world/reputation-policy.js";
 
 const allowedStatuses = new Set(["pending", "quoted", "accepted", "in_progress", "delivered", "cancelled"]);
 const operatorWritableStatuses = new Set(["pending", "quoted", "in_progress", "delivered", "cancelled"]);
@@ -331,16 +332,49 @@ export function createOperatorRouter({ pool, getToken }) {
     } finally { client?.release(); }
   });
 
+
+  router.get("/world/reputation/policy", async (_req, res) => {
+    return res.json({ ok: true, policy: reputationPolicySummary() });
+  });
+
+  router.post("/world/contributions/:publicId/recommendation", async (req, res) => {
+    if (!pool) return res.status(503).json({ ok: false, error: "پایگاه داده در دسترس نیست." });
+    const publicId = String(req.params.publicId || "").toLowerCase();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(publicId)) return res.status(400).json({ ok: false, error: "شناسه مشارکت معتبر نیست." });
+    try {
+      const result = await pool.query(
+        "SELECT contribution_type,evidence_url,source_slug FROM world_contributions WHERE public_id=$1 LIMIT 1", [publicId]
+      );
+      if (!result.rowCount) return res.status(404).json({ ok: false, error: "مشارکت پیدا نشد." });
+      const contribution = result.rows[0];
+      const recommendation = suggestReputationPoints({
+        type: contribution.contribution_type,
+        hasHttpsEvidence: Boolean(contribution.evidence_url),
+        hasRegisteredSource: Boolean(contribution.source_slug),
+        impactScore: Number(req.body?.impactScore),
+        qualityScore: Number(req.body?.qualityScore)
+      });
+      return res.json({ ok: true, recommendation });
+    } catch (error) {
+      if (error.status === 400) return res.status(400).json({ ok: false, error: error.message });
+      console.error("World reputation recommendation failed:", error.message);
+      return res.status(500).json({ ok: false, error: "محاسبه پیشنهاد امتیاز ناموفق بود." });
+    }
+  });
+
   router.patch("/world/contributions/:publicId/review", async (req, res) => {
     if (!pool) return res.status(503).json({ ok: false, error: "پایگاه داده در دسترس نیست." });
     const publicId = String(req.params.publicId || "").toLowerCase();
     const status = req.body?.status;
     const points = req.body?.reputationPoints === undefined ? 0 : Number(req.body.reputationPoints);
+    const impactScore = req.body?.impactScore === undefined ? null : Number(req.body.impactScore);
+    const qualityScore = req.body?.qualityScore === undefined ? null : Number(req.body.qualityScore);
     const reviewerNote = typeof req.body?.reviewerNote === "string" ? req.body.reviewerNote.trim() : "";
     const publicVisibility = status === "verified" && req.body?.publicVisibility === true;
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(publicId)) return res.status(400).json({ ok: false, error: "شناسه مشارکت معتبر نیست." });
     if (!allowedContributionReviews.has(status)) return res.status(400).json({ ok: false, error: "نتیجه بررسی معتبر نیست." });
-    if (!Number.isInteger(points) || points < 0 || points > 1000 || (status !== "verified" && points !== 0)) return res.status(400).json({ ok: false, error: "امتیاز فقط برای مشارکت تأییدشده و بین صفر تا هزار مجاز است." });
+    if (!Number.isInteger(points) || points < 0 || points > 100 || (status !== "verified" && points !== 0)) return res.status(400).json({ ok: false, error: "امتیاز فقط برای مشارکت تأییدشده و بین صفر تا صد مجاز است." });
+    if (status === "verified" && (!Number.isInteger(impactScore) || impactScore < 1 || impactScore > 5 || !Number.isInteger(qualityScore) || qualityScore < 1 || qualityScore > 5)) return res.status(400).json({ ok: false, error: "برای تأیید، امتیاز اثرگذاری و کیفیت از ۱ تا ۵ را مشخص کنید." });
     if (reviewerNote.length > 1000) return res.status(400).json({ ok: false, error: "یادداشت بازبین بیش از حد طولانی است." });
     let client;
     try {
@@ -356,16 +390,26 @@ export function createOperatorRouter({ pool, getToken }) {
       );
       if (!updated.rowCount) { await client.query("ROLLBACK"); return res.status(404).json({ ok: false, error: "مشارکت پیدا نشد." }); }
       const item = updated.rows[0];
-      if (status === "verified" && !item.evidence_url && !item.source_slug) {
-        await client.query("ROLLBACK");
-        return res.status(400).json({ ok: false, error: "برای تأیید مشارکت، مدرک HTTPS یا منبع ثبت‌شده لازم است." });
+      let recommendation = null;
+      if (status === "verified") {
+        if (!item.evidence_url && !item.source_slug) {
+          await client.query("ROLLBACK");
+          return res.status(400).json({ ok: false, error: "برای تأیید مشارکت، مدرک HTTPS یا منبع ثبت‌شده لازم است." });
+        }
+        recommendation = suggestReputationPoints({ type: item.contribution_type, hasHttpsEvidence: Boolean(item.evidence_url), hasRegisteredSource: Boolean(item.source_slug), impactScore, qualityScore });
+        if (points !== recommendation.suggestedPoints && reviewerNote.length < 20) {
+          await client.query("ROLLBACK");
+          return res.status(400).json({ ok: false, error: "برای تغییر امتیاز پیشنهادی، دلیل بازبین حداقل ۲۰ نویسه‌ای لازم است.", suggestedPoints: recommendation.suggestedPoints });
+        }
       }
       const audit = await appendParticipationEvent(client, {
         eventType: "contribution.reviewed", citizenId: item.citizen_id, contributionId: item.contribution_id,
-        payload: { publicId, status, reputationPoints: points, publicVisibility }
+        payload: { publicId, status, reputationPoints: points, publicVisibility,
+          policyVersion: recommendation?.policyVersion || null, suggestedPoints: recommendation?.suggestedPoints ?? null,
+          impactScore, qualityScore, pointsOverride: recommendation ? points !== recommendation.suggestedPoints : false }
       });
       await client.query("COMMIT");
-      return res.json({ ok: true, contribution: { public_id: item.public_id, title: item.title, review_status: item.review_status, reputation_points: item.reputation_points, public_visibility: item.public_visibility }, audit });
+      return res.json({ ok: true, contribution: { public_id: item.public_id, title: item.title, review_status: item.review_status, reputation_points: item.reputation_points, public_visibility: item.public_visibility }, recommendation, audit });
     } catch (error) {
       if (client) await client.query("ROLLBACK").catch(() => {});
       console.error("World contribution review failed:", error.message);
