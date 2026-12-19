@@ -1,5 +1,5 @@
 import express from "express";
-import { timingSafeEqual } from "node:crypto";
+import { timingSafeEqual, createHash, randomUUID } from "node:crypto";
 
 const allowedStatuses = new Set(["pending", "quoted", "accepted", "in_progress", "delivered", "cancelled"]);
 const operatorWritableStatuses = new Set(["pending", "quoted", "in_progress", "delivered", "cancelled"]);
@@ -20,6 +20,43 @@ export function createOperatorRouter({ pool, getToken }) {
   }
 
   router.use(authorize);
+
+  async function appendParticipationEvent(client, event) {
+    const head = await client.query(
+      "SELECT last_event_hash FROM world_participation_chain WHERE chain_id=1 FOR UPDATE"
+    );
+    if (!head.rowCount) throw new Error("Participation audit chain is not initialized");
+    const previousHash = head.rows[0].last_event_hash;
+    const canonical = JSON.stringify({
+      eventType: event.eventType,
+      actorType: "operator",
+      actorRef: "operator",
+      citizenId: event.citizenId ?? null,
+      contributionId: event.contributionId ?? null,
+      payload: event.payload ?? {},
+      previousHash
+    });
+    const eventHash = createHash("sha256").update(canonical).digest("hex");
+    const inserted = await client.query(
+      `INSERT INTO world_participation_events
+        (event_type, actor_type, actor_ref, citizen_id, contribution_id, payload, previous_hash, event_hash)
+       VALUES ($1,'operator','operator',$2,$3,$4::jsonb,$5,$6)
+       RETURNING event_id, created_at`,
+      [event.eventType, event.citizenId ?? null, event.contributionId ?? null,
+        JSON.stringify(event.payload ?? {}), previousHash, eventHash]
+    );
+    await client.query(
+      "UPDATE world_participation_chain SET last_event_id=$1, last_event_hash=$2, updated_at=NOW() WHERE chain_id=1",
+      [inserted.rows[0].event_id, eventHash]
+    );
+    return { eventId: inserted.rows[0].event_id, eventHash, previousHash };
+  }
+
+  const allowedContributionTypes = new Set([
+    "mapping","heritage","environment","accessibility","translation",
+    "research","community-care","software","education","other"
+  ]);
+  const allowedContributionReviews = new Set(["verified","rejected","needs_revision"]);
 
   router.get("/orders", async (req, res) => {
     if (!pool) return res.status(503).json({ ok: false, error: "پایگاه داده در دسترس نیست." });
@@ -135,6 +172,205 @@ export function createOperatorRouter({ pool, getToken }) {
       res.status(500).json({ ok: false, error: "به‌روزرسانی سفارش ناموفق بود." });
     } finally {
       client?.release();
+    }
+  });
+
+
+  router.get("/world/citizens", async (req, res) => {
+    if (!pool) return res.status(503).json({ ok: false, error: "پایگاه داده در دسترس نیست." });
+    const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 50));
+    try {
+      const result = await pool.query(
+        `SELECT citizen.public_id, citizen.public_alias, citizen.display_name,
+                citizen.account_status, citizen.identity_model, citizen.public_profile,
+                citizen.created_at,
+                COUNT(contribution.contribution_id) FILTER (WHERE contribution.review_status='verified')::int AS verified_contributions,
+                COALESCE(SUM(contribution.reputation_points) FILTER (WHERE contribution.review_status='verified'),0)::int AS reputation_points
+         FROM world_citizens citizen
+         LEFT JOIN world_contributions contribution ON contribution.citizen_id=citizen.citizen_id
+         GROUP BY citizen.citizen_id
+         ORDER BY citizen.created_at DESC LIMIT $1`, [limit]
+      );
+      return res.json({ ok: true, citizens: result.rows, count: result.rowCount });
+    } catch (error) {
+      console.error("World citizen listing failed:", error.message);
+      return res.status(500).json({ ok: false, error: "دریافت شهروندان دیجیتال ناموفق بود." });
+    }
+  });
+
+  router.post("/world/citizens", async (req, res) => {
+    if (!pool) return res.status(503).json({ ok: false, error: "پایگاه داده در دسترس نیست." });
+    const displayName = typeof req.body?.displayName === "string" ? req.body.displayName.trim() : "";
+    const publicAlias = typeof req.body?.publicAlias === "string" ? req.body.publicAlias.trim() : "";
+    if (!/^[\\p{L}\\p{N}_ -]{2,40}$/u.test(publicAlias)) return res.status(400).json({ ok: false, error: "نام نمایشی عمومی باید ۲ تا ۴۰ نویسه باشد." });
+    if (displayName.length < 2 || displayName.length > 80) return res.status(400).json({ ok: false, error: "نام نمایشی باید ۲ تا ۸۰ نویسه باشد." });
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const created = await client.query(
+        `INSERT INTO world_citizens(public_id, public_alias, display_name)
+         VALUES ($1,$2,$3)
+         RETURNING public_id, public_alias, display_name, account_status, identity_model, created_at`,
+        [randomUUID(), publicAlias, displayName]
+      );
+      const citizen = created.rows[0];
+      const audit = await appendParticipationEvent(client, {
+        eventType: "citizen.created", citizenId: (await client.query("SELECT citizen_id FROM world_citizens WHERE public_id=$1", [citizen.public_id])).rows[0].citizen_id,
+        payload: { publicId: citizen.public_id, publicAlias: citizen.public_alias, identityModel: citizen.identity_model }
+      });
+      await client.query("COMMIT");
+      return res.status(201).json({ ok: true, citizen, audit });
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {});
+      if (error.code === "23505") return res.status(409).json({ ok: false, error: "این نام نمایشی قبلاً ثبت شده است." });
+      console.error("World citizen creation failed:", error.message);
+      return res.status(500).json({ ok: false, error: "ثبت شهروند دیجیتال ناموفق بود." });
+    } finally { client.release(); }
+  });
+
+  router.patch("/world/citizens/:publicId/status", async (req, res) => {
+    if (!pool) return res.status(503).json({ ok: false, error: "پایگاه داده در دسترس نیست." });
+    const publicId = String(req.params.publicId || "").toLowerCase();
+    const status = req.body?.status;
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(publicId)) return res.status(400).json({ ok: false, error: "شناسه شهروند معتبر نیست." });
+    if (!["active","suspended"].includes(status)) return res.status(400).json({ ok: false, error: "وضعیت شهروند معتبر نیست." });
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const updated = await client.query(
+        "UPDATE world_citizens SET account_status=$2, updated_at=NOW() WHERE public_id=$1 RETURNING citizen_id, public_id, public_alias, account_status",
+        [publicId, status]
+      );
+      if (!updated.rowCount) { await client.query("ROLLBACK"); return res.status(404).json({ ok: false, error: "شهروند پیدا نشد." }); }
+      const citizen = updated.rows[0];
+      const audit = await appendParticipationEvent(client, {
+        eventType: "citizen.status_changed", citizenId: citizen.citizen_id,
+        payload: { publicId, status }
+      });
+      await client.query("COMMIT");
+      return res.json({ ok: true, citizen: { public_id: citizen.public_id, public_alias: citizen.public_alias, account_status: citizen.account_status }, audit });
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {});
+      console.error("World citizen status update failed:", error.message);
+      return res.status(500).json({ ok: false, error: "تغییر وضعیت شهروند ناموفق بود." });
+    } finally { client.release(); }
+  });
+
+  router.get("/world/contributions", async (req, res) => {
+    if (!pool) return res.status(503).json({ ok: false, error: "پایگاه داده در دسترس نیست." });
+    const status = typeof req.query.status === "string" && ["pending","verified","rejected","needs_revision"].includes(req.query.status) ? req.query.status : null;
+    const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 50));
+    try {
+      const result = await pool.query(
+        `SELECT contribution.public_id, contribution.contribution_type, contribution.title,
+                contribution.summary, contribution.evidence_url, contribution.source_slug,
+                contribution.review_status, contribution.reputation_points,
+                contribution.public_visibility, contribution.reviewer_note,
+                contribution.created_at, contribution.reviewed_at,
+                citizen.public_id AS citizen_public_id, citizen.public_alias, citizen.display_name
+         FROM world_contributions contribution
+         JOIN world_citizens citizen ON citizen.citizen_id=contribution.citizen_id
+         WHERE ($1::text IS NULL OR contribution.review_status=$1)
+         ORDER BY contribution.created_at DESC LIMIT $2`,
+        [status, limit]
+      );
+      return res.json({ ok: true, contributions: result.rows, count: result.rowCount });
+    } catch (error) {
+      console.error("World contribution listing failed:", error.message);
+      return res.status(500).json({ ok: false, error: "دریافت مشارکت‌ها ناموفق بود." });
+    }
+  });
+
+  router.post("/world/contributions", async (req, res) => {
+    if (!pool) return res.status(503).json({ ok: false, error: "پایگاه داده در دسترس نیست." });
+    const citizenPublicId = String(req.body?.citizenPublicId || "").toLowerCase();
+    const type = req.body?.type;
+    const title = typeof req.body?.title === "string" ? req.body.title.trim() : "";
+    const summary = typeof req.body?.summary === "string" ? req.body.summary.trim() : "";
+    const evidenceUrl = typeof req.body?.evidenceUrl === "string" && req.body.evidenceUrl.trim() ? req.body.evidenceUrl.trim() : null;
+    const sourceSlug = typeof req.body?.sourceSlug === "string" && req.body.sourceSlug.trim() ? req.body.sourceSlug.trim().toLowerCase() : null;
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(citizenPublicId)) return res.status(400).json({ ok: false, error: "شناسه شهروند معتبر نیست." });
+    if (!allowedContributionTypes.has(type)) return res.status(400).json({ ok: false, error: "نوع مشارکت پشتیبانی نمی‌شود." });
+    if (title.length < 3 || title.length > 140 || summary.length < 20 || summary.length > 2000) return res.status(400).json({ ok: false, error: "عنوان یا شرح مشارکت معتبر نیست." });
+    if (evidenceUrl) {
+      try { const parsed = new URL(evidenceUrl); if (parsed.protocol !== "https:" || !parsed.hostname || parsed.username || parsed.password || evidenceUrl.length > 2048) throw new Error("invalid"); }
+      catch { return res.status(400).json({ ok: false, error: "مدرک باید یک نشانی HTTPS معتبر باشد." }); }
+    }
+    if (sourceSlug && !/^[a-z0-9-]{2,100}$/.test(sourceSlug)) return res.status(400).json({ ok: false, error: "شناسه منبع معتبر نیست." });
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const citizen = await client.query("SELECT citizen_id FROM world_citizens WHERE public_id=$1 AND account_status='active' FOR UPDATE", [citizenPublicId]);
+      if (!citizen.rowCount) { await client.query("ROLLBACK"); return res.status(404).json({ ok: false, error: "شهروند فعال پیدا نشد." }); }
+      const created = await client.query(
+        `INSERT INTO world_contributions(public_id,citizen_id,contribution_type,title,summary,evidence_url,source_slug)
+         VALUES ($1,$2,$3,$4,$5,$6,$7)
+         RETURNING public_id, contribution_type, title, summary, review_status, reputation_points, created_at`,
+        [randomUUID(), citizen.rows[0].citizen_id, type, title, summary, evidenceUrl, sourceSlug]
+      );
+      const contribution = created.rows[0];
+      const audit = await appendParticipationEvent(client, {
+        eventType: "contribution.submitted", citizenId: citizen.rows[0].citizen_id,
+        contributionId: (await client.query("SELECT contribution_id FROM world_contributions WHERE public_id=$1", [contribution.public_id])).rows[0].contribution_id,
+        payload: { publicId: contribution.public_id, type, title, status: "pending" }
+      });
+      await client.query("COMMIT");
+      return res.status(201).json({ ok: true, contribution, audit });
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {});
+      console.error("World contribution submission failed:", error.message);
+      return res.status(500).json({ ok: false, error: "ثبت مشارکت ناموفق بود." });
+    } finally { client.release(); }
+  });
+
+  router.patch("/world/contributions/:publicId/review", async (req, res) => {
+    if (!pool) return res.status(503).json({ ok: false, error: "پایگاه داده در دسترس نیست." });
+    const publicId = String(req.params.publicId || "").toLowerCase();
+    const status = req.body?.status;
+    const points = req.body?.reputationPoints === undefined ? 0 : Number(req.body.reputationPoints);
+    const reviewerNote = typeof req.body?.reviewerNote === "string" ? req.body.reviewerNote.trim() : "";
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(publicId)) return res.status(400).json({ ok: false, error: "شناسه مشارکت معتبر نیست." });
+    if (!allowedContributionReviews.has(status)) return res.status(400).json({ ok: false, error: "نتیجه بررسی معتبر نیست." });
+    if (!Number.isInteger(points) || points < 0 || points > 1000 || (status !== "verified" && points !== 0)) return res.status(400).json({ ok: false, error: "امتیاز فقط برای مشارکت تأییدشده و بین صفر تا هزار مجاز است." });
+    if (reviewerNote.length > 1000) return res.status(400).json({ ok: false, error: "یادداشت بازبین بیش از حد طولانی است." });
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const updated = await client.query(
+        `UPDATE world_contributions
+         SET review_status=$2, reputation_points=$3, reviewer_note=$4,
+             reviewed_at=NOW(), updated_at=NOW()
+         WHERE public_id=$1
+         RETURNING contribution_id, citizen_id, public_id, review_status, reputation_points, title`,
+        [publicId, status, points, reviewerNote || null]
+      );
+      if (!updated.rowCount) { await client.query("ROLLBACK"); return res.status(404).json({ ok: false, error: "مشارکت پیدا نشد." }); }
+      const item = updated.rows[0];
+      const audit = await appendParticipationEvent(client, {
+        eventType: "contribution.reviewed", citizenId: item.citizen_id, contributionId: item.contribution_id,
+        payload: { publicId, status, reputationPoints: points }
+      });
+      await client.query("COMMIT");
+      return res.json({ ok: true, contribution: { public_id: item.public_id, title: item.title, review_status: item.review_status, reputation_points: item.reputation_points }, audit });
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {});
+      console.error("World contribution review failed:", error.message);
+      return res.status(500).json({ ok: false, error: "بازبینی مشارکت ناموفق بود." });
+    } finally { client.release(); }
+  });
+
+  router.get("/world/participation/audit", async (req, res) => {
+    if (!pool) return res.status(503).json({ ok: false, error: "پایگاه داده در دسترس نیست." });
+    const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 50));
+    try {
+      const [events, head] = await Promise.all([
+        pool.query("SELECT event_id,event_type,actor_type,citizen_id,contribution_id,payload,previous_hash,event_hash,created_at FROM world_participation_events ORDER BY event_id DESC LIMIT $1", [limit]),
+        pool.query("SELECT last_event_id,last_event_hash,updated_at FROM world_participation_chain WHERE chain_id=1")
+      ]);
+      return res.json({ ok: true, events: events.rows, head: head.rows[0] || null, auditMode: "append-only-hash-linked" });
+    } catch (error) {
+      console.error("World participation audit failed:", error.message);
+      return res.status(500).json({ ok: false, error: "دریافت دفتر ممیزی ناموفق بود." });
     }
   });
 
