@@ -111,6 +111,8 @@ async function initializeDatabase() {
       await pool.query(worldMigration);
       const worldExpansion = await readFile(path.join(__dirname, "migrations", "002_world_expansion.sql"), "utf8");
       await pool.query(worldExpansion);
+      const worldDistricts = await readFile(path.join(__dirname, "migrations", "003_tabriz_municipal_districts.sql"), "utf8");
+      await pool.query(worldDistricts);
       worldDatabaseReady = true;
       console.log("Suraya digital world schema ready");
     } catch (worldError) {

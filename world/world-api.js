@@ -2,14 +2,14 @@ import express from "express";
 import { describeWorldTime } from "./world-simulation.js";
 
 const manifest = {
-  world: "Suraya", apiVersion: "v1", worldVersion: "0.2.0", stage: "foundation",
+  world: "Suraya", apiVersion: "v1", worldVersion: "0.3.0", stage: "foundation",
   locale: { default: "azb-Arab", available: ["azb-Arab", "fa-IR", "en"] },
   officialLanguage: { name: "Azerbaijani Turkic", dialect: "Tabrizi", script: "Persian" },
   firstPlannedCity: { name: "Tabriz", status: "foundation" },
-  simulationLayers: ["nature", "time", "geography", "environment", "cities", "heritage", "water"],
+  simulationLayers: ["nature", "time", "geography", "environment", "cities", "heritage", "water", "municipal-districts"],
   activation: {
     publicReadApi: true, worldExplorer: true, publicRegions: true, publicEntities: true,
-    simulationClock: true, environmentCatalog: true, visitorAccounts: false,
+    municipalDistricts: true, entityDetails: true, simulationClock: true, environmentCatalog: true, visitorAccounts: false,
     citizenRegistration: false, characters: false, autonomousActions: false,
     virtualLedger: false, realPayments: false
   }
@@ -27,7 +27,7 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
 
   router.get("/status", (_req, res) => {
     res.set("Cache-Control", "no-store").status(200).json({
-      ok: true, world: "Suraya", apiVersion: "v1", worldVersion: "0.2.0",
+      ok: true, world: "Suraya", apiVersion: "v1", worldVersion: "0.3.0",
       stage: "foundation", storage: ready() ? "ready" : "unavailable",
       writable: false, timestamp: new Date().toISOString()
     });
@@ -140,7 +140,7 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
         pool.query(`SELECT CASE WHEN paused THEN world_anchor_at ELSE world_anchor_at + ((NOW()-real_anchor_at)*speed::double precision) END AS world_time, speed, paused FROM world_simulation_state WHERE clock_id=1`)
       ]);
       return res.set("Cache-Control", "no-store").json({
-        ok: true, worldVersion: "0.2.0",
+        ok: true, worldVersion: "0.3.0",
         counts: { regions: regions.rows[0]?.count || 0, entities: entities.rows.reduce((sum, row) => sum + row.count, 0), publicEvents: events.rows[0]?.count || 0 },
         entityTypes: entities.rows, clock: clock.rows[0] ? { ...clock.rows[0], ...describeWorldTime(clock.rows[0].world_time) } : null,
         layers: manifest.simulationLayers, activation: manifest.activation

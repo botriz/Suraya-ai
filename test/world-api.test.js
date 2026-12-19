@@ -20,6 +20,7 @@ before(async () => {
         return { rowCount: 1, rows: [{ slug: params[0] || "tabriz", display_name: "تبریز", region_type: "city" }] };
       }
       if (sql.includes("FROM world_entities entity")) {
+        if (params[0] === "district") return { rowCount: 1, rows: [{ slug: "tabriz-municipal-district-01", display_name: "منطقهٔ ۱ شهرداری تبریز", entity_type: "district", region_slug: "tabriz", metadata: { districtNumber: 1, mapAccuracy: "schematic" } }] };
         return { rowCount: 1, rows: [{ slug: "el-goli-park", display_name: "ائل‌گلی", entity_type: "nature", region_slug: "tabriz" }] };
       }
       if (sql.includes("FROM world_environment_layers layer")) {
@@ -60,8 +61,10 @@ test("manifest keeps autonomous execution and payments disabled", async () => {
   assert.equal(body.manifest.activation.autonomousActions, false);
   assert.equal(body.manifest.activation.realPayments, false);
   assert.equal(body.manifest.firstPlannedCity.name, "Tabriz");
-  assert.equal(body.manifest.worldVersion, "0.2.0");
+  assert.equal(body.manifest.worldVersion, "0.3.0");
   assert.equal(body.manifest.activation.worldExplorer, true);
+  assert.equal(body.manifest.activation.municipalDistricts, true);
+  assert.equal(body.manifest.activation.entityDetails, true);
 });
 
 test("events endpoint clamps requested page size and returns public events", async () => {
@@ -84,6 +87,14 @@ test("public regions endpoint exposes only published regions", async () => {
 test("entity filters reject unknown entity types", async () => {
   const response = await fetch(`${baseUrl}/entities?type=admin-secret`);
   assert.equal(response.status, 400);
+});
+
+test("district entities are available through the public entity filter", async () => {
+  const response = await fetch(`${baseUrl}/entities?type=district&region=tabriz`);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.entities[0].entity_type, "district");
+  assert.equal(body.entities[0].metadata.districtNumber, 1);
 });
 
 test("environment endpoint explicitly marks measurements as non-live", async () => {
