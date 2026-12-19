@@ -32,14 +32,14 @@ footer{padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
 </head>
 <body><div class="shell">
 <header><a class="brand" href="/world/">ثریا <span>· جهان دیجیتال</span></a><nav class="nav"><a href="/world/">درگاه</a><a href="/world/observatory.html">رصدخانه</a><a href="/world/visitors.html">بازدیدکنندگان</a><a href="/world/developers.html">توسعه‌دهندگان</a></nav></header>
-<section class="hero"><div><div class="eyebrow">WORLD CORE · VERSION 0.6.0</div><h1>کاوشگر جهان زنده</h1><p>از تبریز آغاز می‌کنیم: نقشهٔ پایهٔ جغرافیایی با نشانگرهای مکان‌هایی که مختصات مرجع دارند. مرز مناطق و محله‌ها تا زمان دریافت دادهٔ معتبر، نمایش داده نمی‌شوند.</p></div><div class="live-pill" id="apiState">در حال اتصال به هسته جهان…</div></section>
+<section class="hero"><div><div class="eyebrow">WORLD CORE · VERSION 0.7.0</div><h1>کاوشگر جهان زنده</h1><p>از تبریز آغاز می‌کنیم: نقشهٔ پایهٔ جغرافیایی با نشانگرهای مکان‌هایی که مختصات مرجع دارند. مرز مناطق و محله‌ها تا زمان دریافت دادهٔ معتبر، نمایش داده نمی‌شوند.</p></div><div class="live-pill" id="apiState">در حال اتصال به هسته جهان…</div></section>
 <section class="stats">
-<div class="stat"><small>مناطق منتشرشده</small><strong id="regionCount">—</strong></div><div class="stat"><small>موجودیت‌های جهان</small><strong id="entityCount">—</strong></div><div class="stat"><small>رویدادهای عمومی</small><strong id="eventCount">—</strong></div><div class="stat"><small>نسخه هسته</small><strong id="version">0.6.0</strong></div>
+<div class="stat"><small>مناطق منتشرشده</small><strong id="regionCount">—</strong></div><div class="stat"><small>موجودیت‌های جهان</small><strong id="entityCount">—</strong></div><div class="stat"><small>رویدادهای عمومی</small><strong id="eventCount">—</strong></div><div class="stat"><small>نسخه هسته</small><strong id="version">0.7.0</strong></div>
 </section>
 <div class="layout">
 <main class="panel"><div class="panel-head"><div><h2>اطلس مناطق شهرداری و محله‌های تبریز</h2><div class="sub">نشانگرها فقط نقاط مرجع ثبت‌شده‌اند؛ مرز مناطق هنوز وارد نشده است</div></div><span class="tag" id="selectedRegion">تبریز</span></div>
 <div class="scene">
-<div id="geographicMap" role="application" aria-label="نقشهٔ جغرافیایی تبریز و مکان‌های دارای مختصات مرجع"></div><div class="scene-caption"><span>تبریز · نقشهٔ پایه OpenStreetMap</span><span>نقاط مرجع · بدون مرز اداری</span><span id="skyState">چرخه آسمان</span></div></div>
+<div id="geographicMap" role="application" aria-label="نقشهٔ جغرافیایی تبریز و مکان‌های دارای مختصات مرجع"></div><div class="scene-caption"><span>تبریز · نقشهٔ پایه OpenStreetMap</span><span id="mapDataStatus">در حال بررسی هندسه‌ها…</span><span id="skyState">چرخه آسمان</span></div></div>
 <div class="layers" id="layerFilters"><button class="layer" data-type="" aria-pressed="true">همه</button><button class="layer" data-type="city_hub" aria-pressed="false">شهر</button><button class="layer" data-type="district" aria-pressed="false">مناطق شهرداری</button><button class="layer" data-type="neighborhood" aria-pressed="false">محله‌ها</button><button class="layer" data-type="landmark" aria-pressed="false">میراث</button><button class="layer" data-type="nature" aria-pressed="false">طبیعت</button><button class="layer" data-type="water" aria-pressed="false">آب</button><button class="layer" data-type="portal" aria-pressed="false">درگاه‌ها</button><button class="layer" data-type="building" aria-pressed="false">ساختمان‌ها</button></div>
 <div class="detail" id="entityDetail"><span class="tag">راهنمای جهان</span><h3>یک نقطه را انتخاب کن</h3><p>هر موجودیت، شناسه و مشخصات مستقل دارد. با انتخاب آن، جزئیات از هستهٔ جهان دریافت می‌شود.</p></div>
 </main>
@@ -49,14 +49,14 @@ footer{padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
 <section class="panel"><div class="panel-head"><h2>موجودیت‌های این منطقه</h2><span class="sub" id="entityCountLabel">—</span></div><div class="entities" id="entities"><div class="sub">در حال دریافت…</div></div></section>
 <section class="panel"><div class="panel-head"><h2>لایه‌های محیطی</h2><span class="sub">داده توصیفی</span></div><div class="events" id="environmentLayers"><div class="sub">در حال دریافت…</div></div><div class="notice">نقشهٔ پایه © مشارکت‌کنندگان OpenStreetMap. نشانگرها از منابع مکانی ثبت‌شده‌اند؛ مرز مناطق شهرداری و محله‌ها هنوز دادهٔ معتبر ندارند.</div><div class="notice">اندازه‌گیری زندهٔ آب‌وهوا، کیفیت هوا و منابع طبیعی هنوز وصل نشده است.</div></section><section class="panel"><div class="panel-head"><h2>رویدادهای جهان</h2><span class="sub">دفتر عمومی</span></div><div class="events" id="events"><div class="sub">در حال دریافت…</div></div></section>
 </aside></div>
-<footer>ثریا · World Core 0.6.0 · اطلاعات ثابتِ منتشرشده · حساب شهروندی، کاراکترهای خودمختار، کیف پول و تراکنش هنوز فعال نیستند.</footer>
+<footer>ثریا · World Core 0.7.0 · اطلاعات ثابتِ منتشرشده · حساب شهروندی، کاراکترهای خودمختار، کیف پول و تراکنش هنوز فعال نیستند.</footer>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (()=> {
  const $=id=>document.getElementById(id);
  const api="/api/world/v1";
- let allEntities=[],selectedRegion="tabriz",selectedType="",selectedParent="",geographicMap=null,geoLayer=null,geoMarkers=new Map();
+ let allEntities=[],selectedRegion="tabriz",selectedType="",selectedParent="",geographicMap=null,geoLayer=null,geoMarkers=new Map(),geoShapes=new Map();
  const labels={city_hub:"هسته شهری",landmark:"میراث فرهنگی",nature:"طبیعت",water:"آب",district:"منطقه شهرداری",neighborhood:"محله",portal:"درگاه",habitat:"زیستگاه",building:"ساختمان"};
  const icons={city_hub:"🏙️",landmark:"🏛️",nature:"🌿",water:"💧",district:"🧭",neighborhood:"⌂",portal:"✧",habitat:"🦋",building:"🏢"};
  const faDate=value=>new Intl.DateTimeFormat("fa-IR",{dateStyle:"medium",timeStyle:"short"}).format(new Date(value));
@@ -70,20 +70,21 @@ footer{padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
   const meta=document.createElement("p");meta.textContent="شناسه: "+entity.slug+" · منطقه: "+(entity.region_name||"تبریز");
   $("entityDetail").append(tag,title,desc,meta);
   if(entity.parent_name){const parent=document.createElement("p");parent.textContent="منطقهٔ والد: "+entity.parent_name;$("entityDetail").append(parent);}
-  if(entity.entity_type==="neighborhood"){const geometry=document.createElement("p");geometry.textContent="مرزبندی و مختصات دقیق این محله هنوز به دادهٔ GIS معتبر متصل نشده است.";$("entityDetail").append(geometry);}
+  if(entity.entity_type==="neighborhood"){const geometry=document.createElement("p");geometry.textContent=entity.geometry?"هندسهٔ این محله از دادهٔ GeoJSON ثبت‌شده دریافت شده است.":"مرزبندی و مختصات دقیق این محله هنوز به دادهٔ GIS معتبر متصل نشده است.";$("entityDetail").append(geometry);}
   if(entity.entity_type==="district"){
    const number=document.createElement("p");number.textContent="شماره حوزه اداری: "+Number(entity.metadata?.districtNumber||0).toLocaleString("fa-IR");
-   const geometry=document.createElement("p");geometry.textContent="وضعیت مرز جغرافیایی: هنوز داده رسمی مرزبندی وارد نشده؛ جایگاه روی نقشه صرفاً شماتیک است.";
+   const geometry=document.createElement("p");geometry.textContent=entity.geometry?"مرز این منطقه از هندسهٔ GeoJSON ثبت‌شده نمایش داده می‌شود.":"وضعیت مرز جغرافیایی: هنوز هندسهٔ معتبر این منطقه وارد نشده است.";
    $("entityDetail").append(number,geometry);
    const children=document.createElement("button");children.type="button";children.className="layer";children.textContent="نمایش محله‌های ثبت‌شده";children.addEventListener("click",()=>showChildren(entity));$("entityDetail").append(children);
   }
   geoMarkers.forEach((marker,slug)=>marker.setStyle({fillColor:slug===entity.slug?"#e9c27b":"#79e6cf",radius:slug===entity.slug?10:7}));
+  geoShapes.forEach((shape,slug)=>shape.setStyle({color:slug===entity.slug?"#e9c27b":"#79e6cf",fillColor:slug===entity.slug?"#e9c27b":"#79e6cf",weight:slug===entity.slug?4:2,fillOpacity:slug===entity.slug ? .3 : .16}));
   const marker=geoMarkers.get(entity.slug);if(marker){geographicMap.flyTo(marker.getLatLng(),Math.max(geographicMap.getZoom(),14),{duration:.5});marker.openPopup();}
  }
  function showChildren(entity){
   selectedType="neighborhood";selectedParent=entity.slug;
   document.querySelectorAll("#layerFilters .layer").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.type==="neighborhood")));
-  renderEntities();
+  renderGeographicMarkers();renderEntities();
  }
  function initializeGeographicMap(){
   if(geographicMap)return true;
@@ -99,23 +100,43 @@ footer{padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
  }
  function renderGeographicMarkers(){
   if(!initializeGeographicMap())return;
-  geoLayer.clearLayers();geoMarkers.clear();
-  let located=0;
-  allEntities.forEach(entity=>{
+  geoLayer.clearLayers();geoMarkers.clear();geoShapes.clear();
+  let located=0,geometryCount=0;
+  const visible=allEntities.filter(entity=>
+   (!selectedType||entity.entity_type===selectedType)&&
+   (!selectedRegion||entity.region_slug===selectedRegion)&&
+   (!selectedParent||entity.parent_slug===selectedParent)
+  );
+  visible.forEach(entity=>{
+   const geometry=entity.geometry;
+   if(geometry&&["Polygon","MultiPolygon","LineString","MultiLineString"].includes(geometry.type)&&Array.isArray(geometry.coordinates)){
+    const shape=L.geoJSON({type:"Feature",properties:{name:entity.display_name},geometry},{
+     style:()=>({color:"#79e6cf",weight:2,fillColor:"#79e6cf",fillOpacity:.16})
+    }).addTo(geoLayer);
+    shape.bindTooltip(entity.display_name,{sticky:true,direction:"top"});
+    const popup=document.createElement("div");popup.textContent=entity.display_name+" · "+(labels[entity.entity_type]||entity.entity_type);shape.bindPopup(popup);
+    shape.on("click",()=>showEntity(entity));
+    geoShapes.set(entity.slug,shape);geometryCount++;
+   }
    const lat=Number(entity.position?.lat),lon=Number(entity.position?.lon);
    if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat < -90||lat > 90||lon < -180||lon > 180)return;
    const marker=L.circleMarker([lat,lon],{
     radius:entity.entity_type==="city_hub"?9:7,
-    color:"#eff8f7",weight:2,fillColor:"#79e6cf",fillOpacity:.95,
-    className:"geo-entity-marker"
+    color:"#eff8f7",weight:2,fillColor:"#79e6cf",fillOpacity:.95
    }).addTo(geoLayer);
    marker.bindTooltip(entity.display_name,{direction:"top",className:"geo-map-tooltip"});
    const popup=document.createElement("div");popup.textContent=entity.display_name+" · "+(labels[entity.entity_type]||entity.entity_type);marker.bindPopup(popup);
    marker.on("click",()=>showEntity(entity));
    geoMarkers.set(entity.slug,marker);located++;
   });
-  if(!located){$("apiState").textContent="نقشه آماده است؛ هنوز نقطهٔ مختصات‌دار ثبت نشده";}
-  else $("apiState").textContent="نقشهٔ جغرافیایی متصل · "+located.toLocaleString("fa-IR")+" نقطه مرجع";
+  const total=located+geometryCount;
+  $("apiState").textContent=total
+   ?"نقشهٔ جغرافیایی · "+located.toLocaleString("fa-IR")+" نقطه · "+geometryCount.toLocaleString("fa-IR")+" هندسه"
+   :"برای این لایه هنوز دادهٔ مکانی ثبت نشده است";
+  const caption=$("mapDataStatus");
+  if(caption)caption.textContent=total
+   ?located.toLocaleString("fa-IR")+" نقطه مرجع · "+geometryCount.toLocaleString("fa-IR")+" هندسه"
+   :"هندسهٔ مرزی هنوز در این لایه موجود نیست";
   setTimeout(()=>geographicMap.invalidateSize(),100);
  }
  function renderEntities(){
@@ -139,7 +160,7 @@ footer{padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
    const button=document.createElement("button");button.type="button";button.className="region"+(region.slug===selectedRegion?" active":"");
    const name=document.createElement("span");name.textContent=region.display_name;
    const kind=document.createElement("small");kind.textContent=({country:"کشور",province:"استان",city:"شهر",natural_area:"منطقه طبیعی"})[region.region_type]||region.region_type;
-   button.append(name,kind);button.addEventListener("click",()=>{selectedRegion=region.slug;document.querySelectorAll(".region").forEach(x=>x.classList.remove("active"));button.classList.add("active");$("selectedRegion").textContent=region.display_name;renderEntities();});
+   button.append(name,kind);button.addEventListener("click",()=>{selectedRegion=region.slug;selectedParent="";document.querySelectorAll(".region").forEach(x=>x.classList.remove("active"));button.classList.add("active");$("selectedRegion").textContent=region.display_name;renderGeographicMarkers();renderEntities();});
    host.append(button);
   });
  }
@@ -175,7 +196,7 @@ footer{padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
    window.__worldClockFetchedAt=Date.now();tick();clearInterval(window.__worldClockTimer);window.__worldClockTimer=setInterval(tick,1000);
   }catch(error){$("apiState").textContent="اتصال به هسته برقرار نشد";$("apiState").title=error.message;}
  }
- document.querySelectorAll("#layerFilters [data-type]").forEach(button=>button.addEventListener("click",()=>{selectedType=button.dataset.type;selectedParent="";document.querySelectorAll("#layerFilters .layer").forEach(x=>x.setAttribute("aria-pressed",String(x===button)));renderEntities()}));
+ document.querySelectorAll("#layerFilters [data-type]").forEach(button=>button.addEventListener("click",()=>{selectedType=button.dataset.type;selectedParent="";document.querySelectorAll("#layerFilters .layer").forEach(x=>x.setAttribute("aria-pressed",String(x===button)));renderGeographicMarkers();renderEntities()}));
  refresh();setInterval(refresh,60000);
 })();
 </script></body></html>
