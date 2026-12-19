@@ -248,6 +248,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
     if (!publicKey) return res.status(400).json({ ok: false, error: "کلید عمومی Ed25519 معتبر نیست." });
     if (!["register","contribution","profile"].includes(purpose)) return res.status(400).json({ ok: false, error: "هدف درخواست هویت معتبر نیست." });
     try {
+      await pool.query("DELETE FROM world_identity_challenges WHERE expires_at < NOW() - INTERVAL '1 day' OR consumed_at < NOW() - INTERVAL '1 day'");
       if (purpose === "register") {
         const exists = await pool.query("SELECT 1 FROM world_citizens WHERE key_fingerprint=$1 LIMIT 1", [publicKey.fingerprint]);
         if (exists.rowCount) return res.status(409).json({ ok: false, error: "این کلید قبلاً ثبت شده است." });
