@@ -6,6 +6,13 @@ const { Pool } = pg;
 const TABRIZ_BOUNDS = { west: 46.15, south: 37.95, east: 46.48, north: 38.18 };
 const MAX_POSITIONS = 100000;
 
+export function isSourceImportApproved(source) {
+  return Boolean(source &&
+    source.geometry_import_allowed === true &&
+    source.verification_status === "verified" &&
+    ["reviewed", "inherited"].includes(source.license_status));
+}
+
 function fail(message) {
   throw new Error(message);
 }
@@ -57,15 +64,24 @@ export function validateFeatureCollection(input) {
   return { ...stats, slugs: [...seen] };
 }
 
-export async function importGeoJSON({ filePath, sourceName, sourceUrl, apply = false, databaseUrl = process.env.DATABASE_URL }) {
+export async function importGeoJSON({ filePath, sourceName, sourceUrl, sourceSlug, apply = false, databaseUrl = process.env.DATABASE_URL }) {
   if (!sourceName || !sourceUrl || !/^https:\/\//.test(sourceUrl)) fail("نام منبع و نشانی HTTPS منبع الزامی است.");
   const input = JSON.parse(await readFile(filePath, "utf8"));
   const validation = validateFeatureCollection(input);
   if (!apply) return { mode: "dry-run", validation, message: "اعتبارسنجی موفق بود؛ برای ثبت، گزینهٔ --apply لازم است." };
   if (!databaseUrl) fail("DATABASE_URL تنظیم نشده است.");
+  if (!sourceSlug || !/^[a-z0-9-]{2,100}$/.test(sourceSlug)) fail("برای ثبت واقعی هندسه، شناسهٔ منبع تأییدشده الزامی است.");
   const pool = new Pool({ connectionString: databaseUrl, ssl: process.env.DATABASE_SSL === "false" ? false : { rejectUnauthorized: false } });
   const client = await pool.connect();
   try {
+    const sourceResult = await client.query(
+      "SELECT display_name, geometry_import_allowed, verification_status, license_status FROM world_data_sources WHERE slug=$1 AND is_public=TRUE LIMIT 1",
+      [sourceSlug]
+    );
+    if (!sourceResult.rowCount || !isSourceImportApproved(sourceResult.rows[0])) {
+      fail("این منبع برای ورود هندسه تأیید نشده یا وضعیت مجوز آن کامل نیست.");
+    }
+    const approvedSourceName = sourceResult.rows[0].display_name;
     await client.query("BEGIN");
     const updated = [];
     for (const feature of input.features) {
@@ -86,7 +102,8 @@ export async function importGeoJSON({ filePath, sourceName, sourceUrl, apply = f
          WHERE entity_id=$3`,
         [JSON.stringify(feature.geometry), JSON.stringify({
           geometryStatus: "source-imported-review-required",
-          geometrySourceName: sourceName,
+          geometrySourceSlug: sourceSlug,
+          geometrySourceName: approvedSourceName,
           geometrySourceUrl: sourceUrl,
           geometryImportedAt: new Date().toISOString(),
           geometryCrs: "OGC:CRS84",
@@ -113,11 +130,12 @@ async function main() {
     return index >= 0 ? args[index + 1] : undefined;
   };
   const filePath = value("--file");
-  if (!filePath) fail("استفاده: node scripts/import-world-geojson.js --file FILE --source-name NAME --source-url HTTPS_URL [--apply]");
+  if (!filePath) fail("استفاده: node scripts/import-world-geojson.js --file FILE --source-name NAME --source-url HTTPS_URL [--source-slug SLUG] [--apply]");
   const result = await importGeoJSON({
     filePath,
     sourceName: value("--source-name"),
     sourceUrl: value("--source-url"),
+    sourceSlug: value("--source-slug"),
     apply: args.includes("--apply")
   });
   process.stdout.write(JSON.stringify(result, null, 2) + "\n");
