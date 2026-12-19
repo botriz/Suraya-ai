@@ -13,6 +13,22 @@ export function isSourceImportApproved(source) {
     ["reviewed", "inherited"].includes(source.license_status));
 }
 
+export function isSourceUrlAllowed(source, candidateUrl) {
+  try {
+    const candidate = new URL(candidateUrl);
+    if (candidate.protocol !== "https:") return false;
+    const allowedUrls = [source?.source_url, source?.metadata?.queryEndpoint].filter(Boolean);
+    return allowedUrls.some(value => {
+      const allowed = new URL(value);
+      return allowed.protocol === "https:" &&
+        candidate.origin === allowed.origin &&
+        candidate.pathname === allowed.pathname;
+    });
+  } catch {
+    return false;
+  }
+}
+
 function fail(message) {
   throw new Error(message);
 }
@@ -76,10 +92,10 @@ export async function importGeoJSON({ filePath, sourceName, sourceUrl, sourceSlu
   let transactionStarted = false;
   try {
     const sourceResult = await client.query(
-      "SELECT display_name, geometry_import_allowed, verification_status, license_status FROM world_data_sources WHERE slug=$1 AND is_public=TRUE LIMIT 1",
+      "SELECT display_name, source_url, metadata, geometry_import_allowed, verification_status, license_status FROM world_data_sources WHERE slug=$1 AND is_public=TRUE LIMIT 1",
       [sourceSlug]
     );
-    if (!sourceResult.rowCount || !isSourceImportApproved(sourceResult.rows[0])) {
+    if (!sourceResult.rowCount || !isSourceImportApproved(sourceResult.rows[0]) || !isSourceUrlAllowed(sourceResult.rows[0], sourceUrl)) {
       fail("این منبع برای ورود هندسه تأیید نشده یا وضعیت مجوز آن کامل نیست.");
     }
     const approvedSourceName = sourceResult.rows[0].display_name;
