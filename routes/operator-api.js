@@ -303,6 +303,10 @@ export function createOperatorRouter({ pool, getToken }) {
     try {
       client = await pool.connect();
       await client.query("BEGIN");
+      if (sourceSlug) {
+        const source = await client.query("SELECT source_id FROM world_data_sources WHERE slug=$1 AND is_public=TRUE LIMIT 1", [sourceSlug]);
+        if (!source.rowCount) { await client.query("ROLLBACK"); return res.status(400).json({ ok: false, error: "منبع ثبت‌شده و عمومی پیدا نشد." }); }
+      }
       const citizen = await client.query("SELECT citizen_id FROM world_citizens WHERE public_id=$1 AND account_status='active' FOR UPDATE", [citizenPublicId]);
       if (!citizen.rowCount) { await client.query("ROLLBACK"); return res.status(404).json({ ok: false, error: "شهروند فعال پیدا نشد." }); }
       const created = await client.query(
