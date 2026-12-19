@@ -11,7 +11,8 @@ const { publicKey: publicKeyObject, privateKey } = generateKeyPairSync("ed25519"
 const publicKey = publicKeyObject.export({ format: "der", type: "spki" }).toString("base64url");
 const fingerprint = createHash("sha256").update(Buffer.from(publicKey, "base64url")).digest("hex");
 const challenges = new Map();
-let citizen = null, nextEvent = 1, nextContribution = 1;
+let citizen = null, nextEvent = 1, nextContribution = 1, lastRegisterRequest = null;
+const citizens = new Map();
 let lastHash = "0".repeat(64);
 const auditEvents = [];
 const contributions = [];
@@ -29,10 +30,10 @@ function signed(challenge, purpose, payload) {
 const pool = {
   async query(sql, params = []) {
     if (sql.includes("SELECT 1 FROM world_citizens WHERE key_fingerprint=$1 LIMIT 1")) {
-      return { rowCount: citizen && citizen.key_fingerprint === params[0] ? 1 : 0, rows: citizen ? [{ one: 1 }] : [] };
+      const found = citizens.get(params[0]); return { rowCount: found ? 1 : 0, rows: found ? [{ one: 1 }] : [] };
     }
     if (sql.includes("SELECT 1 FROM world_citizens WHERE key_fingerprint=$1 AND identity_model")) {
-      return { rowCount: citizen && citizen.key_fingerprint === params[0] && citizen.account_status === "active" ? 1 : 0, rows: citizen ? [{ one: 1 }] : [] };
+      const found = citizens.get(params[0]); return { rowCount: found && found.account_status === "active" ? 1 : 0, rows: found ? [{ one: 1 }] : [] };
     }
     if (sql.includes("INSERT INTO world_identity_challenges")) {
       challenges.set(params[0], { challenge_id: params[0], key_fingerprint: params[1], challenge_hash: params[2], purpose: params[3], consumed_at: null });
@@ -50,28 +51,28 @@ const pool = {
             ? { rowCount: 1, rows: [row] } : { rowCount: 0, rows: [] };
         }
         if (sql.includes("SELECT challenge.key_fingerprint,citizen.citizen_id,citizen.public_id,citizen.public_key")) {
-          const row = challenges.get(params[0]);
-          return row && row.purpose === "contribution" && !row.consumed_at && citizen
-            ? { rowCount: 1, rows: [{ key_fingerprint: row.key_fingerprint, citizen_id: citizen.citizen_id, public_id: citizen.public_id, public_key: citizen.public_key }] }
+          const row = challenges.get(params[0]); const found = row ? citizens.get(row.key_fingerprint) : null;
+          return row && row.purpose === "contribution" && !row.consumed_at && found
+            ? { rowCount: 1, rows: [{ key_fingerprint: row.key_fingerprint, citizen_id: found.citizen_id, public_id: found.public_id, public_key: found.public_key }] }
             : { rowCount: 0, rows: [] };
         }
         if (sql.includes("SELECT challenge.key_fingerprint,citizen.citizen_id,citizen.public_id")) {
-          const row = challenges.get(params[0]);
-          return row && row.purpose === "profile" && !row.consumed_at && citizen
-            ? { rowCount: 1, rows: [{ key_fingerprint: row.key_fingerprint, citizen_id: citizen.citizen_id, public_id: citizen.public_id }] }
+          const row = challenges.get(params[0]); const found = row ? citizens.get(row.key_fingerprint) : null;
+          return row && row.purpose === "profile" && !row.consumed_at && found
+            ? { rowCount: 1, rows: [{ key_fingerprint: row.key_fingerprint, citizen_id: found.citizen_id, public_id: found.public_id }] }
             : { rowCount: 0, rows: [] };
         }
         if (sql.includes("SELECT challenge_hash FROM world_identity_challenges")) {
           const row = challenges.get(params[0]);
           return row ? { rowCount: 1, rows: [{ challenge_hash: row.challenge_hash }] } : { rowCount: 0, rows: [] };
         }
-        if (sql.includes("SELECT public_key FROM world_citizens")) return { rowCount: 1, rows: [{ public_key: citizen.public_key }] };
+        if (sql.includes("SELECT public_key FROM world_citizens")) { const found = [...citizens.values()].find(item => item.citizen_id === params[0]); return { rowCount: found ? 1 : 0, rows: found ? [{ public_key: found.public_key }] : [] }; }
         if (sql.includes("INSERT INTO world_citizens")) {
-          citizen = { citizen_id: 7, public_id: params[0], public_alias: params[1], display_name: params[2], identity_model: "self-controlled-key", public_key: params[3], key_fingerprint: params[4], public_profile: false, account_status: "active" };
+          citizen = { citizen_id: 7 + citizens.size, public_id: params[0], public_alias: params[1], display_name: params[2], identity_model: "self-controlled-key", public_key: params[3], key_fingerprint: params[4], public_profile: false, account_status: "active" }; citizens.set(citizen.key_fingerprint, citizen);
           return { rowCount: 1, rows: [citizen] };
         }
         if (sql.includes("UPDATE world_citizens SET public_profile")) {
-          citizen.public_profile = params[1];
+          const found = [...citizens.values()].find(item => item.citizen_id === params[0]); found.public_profile = params[1];
           return { rowCount: 1, rows: [] };
         }
         if (sql.includes("UPDATE world_identity_challenges SET consumed_at")) {
@@ -131,9 +132,10 @@ test("identity challenge accepts Ed25519 keys and rejects unsupported key algori
 test("citizen can register a pseudonymous identity with a payload-bound Ed25519 proof", async () => {
   const issued = await challenge("register");
   const payload = { publicAlias: "شهروند-کلیدی" };
+  lastRegisterRequest = { challengeId: issued.challengeId, challenge: issued.challenge, signature: signed(issued.challenge, "register", payload), publicKey, publicAlias: payload.publicAlias };
   const response = await fetch(baseUrl + "/api/world/v1/identity/register", {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ challengeId: issued.challengeId, challenge: issued.challenge, signature: signed(issued.challenge, "register", payload), publicKey, publicAlias: payload.publicAlias })
+    body: JSON.stringify(lastRegisterRequest)
   });
   const body = await response.json();
   assert.equal(response.status, 201);
@@ -144,10 +146,7 @@ test("citizen can register a pseudonymous identity with a payload-bound Ed25519 
 });
 
 test("identity challenge is single-use and cannot be replayed", async () => {
-  const issued = await challenge("register");
-  const payload = { publicAlias: "شهروند-تکراری" };
-  const request = { challengeId: issued.challengeId, challenge: issued.challenge, signature: signed(issued.challenge, "register", payload), publicKey, publicAlias: payload.publicAlias };
-  const response = await fetch(baseUrl + "/api/world/v1/identity/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request) });
+  const response = await fetch(baseUrl + "/api/world/v1/identity/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(lastRegisterRequest) });
   assert.equal(response.status, 401);
 });
 
