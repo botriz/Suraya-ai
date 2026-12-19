@@ -68,10 +68,17 @@ jobs:
           test -s migrations/010_world_agent_catalog_permissions.sql
           test -s migrations/011_world_simulation_scenarios.sql
           test -s migrations/012_world_citizen_participation_ledger.sql
+          test -s migrations/013_world_self_controlled_identity.sql
+          test -s public/world/identity.html
+          test -s test/world-identity.test.js
+          grep -q "world_identity_challenges" migrations/013_world_self_controlled_identity.sql
+          grep -q "privateKeyServerStorage: false" world/world-api.js
           test -s public/world/participation-admin.html
           test -s test/world-participation.test.js
           grep -q "world_participation_events_no_update" migrations/012_world_citizen_participation_ledger.sql
-          grep -q "citizenSelfRegistration: false" world/world-api.js
+          grep -q "citizenSelfRegistration: true" world/world-api.js
+          grep -q "selfControlledIdentity: true" world/world-api.js
+          grep -q "identityProofOfPossession: true" world/world-api.js
           grep -q "world_scenarios" migrations/011_world_simulation_scenarios.sql
           grep -q "scenarioRuns: false" world/world-api.js
           grep -q "world_agent_profiles" migrations/010_world_agent_catalog_permissions.sql
