@@ -3,16 +3,16 @@ import { createHash, createPublicKey, randomBytes, randomUUID, verify as verifyS
 import { describeWorldTime } from "./world-simulation.js";
 
 const manifest = {
-  world: "Suraya", apiVersion: "v1", worldVersion: "0.13.0", stage: "expansion",
+  world: "Suraya", apiVersion: "v1", worldVersion: "0.14.0", stage: "expansion",
   locale: { default: "azb-Arab", available: ["azb-Arab", "fa-IR", "en"] },
   officialLanguage: { name: "Azerbaijani Turkic", dialect: "Tabrizi", script: "Persian" },
   firstPlannedCity: { name: "Tabriz", status: "foundation" },
-  simulationLayers: ["nature", "time", "geography", "environment", "cities", "heritage", "water", "municipal-districts", "neighborhoods", "entity-hierarchy", "city-systems", "mobility", "public-services", "culture", "economy", "intelligent-entities", "agent-permissions", "simulation-scenarios", "citizens", "participation", "reputation", "self-controlled-identity"],
+  simulationLayers: ["nature", "time", "geography", "environment", "cities", "heritage", "water", "municipal-districts", "neighborhoods", "entity-hierarchy", "city-systems", "mobility", "public-services", "culture", "economy", "intelligent-entities", "agent-permissions", "simulation-scenarios", "citizens", "participation", "reputation", "self-controlled-identity", "identity-revocation"],
   activation: {
     publicReadApi: true, worldExplorer: true, publicRegions: true, publicEntities: true,
     municipalDistricts: true, neighborhoods: true, entityHierarchy: true, entityDetails: true, citySystemsCatalog: true, worldMetrics: true, sourceRegistry: true, dataProvenance: true, unverifiedSourcesNotApproved: true, agentCatalog: true, agentRuntime: false, agentExecution: false, agentWriteAccess: false, agentPrivateDataAccess: false, scenarioCatalog: true, scenarioRuns: false, externalScenarioEffects: false, systemOperations: false, liveCityData: false, neighborhoodCoverage: "districts-01-to-10-curated", geographicReferencePoints: true, geoJsonEntityGeometry: true, municipalBoundaryGeometry: false, simulationClock: true, environmentCatalog: true, visitorAccounts: false,
     citizenRegistry: true, citizenPseudonymousProfiles: true, citizenSelfRegistration: true,
-    selfControlledIdentity: true, identityProofOfPossession: true, privateKeyServerStorage: false, realWorldIdentityVerification: false,
+    selfControlledIdentity: true, identityProofOfPossession: true, privateKeyServerStorage: false, realWorldIdentityVerification: false, identityRecovery: true, identityRevocation: true,
     participationPublicFeed: true, contributionModeration: true, reputationPoints: true,
     financialValue: false, virtualLedger: false, realPayments: false,
     characters: false, autonomousActions: false
@@ -85,7 +85,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
 
   router.get("/status", (_req, res) => {
     res.set("Cache-Control", "no-store").status(200).json({
-      ok: true, world: "Suraya", apiVersion: "v1", worldVersion: "0.13.0",
+      ok: true, world: "Suraya", apiVersion: "v1", worldVersion: "0.14.0",
       stage: "expansion", storage: ready() ? "ready" : "unavailable",
       writable: false, timestamp: new Date().toISOString()
     });
@@ -246,7 +246,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
     const purpose = req.body?.purpose;
     const publicKey = parseEd25519PublicKey(req.body?.publicKey);
     if (!publicKey) return res.status(400).json({ ok: false, error: "کلید عمومی Ed25519 معتبر نیست." });
-    if (!["register","contribution","profile","resolve"].includes(purpose)) return res.status(400).json({ ok: false, error: "هدف درخواست هویت معتبر نیست." });
+    if (!["register","contribution","profile","resolve","revoke"].includes(purpose)) return res.status(400).json({ ok: false, error: "هدف درخواست هویت معتبر نیست." });
     try {
       await pool.query("DELETE FROM world_identity_challenges WHERE expires_at < NOW() - INTERVAL '1 day' OR consumed_at < NOW() - INTERVAL '1 day'");
       if (purpose === "register") {
@@ -318,6 +318,57 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
     } finally { client?.release(); }
   });
 
+
+
+  router.post("/identity/revoke", identityRateLimit, async (req, res) => {
+    if (!ready()) return unavailable(res);
+    const challengeId = String(req.body?.challengeId || "").toLowerCase();
+    const proof = validChallengeInput(req.body?.challenge, req.body?.signature);
+    const confirmRevocation = req.body?.confirm === true;
+    if (!confirmRevocation) return res.status(400).json({ ok: false, error: "برای ابطال هویت باید صریحاً تأیید کنید." });
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(challengeId) || !proof) return res.status(400).json({ ok: false, error: "چالش یا امضای هویت معتبر نیست." });
+    let client;
+    try {
+      client = await pool.connect();
+      await client.query("BEGIN");
+      const match = await client.query(
+        \`SELECT challenge.key_fingerprint,challenge.challenge_hash,
+                citizen.citizen_id,citizen.public_id,citizen.public_alias,citizen.public_key
+         FROM world_identity_challenges challenge
+         JOIN world_citizens citizen ON citizen.key_fingerprint=challenge.key_fingerprint
+         WHERE challenge.challenge_id=$1 AND challenge.purpose='revoke'
+           AND challenge.consumed_at IS NULL AND challenge.expires_at>NOW()
+           AND citizen.identity_model='self-controlled-key' AND citizen.account_status='active'
+         FOR UPDATE OF challenge,citizen\`, [challengeId]
+      );
+      if (!match.rowCount || match.rows[0].challenge_hash.trim() !== proof.challengeHash) {
+        await client.query("ROLLBACK"); return res.status(401).json({ ok: false, error: "چالش ابطال هویت نامعتبر یا منقضی است." });
+      }
+      const citizen = match.rows[0];
+      const key = parseEd25519PublicKey(citizen.public_key);
+      if (!key || key.fingerprint !== citizen.key_fingerprint.trim() ||
+          !verifySignature(null, identityProofMessage(proof.challengeBytes, "revoke", { confirm: true }), key.key, proof.signatureBytes)) {
+        await client.query("ROLLBACK"); return res.status(401).json({ ok: false, error: "امضای ابطال هویت معتبر نیست." });
+      }
+      await client.query(
+        "UPDATE world_citizens SET account_status='suspended',public_profile=FALSE,identity_revoked_at=NOW(),updated_at=NOW() WHERE citizen_id=$1",
+        [citizen.citizen_id]
+      );
+      await client.query("UPDATE world_contributions SET public_visibility=FALSE,updated_at=NOW() WHERE citizen_id=$1", [citizen.citizen_id]);
+      await client.query("UPDATE world_identity_challenges SET consumed_at=NOW() WHERE challenge_id=$1", [challengeId]);
+      const audit = await appendIdentityAudit(client, "citizen.identity_revoked_by_owner", citizen.citizen_id,
+        { publicId: citizen.public_id, revocation: "owner-signed", publicVisibilityRemoved: true });
+      await client.query("COMMIT");
+      return res.set("Cache-Control", "no-store").json({
+        ok: true, revoked: true, publicProfile: false,
+        note: "هویت تعلیق شد؛ پروفایل و مشارکت‌های عمومی پنهان شدند. این اقدام از طریق پنل عمومی قابل بازگشت نیست.",
+        audit
+      });
+    } catch (error) {
+      if (client) await client.query("ROLLBACK").catch(() => {});
+      return publicError(res, error, "ابطال هویت ناموفق بود.");
+    } finally { client?.release(); }
+  });
 
   router.post("/identity/resolve", identityRateLimit, async (req, res) => {
     if (!ready()) return unavailable(res);
@@ -678,7 +729,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
       const scenarioCount = scenarios.rows.reduce((sum, row) => sum + row.count, 0);
       const geo = geography.rows[0] || {};
       return res.set("Cache-Control", "no-store").json({
-        ok: true, worldVersion: "0.13.0", generatedAt: new Date().toISOString(),
+        ok: true, worldVersion: "0.14.0", generatedAt: new Date().toISOString(),
         counts: { regions: regions.rows[0]?.count || 0, entities: entityCount,
           publicEvents: events.rows[0]?.count || 0, citySystems: systemCount, dataSources: sourceCount, agentBlueprints: agentCount, scenarioTemplates: scenarioCount },
         entityTypes: entities.rows, systemStates: systems.rows, sourceStates: sources.rows, agentStates: agents.rows, scenarioStates: scenarios.rows,
@@ -780,7 +831,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
         pool.query("SELECT COUNT(*)::int AS count FROM world_scenarios WHERE is_public=TRUE")
       ]);
       return res.set("Cache-Control", "no-store").json({
-        ok: true, worldVersion: "0.13.0",
+        ok: true, worldVersion: "0.14.0",
         counts: { regions: regions.rows[0]?.count || 0, entities: entities.rows.reduce((sum, row) => sum + row.count, 0), publicEvents: events.rows[0]?.count || 0, citySystems: systems.rows[0]?.count || 0, dataSources: sources.rows[0]?.count || 0, agentBlueprints: agents.rows[0]?.count || 0, scenarioTemplates: scenarios.rows[0]?.count || 0 },
         entityTypes: entities.rows, clock: clock.rows[0] ? { ...clock.rows[0], ...describeWorldTime(clock.rows[0].world_time) } : null,
         layers: manifest.simulationLayers, activation: manifest.activation
