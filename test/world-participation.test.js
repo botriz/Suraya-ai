@@ -83,6 +83,16 @@ after(async () => {
   for (const server of [publicServer, operatorServer]) if (server) await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
 });
 
+test("public reputation policy exposes transparent non-financial scoring rules", async () => {
+  const response = await fetch(publicUrl + "/api/world/v1/participation/reputation-policy");
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.policy.version, "suraya-reputation-v1");
+  assert.equal(body.policy.financialValue, false);
+  assert.equal(body.policy.transferable, false);
+  assert.equal(body.policy.scoring.humanReviewRequired, true);
+});
+
 test("public participation overview exposes only verified non-financial totals", async () => {
   const response = await fetch(publicUrl + "/api/world/v1/participation");
   const body = await response.json();
