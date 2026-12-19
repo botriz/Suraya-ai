@@ -58,7 +58,7 @@ npm run check
 | GET | `/api/capabilities` | وضعیت امن و بدون افشای رازِ قابلیت‌های فعال |
 | GET | `/api/services` | کاتالوگ خدمات |
 | POST | `/api/order` | ثبت درخواست مشتری |
-| GET | `/api/world/v1/status` | وضعیت بنیاد جهان دیجیتال |
+| GET | `/api/operator/v1/orders` | فهرست خصوصی سفارش‌ها با توکن اپراتور |\n| GET | `/api/operator/v1/orders/:publicId/events` | تاریخچه خصوصی تغییرات سفارش |\n| PATCH | `/api/operator/v1/orders/:publicId` | تغییر وضعیت و پیش‌فاکتور سفارش |\n| GET | `/api/world/v1/status` | وضعیت بنیاد جهان دیجیتال |
 | GET | `/api/world/v1/manifest` | مشخصات نسخه و قابلیت‌های فعال |
 | GET | `/api/world/v1/events` | رویدادهای عمومی ثبت‌شده |
 

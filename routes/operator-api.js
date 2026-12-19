@@ -42,6 +42,28 @@ export function createOperatorRouter({ pool, getToken }) {
     }
   });
 
+  router.get("/orders/:publicId/events", async (req, res) => {
+    if (!pool) return res.status(503).json({ ok: false, error: "پایگاه داده در دسترس نیست." });
+    const publicId = String(req.params.publicId || "").trim();
+    if (!/^SUR-[A-F0-9]{10}$/.test(publicId)) {
+      return res.status(400).json({ ok: false, error: "کد سفارش معتبر نیست." });
+    }
+    try {
+      const result = await pool.query(
+        `SELECT event_type, details, created_at
+         FROM suraya_order_events
+         WHERE public_id = $1
+         ORDER BY created_at DESC
+         LIMIT 100`,
+        [publicId]
+      );
+      return res.json({ ok: true, events: result.rows });
+    } catch (error) {
+      console.error("Operator order history failed:", error.message);
+      return res.status(500).json({ ok: false, error: "دریافت تاریخچه سفارش ناموفق بود." });
+    }
+  });
+
   router.patch("/orders/:publicId", async (req, res) => {
     if (!pool) return res.status(503).json({ ok: false, error: "پایگاه داده در دسترس نیست." });
     const publicId = String(req.params.publicId || "").trim();
@@ -57,8 +79,9 @@ export function createOperatorRouter({ pool, getToken }) {
     if (amount !== null && !currency) return res.status(400).json({ ok: false, error: "برای ثبت مبلغ، واحد پول را صریح انتخاب کنید." });
     if (currency && !["USD", "IRR", "IRT", "EUR"].includes(currency)) return res.status(400).json({ ok: false, error: "واحد پول پشتیبانی نمی‌شود." });
 
-    const client = await pool.connect();
+    let client;
     try {
+      client = await pool.connect();
       await client.query("BEGIN");
       const updated = await client.query(
         `UPDATE suraya_orders
@@ -83,11 +106,11 @@ export function createOperatorRouter({ pool, getToken }) {
       await client.query("COMMIT");
       res.json({ ok: true, order: updated.rows[0] });
     } catch (error) {
-      await client.query("ROLLBACK").catch(() => {});
+      if (client) await client.query("ROLLBACK").catch(() => {});
       console.error("Operator order update failed:", error.message);
       res.status(500).json({ ok: false, error: "به‌روزرسانی سفارش ناموفق بود." });
     } finally {
-      client.release();
+      client?.release();
     }
   });
 

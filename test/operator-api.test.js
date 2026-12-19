@@ -7,7 +7,7 @@ import { createOperatorRouter } from "../routes/operator-api.js";
 let server, baseUrl;
 const orders = [{ public_id: "SUR-ABCDEF1234", customer_name: "Test", service_title: "Test service", status: "pending" }];
 const pool = {
-  async query(sql, params) { assert.match(sql, /FROM suraya_orders/); return { rows: orders }; },
+  async query(sql, params) { if (/FROM suraya_order_events/.test(sql)) return { rows: [{ event_type: "operator.status_changed", details: { status: "quoted" }, created_at: "2026-12-19T10:00:00Z" }] }; assert.match(sql, /FROM suraya_orders/); return { rows: orders }; },
   async connect() { return {
     async query(sql, params) {
       if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK") return { rowCount: 0, rows: [] };
@@ -25,3 +25,12 @@ test("operator API lists orders with valid token",async()=>{const r=await fetch(
 test("operator API validates order status",async()=>{const r=await fetch(baseUrl+"/api/operator/v1/orders/SUR-ABCDEF1234",{method:"PATCH",headers:{Authorization:"Bearer test-secret","Content-Type":"application/json"},body:JSON.stringify({status:"paid"})});assert.equal(r.status,400);});
 test("operator API requires an explicit currency for a quote",async()=>{const r=await fetch(baseUrl+"/api/operator/v1/orders/SUR-ABCDEF1234",{method:"PATCH",headers:{Authorization:"Bearer test-secret","Content-Type":"application/json"},body:JSON.stringify({status:"quoted",quotedAmount:12})});assert.equal(r.status,400);});
 test("operator API records approved status changes transactionally",async()=>{const r=await fetch(baseUrl+"/api/operator/v1/orders/SUR-ABCDEF1234",{method:"PATCH",headers:{Authorization:"Bearer test-secret","Content-Type":"application/json"},body:JSON.stringify({status:"quoted",quotedAmount:120000,quotedCurrency:"IRT",operatorNote:"Scope confirmed"})});const b=await r.json();assert.equal(r.status,200);assert.equal(b.order.status,"quoted");});
+
+test("operator API returns order event history with valid token",async()=>{
+ const r=await fetch(baseUrl+"/api/operator/v1/orders/SUR-ABCDEF1234/events",{headers:{Authorization:"Bearer test-secret"}});
+ const b=await r.json();assert.equal(r.status,200);assert.equal(b.events.length,1);assert.equal(b.events[0].details.status,"quoted");
+});
+test("operator API validates order history identifiers",async()=>{
+ const r=await fetch(baseUrl+"/api/operator/v1/orders/not-an-id/events",{headers:{Authorization:"Bearer test-secret"}});
+ assert.equal(r.status,400);
+});
