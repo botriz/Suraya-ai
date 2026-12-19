@@ -269,7 +269,8 @@ test("unknown data source detail returns 404", async () => {
 test("data source registry migration records five sources and explicit review states", async () => {
   const migration = await readFile(new URL("../migrations/009_world_data_sources_registry.sql", import.meta.url), "utf8");
   assert.match(migration, /CREATE TABLE IF NOT EXISTS world_data_sources/);
-  const seededSources = migration.match(/^  '[a-z0-9-]+','/gm) || [];
+  const expectedSources = ["openstreetmap", "overpass-api", "tabriz-municipal-gis", "tabriz-geospatial-study", "mapcarta-tabriz-reference"];
+  const seededSources = expectedSources.filter(slug => migration.includes(`  '${slug}',`));
   assert.equal(seededSources.length, 5);
   assert.match(migration, /access-unverified/);
   assert.match(migration, /reusePermissionConfirmed":false/);
