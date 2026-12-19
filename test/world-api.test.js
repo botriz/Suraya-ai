@@ -15,6 +15,18 @@ before(async () => {
   const pool = {
     async query(sql, params = []) {
       capturedLimit = params[0];
+      if (sql.includes("FROM world_scenarios") && sql.includes("WHERE slug=$1")) {
+        return params[0] === "urban-mobility-flow"
+          ? { rowCount: 1, rows: [{ slug: "urban-mobility-flow", display_name: "جریان جابه‌جایی شهری", domain: "transport", simulation_status: "design-only", requires_live_data: true, requires_human_approval: true, external_effects_enabled: false }] }
+          : { rowCount: 0, rows: [] };
+      }
+      if (sql.includes("FROM world_scenarios") && sql.includes("GROUP BY simulation_status")) {
+        return { rowCount: 1, rows: [{ simulation_status: "design-only", external_effects_enabled: false, count: 6 }] };
+      }
+      if (sql.includes("COUNT(*)") && sql.includes("FROM world_scenarios")) return { rowCount: 1, rows: [{ count: 6 }] };
+      if (sql.includes("FROM world_scenarios")) {
+        return { rowCount: 6, rows: [{ slug: "urban-mobility-flow", display_name: "جریان جابه‌جایی شهری", domain: "transport", description: "قالب تحلیل جریان جابه‌جایی", simulation_status: "design-only", requires_live_data: true, requires_human_approval: true, external_effects_enabled: false }] };
+      }
       if (sql.includes("FROM world_agent_profiles agent") && sql.includes("WHERE agent.slug=$1")) {
         return params[0] === "world-observer"
           ? { rowCount: 1, rows: [{ slug: "world-observer", display_name: "ناظر جهان", runtime_status: "disabled", autonomy_level: "observe", enabled: false, approval_required: true, max_actions_per_hour: 0, daily_budget_usd: "0.00", permissions: [{ permission_key: "read:public-world", decision: "allow" }, { permission_key: "write:world-state", decision: "deny" }] }] }
@@ -107,7 +119,7 @@ test("manifest keeps autonomous execution and payments disabled", async () => {
   assert.equal(body.manifest.activation.autonomousActions, false);
   assert.equal(body.manifest.activation.realPayments, false);
   assert.equal(body.manifest.firstPlannedCity.name, "Tabriz");
-  assert.equal(body.manifest.worldVersion, "0.10.0");
+  assert.equal(body.manifest.worldVersion, "0.11.0");
   assert.equal(body.manifest.activation.worldExplorer, true);
   assert.equal(body.manifest.activation.municipalDistricts, true);
   assert.equal(body.manifest.activation.entityDetails, true);
@@ -129,6 +141,9 @@ test("manifest keeps autonomous execution and payments disabled", async () => {
   assert.equal(body.manifest.activation.agentExecution, false);
   assert.equal(body.manifest.activation.agentWriteAccess, false);
   assert.equal(body.manifest.activation.agentPrivateDataAccess, false);
+  assert.equal(body.manifest.activation.scenarioCatalog, true);
+  assert.equal(body.manifest.activation.scenarioRuns, false);
+  assert.equal(body.manifest.activation.externalScenarioEffects, false);
 });
 
 test("events endpoint clamps requested page size and returns public events", async () => {
@@ -222,6 +237,7 @@ test("snapshot aggregates public world metrics", async () => {
   assert.equal(body.counts.citySystems, 12);
   assert.equal(body.counts.dataSources, 5);
   assert.equal(body.counts.agentBlueprints, 4);
+  assert.equal(body.counts.scenarioTemplates, 6);
 });
 
 test("city systems catalog exposes planned domains without claiming live operation", async () => {
@@ -252,7 +268,7 @@ test("world metrics expose data quality and disabled live operations", async () 
   const response = await fetch(`${baseUrl}/metrics`);
   const body = await response.json();
   assert.equal(response.status, 200);
-  assert.equal(body.worldVersion, "0.10.0");
+  assert.equal(body.worldVersion, "0.11.0");
   assert.equal(body.counts.citySystems, 12);
   assert.equal(body.counts.dataSources, 5);
   assert.equal(body.quality.liveCityDataAvailable, false);
@@ -263,6 +279,9 @@ test("world metrics expose data quality and disabled live operations", async () 
   assert.equal(body.quality.agentRuntimeEnabled, false);
   assert.equal(body.quality.agentExecutionEnabled, false);
   assert.equal(body.quality.agentPrivateDataAccessEnabled, false);
+  assert.equal(body.counts.scenarioTemplates, 6);
+  assert.equal(body.quality.scenarioRunsEnabled, false);
+  assert.equal(body.quality.externalScenarioEffectsEnabled, false);
   assert.equal(body.quality.autonomousOperationsEnabled, false);
 });
 
@@ -346,6 +365,41 @@ test("agent migration creates four disabled blueprints and explicit deny permiss
   assert.match(migration, /'access:private-customer-data','deny'/);
   assert.match(migration, /'spend:funds','deny'/);
   assert.match(migration, /world\.agents\.catalog\.published/);
+});
+
+test("scenario catalog exposes design-only templates without external effects", async () => {
+  const response = await fetch(`${baseUrl}/scenarios`);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.count, 6);
+  assert.equal(body.runnableCount, 0);
+  assert.equal(body.externalEffectsEnabled, false);
+  assert.equal(body.scenarios[0].simulation_status, "design-only");
+});
+
+test("scenario detail requires live data and human approval where applicable", async () => {
+  const response = await fetch(`${baseUrl}/scenarios/urban-mobility-flow`);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.scenario.requires_live_data, true);
+  assert.equal(body.scenario.requires_human_approval, true);
+  assert.equal(body.scenario.external_effects_enabled, false);
+});
+
+test("unknown scenario returns 404", async () => {
+  const response = await fetch(`${baseUrl}/scenarios/not-a-scenario`);
+  assert.equal(response.status, 404);
+});
+
+test("scenario migration seeds six design-only templates with no external effects", async () => {
+  const migration = await readFile(new URL("../migrations/011_world_simulation_scenarios.sql", import.meta.url), "utf8");
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS world_scenarios/);
+  const expectedScenarios = ["urban-mobility-flow", "urban-heat-island", "water-demand-stress", "energy-demand-balance", "emergency-readiness", "heritage-visitor-flow"];
+  const seededScenarios = expectedScenarios.filter(slug => migration.includes(`  '${slug}',`));
+  assert.equal(seededScenarios.length, 6);
+  assert.match(migration, /'design-only'/);
+  assert.match(migration, /external_effects_enabled/);
+  assert.match(migration, /world\.scenarios\.catalog\.published/);
 });
 
 test("events endpoint fails closed when storage is unavailable", async () => {

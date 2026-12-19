@@ -127,6 +127,8 @@ async function initializeDatabase() {
       await pool.query(worldDataSources);
       const worldAgents = await readFile(path.join(__dirname, "migrations", "010_world_agent_catalog_permissions.sql"), "utf8");
       await pool.query(worldAgents);
+      const worldScenarios = await readFile(path.join(__dirname, "migrations", "011_world_simulation_scenarios.sql"), "utf8");
+      await pool.query(worldScenarios);
       worldDatabaseReady = true;
       console.log("Suraya digital world schema ready");
     } catch (worldError) {
