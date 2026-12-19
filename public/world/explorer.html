@@ -32,7 +32,7 @@ footer{padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
 </head>
 <body><div class="shell">
 <header><a class="brand" href="/world/">ثریا <span>· جهان دیجیتال</span></a><nav class="nav"><a href="/world/">درگاه</a><a href="/world/observatory.html">رصدخانه</a><a href="/world/visitors.html">بازدیدکنندگان</a><a href="/world/developers.html">توسعه‌دهندگان</a></nav></header>
-<section class="hero"><div><div class="eyebrow">WORLD CORE · VERSION 0.10.0</div><h1>کاوشگر جهان زنده</h1><p>از تبریز آغاز می‌کنیم: نقشهٔ پایهٔ جغرافیایی با نشانگرهای مکان‌هایی که مختصات مرجع دارند. مرز مناطق و محله‌ها تا زمان دریافت دادهٔ معتبر، نمایش داده نمی‌شوند.</p></div><div class="live-pill" id="apiState">در حال اتصال به هسته جهان…</div></section>
+<section class="hero"><div><div class="eyebrow">WORLD CORE · VERSION 0.11.0</div><h1>کاوشگر جهان زنده</h1><p>از تبریز آغاز می‌کنیم: نقشهٔ پایهٔ جغرافیایی با نشانگرهای مکان‌هایی که مختصات مرجع دارند. مرز مناطق و محله‌ها تا زمان دریافت دادهٔ معتبر، نمایش داده نمی‌شوند.</p></div><div class="live-pill" id="apiState">در حال اتصال به هسته جهان…</div></section>
 <section class="stats">
 <div class="stat"><small>مناطق منتشرشده</small><strong id="regionCount">—</strong></div><div class="stat"><small>موجودیت‌های جهان</small><strong id="entityCount">—</strong></div><div class="stat"><small>رویدادهای عمومی</small><strong id="eventCount">—</strong></div><div class="stat"><small>سامانه‌های شهری</small><strong id="systemCount">—</strong></div><div class="stat"><small>منابع داده</small><strong id="sourceCount">—</strong></div><div class="stat"><small>نسخه هسته</small><strong id="version">0.9.0</strong></div>
 </section>
@@ -47,9 +47,9 @@ footer{padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
 <section class="panel"><div class="clockbox"><div class="eyebrow">SIMULATION CLOCK</div><div class="clock-time" id="worldClock">--:--:--</div><div class="clock-meta"><span id="clockDate">در حال دریافت…</span><span id="clockSpeed">سرعت ×۱</span><span id="skySeason">فصل</span></div></div><div class="notice">ساعت شبیه‌سازی مستقل از ساعت واقعی است؛ در نسخه فعلی سرعت پایه ×۱ و کنترل توقف/تغییر سرعت هنوز غیرفعال است.</div></section>
 <section class="panel"><div class="panel-head"><h2>ساختار جغرافیایی</h2><span class="sub">اطلس</span></div><div class="region-tree" id="regions"><div class="sub">در حال دریافت مناطق…</div></div></section>
 <section class="panel"><div class="panel-head"><h2>موجودیت‌های این منطقه</h2><span class="sub" id="entityCountLabel">—</span></div><div class="entities" id="entities"><div class="sub">در حال دریافت…</div></div></section>
-<section class="panel"><div class="panel-head"><h2>لایه‌های محیطی</h2><span class="sub">داده توصیفی</span></div><div class="events" id="environmentLayers"><div class="sub">در حال دریافت…</div></div><div class="notice">نقشهٔ پایه © مشارکت‌کنندگان OpenStreetMap. نشانگرها از منابع مکانی ثبت‌شده‌اند؛ مرز مناطق شهرداری و محله‌ها هنوز دادهٔ معتبر ندارند.</div><div class="notice">اندازه‌گیری زندهٔ آب‌وهوا، کیفیت هوا و منابع طبیعی هنوز وصل نشده است.</div></section><section class="panel"><div class="panel-head"><h2>حوزه‌های سامانه‌ای شهر</h2><span class="sub" id="systemStatus">نقشهٔ راه</span></div><div class="events" id="citySystems"><div class="sub">در حال دریافت حوزه‌های شهری…</div></div><div class="notice">این ۱۲ حوزه، کاتالوگ برنامه‌ریزی هستند؛ هیچ‌کدام به‌معنای اتصال به زیرساخت واقعی، حسگر یا اجرای عملیاتی نیستند.</div></section><section class="panel"><div class="panel-head"><h2>الگوهای موجودیت هوشمند</h2><span class="sub" id="agentStatus">همه غیرفعال</span></div><div class="events" id="worldAgents"><div class="sub">در حال دریافت الگوهای عامل…</div></div><div class="notice">این‌ها الگوهای طراحی هستند؛ هیچ عامل یا مدل هوش مصنوعی در این صفحه فعال نیست. مجوز نوشتن، اجرای ابزار، دسترسی به داده خصوصی و خرج‌کردن وجه مسدود است.</div></section><section class="panel"><div class="panel-head"><h2>دفتر منابع و اعتبار داده</h2><span class="sub" id="sourceStatus">منابع ثبت‌شده</span></div><div class="events" id="worldSources"><div class="sub">در حال دریافت دفتر منابع…</div></div><div class="notice">وجود نام یک منبع به‌معنای مجوز بازاستفاده یا دریافت داده نیست. وضعیت دسترسی، انتساب و مجوز هر منبع باید جداگانه بررسی شود.</div></section><section class="panel"><div class="panel-head"><h2>رویدادهای جهان</h2><span class="sub">دفتر عمومی</span></div><div class="events" id="events"><div class="sub">در حال دریافت…</div></div></section>
+<section class="panel"><div class="panel-head"><h2>لایه‌های محیطی</h2><span class="sub">داده توصیفی</span></div><div class="events" id="environmentLayers"><div class="sub">در حال دریافت…</div></div><div class="notice">نقشهٔ پایه © مشارکت‌کنندگان OpenStreetMap. نشانگرها از منابع مکانی ثبت‌شده‌اند؛ مرز مناطق شهرداری و محله‌ها هنوز دادهٔ معتبر ندارند.</div><div class="notice">اندازه‌گیری زندهٔ آب‌وهوا، کیفیت هوا و منابع طبیعی هنوز وصل نشده است.</div></section><section class="panel"><div class="panel-head"><h2>حوزه‌های سامانه‌ای شهر</h2><span class="sub" id="systemStatus">نقشهٔ راه</span></div><div class="events" id="citySystems"><div class="sub">در حال دریافت حوزه‌های شهری…</div></div><div class="notice">این ۱۲ حوزه، کاتالوگ برنامه‌ریزی هستند؛ هیچ‌کدام به‌معنای اتصال به زیرساخت واقعی، حسگر یا اجرای عملیاتی نیستند.</div></section><section class="panel"><div class="panel-head"><h2>آزمایشگاه سناریوهای جهان</h2><span class="sub" id="scenarioStatus">قالب‌های طراحی</span></div><div class="events" id="worldScenarios"><div class="sub">در حال دریافت سناریوها…</div></div><div class="notice">این سناریوها فقط قالب طراحی هستند؛ اجرای شبیه‌سازی، دادهٔ زنده، هشدار عمومی و اثرگذاری بر زیرساخت واقعی فعال نیست.</div></section><section class="panel"><div class="panel-head"><h2>الگوهای موجودیت هوشمند</h2><span class="sub" id="agentStatus">همه غیرفعال</span></div><div class="events" id="worldAgents"><div class="sub">در حال دریافت الگوهای عامل…</div></div><div class="notice">این‌ها الگوهای طراحی هستند؛ هیچ عامل یا مدل هوش مصنوعی در این صفحه فعال نیست. مجوز نوشتن، اجرای ابزار، دسترسی به داده خصوصی و خرج‌کردن وجه مسدود است.</div></section><section class="panel"><div class="panel-head"><h2>دفتر منابع و اعتبار داده</h2><span class="sub" id="sourceStatus">منابع ثبت‌شده</span></div><div class="events" id="worldSources"><div class="sub">در حال دریافت دفتر منابع…</div></div><div class="notice">وجود نام یک منبع به‌معنای مجوز بازاستفاده یا دریافت داده نیست. وضعیت دسترسی، انتساب و مجوز هر منبع باید جداگانه بررسی شود.</div></section><section class="panel"><div class="panel-head"><h2>رویدادهای جهان</h2><span class="sub">دفتر عمومی</span></div><div class="events" id="events"><div class="sub">در حال دریافت…</div></div></section>
 </aside></div>
-<footer>ثریا · World Core 0.10.0 · اطلس، سامانه‌های شهری، منابع و عامل‌های هوشمند · حساب شهروندی، کاراکترهای خودمختار، کیف پول و تراکنش هنوز فعال نیستند.</footer>
+<footer>ثریا · World Core 0.11.0 · اطلس، سامانه‌ها، منابع، عامل‌ها و سناریوها · حساب شهروندی، کاراکترهای خودمختار، کیف پول و تراکنش هنوز فعال نیستند.</footer>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
@@ -176,6 +176,19 @@ footer{padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
    item.append(title,state,summary);host.append(item);
   });
  }
+ function renderScenarios(data){
+  const host=$("worldScenarios");host.replaceChildren();
+  $("scenarioStatus").textContent=(data.runnableCount||0).toLocaleString("fa-IR")+" آماده اجرا · "+data.count.toLocaleString("fa-IR")+" قالب";
+  const domains={transport:"حمل‌ونقل",environment:"محیط‌زیست",water:"آب",energy:"انرژی",safety:"ایمنی",culture:"فرهنگ"};
+  data.scenarios.forEach(scenario=>{
+   const item=document.createElement("div");item.className="event";
+   const title=document.createElement("strong");title.textContent=scenario.display_name;
+   const state=document.createElement("small");state.textContent="حوزه: "+(domains[scenario.domain]||scenario.domain)+" · وضعیت: فقط طراحی · نیازمند بازبینی انسانی";
+   const requirements=document.createElement("small");requirements.textContent=scenario.requires_live_data?"نیازمند دادهٔ معتبر و زنده؛ هنوز متصل نیست":"قابل بررسی در قالب تمرین رومیزی با دادهٔ مرجع";
+   const desc=document.createElement("small");desc.textContent=scenario.description;
+   item.append(title,state,requirements,desc);host.append(item);
+  });
+ }
  function renderAgents(data){
   const host=$("worldAgents");host.replaceChildren();
   $("agentStatus").textContent=(data.enabledCount||0).toLocaleString("fa-IR")+" فعال · "+data.count.toLocaleString("fa-IR")+" الگو";
@@ -208,7 +221,7 @@ footer{padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
  }
  async function refresh(){
   try{
-   const [snapshot,regions,entities,events,clock,environment,systems,sources,agents]=await Promise.all([get("/snapshot"),get("/regions"),get("/entities?limit=250"),get("/events?limit=8"),get("/clock"),get("/environment"),get("/systems"),get("/sources"),get("/agents")]);
+   const [snapshot,regions,entities,events,clock,environment,systems,sources,agents,scenarios]=await Promise.all([get("/snapshot"),get("/regions"),get("/entities?limit=250"),get("/events?limit=8"),get("/clock"),get("/environment"),get("/systems"),get("/sources"),get("/agents"),get("/scenarios")]);
    $("apiState").textContent="هسته جهان متصل است · فقط‌خواندنی";
    $("regionCount").textContent=new Intl.NumberFormat("fa-IR").format(snapshot.counts.regions);
    $("entityCount").textContent=new Intl.NumberFormat("fa-IR").format(snapshot.counts.entities);
@@ -221,6 +234,7 @@ footer{padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
    renderSystems(systems);
    renderSources(sources);
    renderAgents(agents);
+   renderScenarios(scenarios);
    $("environmentLayers").replaceChildren();
    if(!environment.layers.length){$("environmentLayers").textContent="هنوز لایهٔ محیطی منتشرشده‌ای وجود ندارد."}
    else environment.layers.forEach(layer=>{const el=document.createElement("div");el.className="event";const title=document.createElement("strong");title.textContent=({terrain:"ناهمواری و زمین",ecology:"زیست‌بوم",water:"سامانه آبی",climate:"اقلیم",weather:"آب‌وهوا",resources:"منابع"})[layer.layer_type]||layer.layer_type;const desc=document.createElement("small");desc.textContent=(layer.region_name||"جهان")+" · نسخه "+layer.dataset_version+" · داده توصیفی";el.append(title,desc);$("environmentLayers").append(el)});
