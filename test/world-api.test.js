@@ -1,5 +1,6 @@
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import express from "express";
 import { createServer } from "node:http";
 import { createWorldRouter } from "../world/world-api.js";
@@ -14,6 +15,18 @@ before(async () => {
   const pool = {
     async query(sql, params = []) {
       capturedLimit = params[0];
+      if (sql.includes("FROM world_systems") && sql.includes("WHERE slug=$1")) {
+        return params[0] === "mobility"
+          ? { rowCount: 1, rows: [{ slug: "mobility", display_name: "حمل‌ونقل و جابه‌جایی", domain: "transport", maturity_status: "planned", data_status: "not-connected", permission_mode: "read-only", metadata: { liveData: false } }] }
+          : { rowCount: 0, rows: [] };
+      }
+      if (sql.includes("FROM world_systems") && sql.includes("GROUP BY maturity_status")) {
+        return { rowCount: 1, rows: [{ maturity_status: "planned", data_status: "not-connected", count: 12 }] };
+      }
+      if (sql.includes("COUNT(*)") && sql.includes("FROM world_systems")) return { rowCount: 1, rows: [{ count: 12 }] };
+      if (sql.includes("FROM world_systems")) {
+        return { rowCount: 12, rows: [{ slug: "mobility", display_name: "حمل‌ونقل و جابه‌جایی", domain: "transport", summary: "چارچوب حمل‌ونقل", maturity_status: "planned", data_status: "not-connected", permission_mode: "read-only" }] };
+      }
       if (sql.includes("FROM world_events") && sql.includes("event_type")) {
         return { rowCount: 1, rows: [{ event_id: 1, event_type: "world.foundation.created", schema_version: 1, payload: {}, occurred_at: "2026-12-19T12:00:00Z" }] };
       }
@@ -54,7 +67,7 @@ test("status reports read-only foundation state", async () => {
   const response = await fetch(`${baseUrl}/status`);
   const body = await response.json();
   assert.equal(response.status, 200);
-  assert.equal(body.stage, "foundation");
+  assert.equal(body.stage, "expansion");
   assert.equal(body.writable, false);
   assert.equal(body.storage, "ready");
 });
@@ -66,7 +79,7 @@ test("manifest keeps autonomous execution and payments disabled", async () => {
   assert.equal(body.manifest.activation.autonomousActions, false);
   assert.equal(body.manifest.activation.realPayments, false);
   assert.equal(body.manifest.firstPlannedCity.name, "Tabriz");
-  assert.equal(body.manifest.worldVersion, "0.7.0");
+  assert.equal(body.manifest.worldVersion, "0.8.0");
   assert.equal(body.manifest.activation.worldExplorer, true);
   assert.equal(body.manifest.activation.municipalDistricts, true);
   assert.equal(body.manifest.activation.entityDetails, true);
@@ -76,6 +89,10 @@ test("manifest keeps autonomous execution and payments disabled", async () => {
   assert.equal(body.manifest.activation.geographicReferencePoints, true);
   assert.equal(body.manifest.activation.municipalBoundaryGeometry, false);
   assert.equal(body.manifest.activation.geoJsonEntityGeometry, true);
+  assert.equal(body.manifest.activation.citySystemsCatalog, true);
+  assert.equal(body.manifest.activation.systemOperations, false);
+  assert.equal(body.manifest.activation.liveCityData, false);
+  assert.equal(body.manifest.activation.worldMetrics, true);
 });
 
 test("events endpoint clamps requested page size and returns public events", async () => {
@@ -166,6 +183,50 @@ test("snapshot aggregates public world metrics", async () => {
   assert.equal(body.counts.regions, 4);
   assert.equal(body.counts.entities, 2);
   assert.equal(body.counts.publicEvents, 2);
+  assert.equal(body.counts.citySystems, 12);
+});
+
+test("city systems catalog exposes planned domains without claiming live operation", async () => {
+  const response = await fetch(`${baseUrl}/systems`);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.count, 12);
+  assert.equal(body.operationalCount, 0);
+  assert.equal(body.liveDataCount, 0);
+  assert.match(body.note, /نقشهٔ راه/);
+});
+
+test("city system detail validates and returns a read-only domain", async () => {
+  const response = await fetch(`${baseUrl}/systems/mobility`);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.system.slug, "mobility");
+  assert.equal(body.system.permission_mode, "read-only");
+  assert.equal(body.system.data_status, "not-connected");
+});
+
+test("unknown city system detail returns 404", async () => {
+  const response = await fetch(`${baseUrl}/systems/not-a-system`);
+  assert.equal(response.status, 404);
+});
+
+test("world metrics expose data quality and disabled live operations", async () => {
+  const response = await fetch(`${baseUrl}/metrics`);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.worldVersion, "0.8.0");
+  assert.equal(body.counts.citySystems, 12);
+  assert.equal(body.quality.liveCityDataAvailable, false);
+  assert.equal(body.quality.autonomousOperationsEnabled, false);
+});
+
+test("world systems migration seeds twelve planned domains without live data", async () => {
+  const migration = await readFile(new URL("../migrations/008_world_systems_catalog.sql", import.meta.url), "utf8");
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS world_systems/);
+  const seededDomains = migration.match(/^ \('[a-z-]+','/gm) || [];
+  assert.equal(seededDomains.length, 12);
+  assert.match(migration, /'planned','not-connected','read-only'/);
+  assert.match(migration, /world\.systems\.catalog\.published/);
 });
 
 test("events endpoint fails closed when storage is unavailable", async () => {
