@@ -28,7 +28,7 @@ let lastHash = "0".repeat(64);
 const auditEvents = [];
 const operatorPool = {
   async query(sql, params = []) {
-    if (sql.includes("FROM world_participation_events")) return { rowCount: auditEvents.length, rows: auditEvents.slice().reverse() };
+    if (sql.includes("FROM world_participation_events")) return { rowCount: auditEvents.length, rows: sql.includes("ORDER BY event_id ASC") ? auditEvents.slice() : auditEvents.slice().reverse() };
     if (sql.includes("FROM world_participation_chain")) return { rowCount: 1, rows: [{ last_event_id: nextEvent - 1, last_event_hash: lastHash }] };
     throw new Error("Unexpected operator pool query: " + sql);
   },
@@ -52,7 +52,7 @@ const operatorPool = {
         if (sql.includes("SELECT contribution_id FROM world_contributions")) return { rowCount: 1, rows: [{ contribution_id: this.lastContribution?.contribution_id || 20 }] };
         if (sql.includes("UPDATE world_contributions")) return { rowCount: 1, rows: [{ contribution_id: 20, citizen_id: 10, public_id: contributionId, review_status: params[1], reputation_points: params[2], title: "ثبت نقطهٔ میراثی" }] };
         if (sql.includes("INSERT INTO world_participation_events")) {
-          const row = { event_id: nextEvent++, event_type: params[0], citizen_id: params[1], contribution_id: params[2], payload: JSON.parse(params[3]), previous_hash: params[4], event_hash: params[5], created_at: new Date().toISOString() };
+          const row = { event_id: nextEvent++, event_type: params[0], citizen_id: params[1], contribution_id: params[2], payload: JSON.parse(params[3]), canonical_payload: params[4], previous_hash: params[5], event_hash: params[6], created_at: new Date().toISOString() };
           auditEvents.push(row);
           return { rowCount: 1, rows: [row] };
         }
@@ -171,6 +171,17 @@ test("operator awards reputation only after verification", async () => {
   assert.equal(auditEvents[1].previous_hash, auditEvents[0].event_hash);
 });
 
+test("operator can independently verify the participation hash chain", async () => {
+  const response = await fetch(operatorUrl + "/api/operator/v1/world/participation/audit/verify", {
+    headers: { Authorization: "Bearer test-secret" }
+  });
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.chainValid, true);
+  assert.equal(body.checkedEvents, 3);
+  assert.equal(body.integrityModel, "sha256-hash-linked-append-only");
+});
+
 test("operator cannot award points to rejected or pending contributions", async () => {
   const response = await fetch(operatorUrl + "/api/operator/v1/world/contributions/" + contributionId + "/review", {
     method: "PATCH", headers: { Authorization: "Bearer test-secret", "Content-Type": "application/json" },
@@ -186,6 +197,7 @@ test("participation migration establishes append-only hash-linked audit and no f
   assert.match(migration, /CREATE TABLE IF NOT EXISTS world_participation_events/);
   assert.match(migration, /world_participation_events_no_update/);
   assert.match(migration, /REPEAT\('0',64\)/);
+  assert.match(migration, /canonical_payload TEXT NOT NULL/);
   assert.match(migration, /financialValue":false/);
   assert.match(migration, /publicSelfRegistration":false/);
 });
