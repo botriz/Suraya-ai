@@ -1,16 +1,18 @@
 import express from "express";
+import { createHash, createPublicKey, randomBytes, randomUUID, verify as verifySignature } from "node:crypto";
 import { describeWorldTime } from "./world-simulation.js";
 
 const manifest = {
-  world: "Suraya", apiVersion: "v1", worldVersion: "0.12.0", stage: "expansion",
+  world: "Suraya", apiVersion: "v1", worldVersion: "0.13.0", stage: "expansion",
   locale: { default: "azb-Arab", available: ["azb-Arab", "fa-IR", "en"] },
   officialLanguage: { name: "Azerbaijani Turkic", dialect: "Tabrizi", script: "Persian" },
   firstPlannedCity: { name: "Tabriz", status: "foundation" },
-  simulationLayers: ["nature", "time", "geography", "environment", "cities", "heritage", "water", "municipal-districts", "neighborhoods", "entity-hierarchy", "city-systems", "mobility", "public-services", "culture", "economy", "intelligent-entities", "agent-permissions", "simulation-scenarios", "citizens", "participation", "reputation"],
+  simulationLayers: ["nature", "time", "geography", "environment", "cities", "heritage", "water", "municipal-districts", "neighborhoods", "entity-hierarchy", "city-systems", "mobility", "public-services", "culture", "economy", "intelligent-entities", "agent-permissions", "simulation-scenarios", "citizens", "participation", "reputation", "self-controlled-identity"],
   activation: {
     publicReadApi: true, worldExplorer: true, publicRegions: true, publicEntities: true,
     municipalDistricts: true, neighborhoods: true, entityHierarchy: true, entityDetails: true, citySystemsCatalog: true, worldMetrics: true, sourceRegistry: true, dataProvenance: true, unverifiedSourcesNotApproved: true, agentCatalog: true, agentRuntime: false, agentExecution: false, agentWriteAccess: false, agentPrivateDataAccess: false, scenarioCatalog: true, scenarioRuns: false, externalScenarioEffects: false, systemOperations: false, liveCityData: false, neighborhoodCoverage: "districts-01-to-10-curated", geographicReferencePoints: true, geoJsonEntityGeometry: true, municipalBoundaryGeometry: false, simulationClock: true, environmentCatalog: true, visitorAccounts: false,
-    citizenRegistry: true, citizenPseudonymousProfiles: true, citizenSelfRegistration: false,
+    citizenRegistry: true, citizenPseudonymousProfiles: true, citizenSelfRegistration: true,
+    selfControlledIdentity: true, identityProofOfPossession: true, privateKeyServerStorage: false, realWorldIdentityVerification: false,
     participationPublicFeed: true, contributionModeration: true, reputationPoints: true,
     financialValue: false, virtualLedger: false, realPayments: false,
     characters: false, autonomousActions: false
@@ -26,10 +28,58 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
   const router = express.Router();
   const ready = () => Boolean(pool && isDatabaseReady());
   const unavailable = (res) => res.status(503).json({ ok: false, error: "پایگاه دادهٔ جهان هنوز آماده نیست." });
+  const noRateLimit = (_req, _res, next) => next();
+  const identityRateLimit = typeof rateLimit === "function" ? rateLimit : noRateLimit;
+
+  function decodeBase64Url(value, maxBytes) {
+    if (typeof value !== "string" || !/^[A-Za-z0-9_-]+$/.test(value)) return null;
+    const decoded = Buffer.from(value, "base64url");
+    if (!decoded.length || decoded.length > maxBytes || decoded.toString("base64url") !== value) return null;
+    return decoded;
+  }
+
+  function parseEd25519PublicKey(encoded) {
+    const der = decodeBase64Url(encoded, 512);
+    if (!der) return null;
+    try {
+      const key = createPublicKey({ key: der, format: "der", type: "spki" });
+      if (key.asymmetricKeyType !== "ed25519") return null;
+      const canonical = key.export({ format: "der", type: "spki" });
+      return { key, der: canonical, encoded: canonical.toString("base64url"),
+        fingerprint: createHash("sha256").update(canonical).digest("hex") };
+    } catch { return null; }
+  }
+
+  function validChallengeInput(challenge, signature) {
+    const challengeBytes = decodeBase64Url(challenge, 32);
+    const signatureBytes = decodeBase64Url(signature, 64);
+    if (!challengeBytes || challengeBytes.length !== 32 || !signatureBytes || signatureBytes.length !== 64) return null;
+    return { challengeBytes, signatureBytes, challengeHash: createHash("sha256").update(challengeBytes).digest("hex") };
+  }
+
+  async function appendIdentityAudit(client, eventType, citizenId, payload) {
+    const head = await client.query("SELECT last_event_hash FROM world_participation_chain WHERE chain_id=1 FOR UPDATE");
+    if (!head.rowCount) throw new Error("Participation audit chain is not initialized");
+    const previousHash = head.rows[0].last_event_hash;
+    const canonical = JSON.stringify({ eventType, actorType: "citizen-key", actorRef: "self-controlled-key",
+      citizenId, contributionId: null, payload, previousHash });
+    const eventHash = createHash("sha256").update(canonical).digest("hex");
+    const inserted = await client.query(
+      `INSERT INTO world_participation_events
+        (event_type, actor_type, actor_ref, citizen_id, payload, canonical_payload, previous_hash, event_hash)
+       VALUES ($1,'citizen-key','self-controlled-key',$2,$3::jsonb,$4,$5,$6)
+       RETURNING event_id`,
+      [eventType, citizenId, JSON.stringify(payload), canonical, previousHash, eventHash]
+    );
+    await client.query("UPDATE world_participation_chain SET last_event_id=$1,last_event_hash=$2,updated_at=NOW() WHERE chain_id=1",
+      [inserted.rows[0].event_id, eventHash]);
+    return { eventId: inserted.rows[0].event_id, eventHash, previousHash };
+  }
+
 
   router.get("/status", (_req, res) => {
     res.set("Cache-Control", "no-store").status(200).json({
-      ok: true, world: "Suraya", apiVersion: "v1", worldVersion: "0.12.0",
+      ok: true, world: "Suraya", apiVersion: "v1", worldVersion: "0.13.0",
       stage: "expansion", storage: ready() ? "ready" : "unavailable",
       writable: false, timestamp: new Date().toISOString()
     });
@@ -183,6 +233,185 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
     } catch (error) { return publicError(res, error, "دریافت جزئیات سناریو ممکن نشد."); }
   });
 
+
+
+  router.post("/identity/challenge", identityRateLimit, async (req, res) => {
+    if (!ready()) return unavailable(res);
+    const purpose = req.body?.purpose;
+    const publicKey = parseEd25519PublicKey(req.body?.publicKey);
+    if (!publicKey) return res.status(400).json({ ok: false, error: "کلید عمومی Ed25519 معتبر نیست." });
+    if (!["register","contribution","profile"].includes(purpose)) return res.status(400).json({ ok: false, error: "هدف درخواست هویت معتبر نیست." });
+    try {
+      if (purpose === "register") {
+        const exists = await pool.query("SELECT 1 FROM world_citizens WHERE key_fingerprint=$1 LIMIT 1", [publicKey.fingerprint]);
+        if (exists.rowCount) return res.status(409).json({ ok: false, error: "این کلید قبلاً ثبت شده است." });
+      } else {
+        const citizen = await pool.query("SELECT 1 FROM world_citizens WHERE key_fingerprint=$1 AND identity_model='self-controlled-key' AND account_status='active' LIMIT 1", [publicKey.fingerprint]);
+        if (!citizen.rowCount) return res.status(404).json({ ok: false, error: "هویت فعال متصل به این کلید پیدا نشد." });
+      }
+      const challengeId = randomUUID();
+      const challenge = randomBytes(32);
+      const inserted = await pool.query(
+        `INSERT INTO world_identity_challenges(challenge_id,key_fingerprint,challenge_hash,purpose,expires_at)
+         VALUES ($1,$2,$3,$4,NOW()+INTERVAL '5 minutes')
+         RETURNING expires_at`,
+        [challengeId, publicKey.fingerprint, createHash("sha256").update(challenge).digest("hex"), purpose]
+      );
+      return res.set("Cache-Control", "no-store").json({
+        ok: true, challengeId, challenge: challenge.toString("base64url"),
+        expiresAt: inserted.rows[0].expires_at, algorithm: "Ed25519",
+        note: "این چالش یک‌بارمصرف و پنج‌دقیقه‌ای است؛ کلید خصوصی نباید به سرور ارسال شود."
+      });
+    } catch (error) { return publicError(res, error, "ساخت چالش هویت ممکن نشد."); }
+  });
+
+  router.post("/identity/register", identityRateLimit, async (req, res) => {
+    if (!ready()) return unavailable(res);
+    const challengeId = String(req.body?.challengeId || "").toLowerCase();
+    const publicAlias = typeof req.body?.publicAlias === "string" ? req.body.publicAlias.trim() : "";
+    const publicKey = parseEd25519PublicKey(req.body?.publicKey);
+    const proof = validChallengeInput(req.body?.challenge, req.body?.signature);
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(challengeId)) return res.status(400).json({ ok: false, error: "شناسه چالش معتبر نیست." });
+    if (!/^[\p{L}\p{M}\p{N}_ \u200c\u200d-]{2,40}$/u.test(publicAlias)) return res.status(400).json({ ok: false, error: "نام مستعار عمومی معتبر نیست." });
+    if (!publicKey || !proof) return res.status(400).json({ ok: false, error: "کلید عمومی یا امضای رمزنگاری‌شده معتبر نیست." });
+    let client;
+    try {
+      client = await pool.connect();
+      await client.query("BEGIN");
+      const challengeRow = await client.query(
+        `SELECT challenge_id,key_fingerprint,challenge_hash
+         FROM world_identity_challenges
+         WHERE challenge_id=$1 AND purpose='register' AND consumed_at IS NULL AND expires_at>NOW()
+         FOR UPDATE`, [challengeId]
+      );
+      if (!challengeRow.rowCount || challengeRow.rows[0].key_fingerprint.trim() !== publicKey.fingerprint ||
+          challengeRow.rows[0].challenge_hash.trim() !== proof.challengeHash ||
+          !verifySignature(null, proof.challengeBytes, publicKey.key, proof.signatureBytes)) {
+        await client.query("ROLLBACK");
+        return res.status(401).json({ ok: false, error: "اثبات مالکیت کلید نامعتبر، منقضی یا مصرف‌شده است." });
+      }
+      const created = await client.query(
+        `INSERT INTO world_citizens
+          (public_id,public_alias,display_name,identity_model,public_key,key_fingerprint,public_profile)
+         VALUES ($1,$2,$2,'self-controlled-key',$3,$4,FALSE)
+         RETURNING citizen_id,public_id,public_alias,identity_model,public_profile,created_at`,
+        [randomUUID(), publicAlias, publicKey.encoded, publicKey.fingerprint]
+      );
+      const citizen = created.rows[0];
+      await client.query("UPDATE world_identity_challenges SET consumed_at=NOW() WHERE challenge_id=$1", [challengeId]);
+      const audit = await appendIdentityAudit(client, "citizen.key_identity_registered", citizen.citizen_id,
+        { publicId: citizen.public_id, publicAlias: citizen.public_alias, keyFingerprint: publicKey.fingerprint });
+      await client.query("COMMIT");
+      return res.status(201).json({ ok: true, citizen, audit,
+        note: "این هویت با کلید تحت کنترل کاربر ثبت شده است؛ هویت حقوقی یا دولتی را تأیید نمی‌کند." });
+    } catch (error) {
+      if (client) await client.query("ROLLBACK").catch(() => {});
+      if (error.code === "23505") return res.status(409).json({ ok: false, error: "نام مستعار یا کلید قبلاً ثبت شده است." });
+      return publicError(res, error, "ثبت هویت خودکنترل‌شده ناموفق بود.");
+    } finally { client?.release(); }
+  });
+
+  router.patch("/identity/profile", identityRateLimit, async (req, res) => {
+    if (!ready()) return unavailable(res);
+    const challengeId = String(req.body?.challengeId || "").toLowerCase();
+    const proof = validChallengeInput(req.body?.challenge, req.body?.signature);
+    const publicProfile = req.body?.publicProfile === true;
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(challengeId) || !proof) return res.status(400).json({ ok: false, error: "چالش یا امضای هویت معتبر نیست." });
+    let client;
+    try {
+      client = await pool.connect();
+      await client.query("BEGIN");
+      const match = await client.query(
+        `SELECT challenge.key_fingerprint,citizen.citizen_id,citizen.public_id
+         FROM world_identity_challenges challenge
+         JOIN world_citizens citizen ON citizen.key_fingerprint=challenge.key_fingerprint
+         WHERE challenge.challenge_id=$1 AND challenge.purpose='profile'
+           AND challenge.consumed_at IS NULL AND challenge.expires_at>NOW()
+           AND citizen.identity_model='self-controlled-key' AND citizen.account_status='active'
+         FOR UPDATE OF challenge,citizen`, [challengeId]
+      );
+      if (!match.rowCount || createHash("sha256").update(proof.challengeBytes).digest("hex") !== (await client.query("SELECT challenge_hash FROM world_identity_challenges WHERE challenge_id=$1", [challengeId])).rows[0]?.challenge_hash?.trim()) {
+        await client.query("ROLLBACK"); return res.status(401).json({ ok: false, error: "چالش هویت نامعتبر یا منقضی است." });
+      }
+      const citizen = match.rows[0];
+      const key = parseEd25519PublicKey((await client.query("SELECT public_key FROM world_citizens WHERE citizen_id=$1", [citizen.citizen_id])).rows[0].public_key);
+      if (!key || key.fingerprint !== match.rows[0].key_fingerprint.trim() ||
+          !verifySignature(null, proof.challengeBytes, key.key, proof.signatureBytes)) {
+        await client.query("ROLLBACK"); return res.status(401).json({ ok: false, error: "امضای کلید معتبر نیست." });
+      }
+      await client.query("UPDATE world_citizens SET public_profile=$2,updated_at=NOW() WHERE citizen_id=$1", [citizen.citizen_id, publicProfile]);
+      await client.query("UPDATE world_identity_challenges SET consumed_at=NOW() WHERE challenge_id=$1", [challengeId]);
+      const audit = await appendIdentityAudit(client, "citizen.public_profile_consent_changed", citizen.citizen_id,
+        { publicId: citizen.public_id, publicProfile });
+      await client.query("COMMIT");
+      return res.json({ ok: true, publicProfile, audit });
+    } catch (error) {
+      if (client) await client.query("ROLLBACK").catch(() => {});
+      return publicError(res, error, "به‌روزرسانی رضایت پروفایل ناموفق بود.");
+    } finally { client?.release(); }
+  });
+
+  router.post("/participation/contributions", identityRateLimit, async (req, res) => {
+    if (!ready()) return unavailable(res);
+    const challengeId = String(req.body?.challengeId || "").toLowerCase();
+    const proof = validChallengeInput(req.body?.challenge, req.body?.signature);
+    const type = req.body?.type;
+    const title = typeof req.body?.title === "string" ? req.body.title.trim() : "";
+    const summary = typeof req.body?.summary === "string" ? req.body.summary.trim() : "";
+    const evidenceUrl = typeof req.body?.evidenceUrl === "string" && req.body.evidenceUrl.trim() ? req.body.evidenceUrl.trim() : null;
+    const sourceSlug = typeof req.body?.sourceSlug === "string" && req.body.sourceSlug.trim() ? req.body.sourceSlug.trim().toLowerCase() : null;
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(challengeId) || !proof) return res.status(400).json({ ok: false, error: "چالش یا امضای هویت معتبر نیست." });
+    const allowedTypes = new Set(["mapping","heritage","environment","accessibility","translation","research","community-care","software","education","other"]);
+    if (!allowedTypes.has(type)) return res.status(400).json({ ok: false, error: "نوع مشارکت پشتیبانی نمی‌شود." });
+    if (title.length < 3 || title.length > 140 || summary.length < 20 || summary.length > 2000) return res.status(400).json({ ok: false, error: "عنوان یا شرح مشارکت معتبر نیست." });
+    if (evidenceUrl) {
+      try { const parsed = new URL(evidenceUrl); if (parsed.protocol !== "https:" || !parsed.hostname || parsed.username || parsed.password || evidenceUrl.length > 2048) throw new Error("invalid"); }
+      catch { return res.status(400).json({ ok: false, error: "مدرک باید یک نشانی HTTPS معتبر باشد." }); }
+    }
+    if (sourceSlug && !/^[a-z0-9-]{2,100}$/.test(sourceSlug)) return res.status(400).json({ ok: false, error: "شناسه منبع معتبر نیست." });
+    let client;
+    try {
+      client = await pool.connect();
+      await client.query("BEGIN");
+      const match = await client.query(
+        `SELECT challenge.key_fingerprint,citizen.citizen_id,citizen.public_id,citizen.public_key
+         FROM world_identity_challenges challenge
+         JOIN world_citizens citizen ON citizen.key_fingerprint=challenge.key_fingerprint
+         WHERE challenge.challenge_id=$1 AND challenge.purpose='contribution'
+           AND challenge.consumed_at IS NULL AND challenge.expires_at>NOW()
+           AND citizen.identity_model='self-controlled-key' AND citizen.account_status='active'
+         FOR UPDATE OF challenge,citizen`, [challengeId]
+      );
+      if (!match.rowCount || createHash("sha256").update(proof.challengeBytes).digest("hex") !== (await client.query("SELECT challenge_hash FROM world_identity_challenges WHERE challenge_id=$1", [challengeId])).rows[0]?.challenge_hash?.trim()) {
+        await client.query("ROLLBACK"); return res.status(401).json({ ok: false, error: "چالش هویت نامعتبر یا منقضی است." });
+      }
+      const citizen = match.rows[0];
+      const key = parseEd25519PublicKey(citizen.public_key);
+      if (!key || key.fingerprint !== citizen.key_fingerprint.trim() ||
+          !verifySignature(null, proof.challengeBytes, key.key, proof.signatureBytes)) {
+        await client.query("ROLLBACK"); return res.status(401).json({ ok: false, error: "امضای کلید معتبر نیست." });
+      }
+      if (sourceSlug) {
+        const source = await client.query("SELECT source_id FROM world_data_sources WHERE slug=$1 AND is_public=TRUE LIMIT 1", [sourceSlug]);
+        if (!source.rowCount) { await client.query("ROLLBACK"); return res.status(400).json({ ok: false, error: "منبع ثبت‌شده و عمومی پیدا نشد." }); }
+      }
+      const created = await client.query(
+        `INSERT INTO world_contributions(public_id,citizen_id,contribution_type,title,summary,evidence_url,source_slug)
+         VALUES ($1,$2,$3,$4,$5,$6,$7)
+         RETURNING public_id,contribution_type,title,summary,review_status,reputation_points,created_at`,
+        [randomUUID(), citizen.citizen_id, type, title, summary, evidenceUrl, sourceSlug]
+      );
+      await client.query("UPDATE world_identity_challenges SET consumed_at=NOW() WHERE challenge_id=$1", [challengeId]);
+      const audit = await appendIdentityAudit(client, "contribution.submitted_by_citizen_key", citizen.citizen_id,
+        { publicId: created.rows[0].public_id, contributionType: type, title });
+      await client.query("COMMIT");
+      return res.status(201).json({ ok: true, contribution: created.rows[0], audit,
+        note: "مشارکت برای بازبینی انسانی ثبت شد؛ امتیاز تا زمان تأیید مدرک صفر می‌ماند." });
+    } catch (error) {
+      if (client) await client.query("ROLLBACK").catch(() => {});
+      return publicError(res, error, "ثبت مشارکت امضاشده ناموفق بود.");
+    } finally { client?.release(); }
+  });
 
   router.get("/participation", async (_req, res) => {
     if (!ready()) return unavailable(res);
@@ -398,7 +627,7 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
       const scenarioCount = scenarios.rows.reduce((sum, row) => sum + row.count, 0);
       const geo = geography.rows[0] || {};
       return res.set("Cache-Control", "no-store").json({
-        ok: true, worldVersion: "0.12.0", generatedAt: new Date().toISOString(),
+        ok: true, worldVersion: "0.13.0", generatedAt: new Date().toISOString(),
         counts: { regions: regions.rows[0]?.count || 0, entities: entityCount,
           publicEvents: events.rows[0]?.count || 0, citySystems: systemCount, dataSources: sourceCount, agentBlueprints: agentCount, scenarioTemplates: scenarioCount },
         entityTypes: entities.rows, systemStates: systems.rows, sourceStates: sources.rows, agentStates: agents.rows, scenarioStates: scenarios.rows,
@@ -500,7 +729,7 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
         pool.query("SELECT COUNT(*)::int AS count FROM world_scenarios WHERE is_public=TRUE")
       ]);
       return res.set("Cache-Control", "no-store").json({
-        ok: true, worldVersion: "0.12.0",
+        ok: true, worldVersion: "0.13.0",
         counts: { regions: regions.rows[0]?.count || 0, entities: entities.rows.reduce((sum, row) => sum + row.count, 0), publicEvents: events.rows[0]?.count || 0, citySystems: systems.rows[0]?.count || 0, dataSources: sources.rows[0]?.count || 0, agentBlueprints: agents.rows[0]?.count || 0, scenarioTemplates: scenarios.rows[0]?.count || 0 },
         entityTypes: entities.rows, clock: clock.rows[0] ? { ...clock.rows[0], ...describeWorldTime(clock.rows[0].world_time) } : null,
         layers: manifest.simulationLayers, activation: manifest.activation
