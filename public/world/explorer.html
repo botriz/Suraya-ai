@@ -15,7 +15,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:14px;pa
 .layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(290px,.85fr);gap:14px}.panel{background:linear-gradient(150deg,#14283bdf,#0d1b2bfa);border:1px solid var(--line);border-radius:20px;overflow:hidden;min-width:0}.panel-head{padding:15px 17px;border-bottom:1px solid #ffffff12;display:flex;align-items:center;justify-content:space-between;gap:10px}.panel-head h2{font-size:14px;margin:0}.sub{color:var(--muted);font-size:11px}.scene{min-height:470px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 52% 47%,#22545a 0,#153747 33%,#102538 65%,#0b1a2a 100%);display:grid;place-items:center}
 .scene:before,.scene:after{content:"";position:absolute;inset:-20%;border:1px solid #8cebd422;border-radius:50%;transform:rotate(-25deg) scaleY(.34);pointer-events:none}.scene:after{transform:rotate(38deg) scaleY(.26);border-style:dashed}.sky-wash{position:absolute;inset:0;z-index:0;pointer-events:none;transition:background 2s ease,opacity 2s ease}.scene[data-sky-phase="dawn"] .sky-wash{background:linear-gradient(145deg,#edaa7340,transparent 58%)}.scene[data-sky-phase="day"] .sky-wash{background:radial-gradient(ellipse at 50% 20%,#8fe9ce25,transparent 65%)}.scene[data-sky-phase="dusk"] .sky-wash{background:linear-gradient(145deg,#e77d713d,#7c6db533 55%,transparent)}.scene[data-sky-phase="night"] .sky-wash{background:radial-gradient(ellipse at 50% 25%,#6676b344,transparent 70%)}
 .map{width:min(96%,720px);height:auto;position:relative;z-index:1;filter:drop-shadow(0 20px 35px #0006)}
-.landmass{fill:#4d9b8a;fill-opacity:.24;stroke:#8be3c7;stroke-opacity:.55;stroke-width:1.5}.river{fill:none;stroke:#68c9e8;stroke-width:10;stroke-opacity:.5;stroke-linecap:round}.road{fill:none;stroke:#d9c58a;stroke-width:2;stroke-opacity:.4;stroke-dasharray:6 7}.ring{fill:none;stroke:#8cebd5;stroke-opacity:.2;stroke-width:1}.city-core{fill:#8debd5;stroke:#eafff8;stroke-width:2;filter:drop-shadow(0 0 10px #8debd5)}.pin{cursor:pointer;outline:none}.pin circle{fill:#e9c27b;stroke:#fff0c8;stroke-width:2;filter:drop-shadow(0 0 9px #e9c27b88)}.pin text{fill:#fff;font:12px Vazirmatn;paint-order:stroke;stroke:#0b1b2b;stroke-width:4px;stroke-linejoin:round}.pin:focus circle,.pin:hover circle{fill:var(--mint);stroke:#fff;stroke-width:3}.map-label{fill:#c5dcd9;font:11px Vazirmatn}.scene-caption{position:absolute;bottom:13px;right:15px;left:15px;display:flex;justify-content:space-between;gap:10px;color:#c1d9d5;font-size:10px;z-index:2}
+.landmass{fill:#4d9b8a;fill-opacity:.24;stroke:#8be3c7;stroke-opacity:.55;stroke-width:1.5}.river{fill:none;stroke:#68c9e8;stroke-width:10;stroke-opacity:.5;stroke-linecap:round}.road{fill:none;stroke:#d9c58a;stroke-width:2;stroke-opacity:.4;stroke-dasharray:6 7}.ring{fill:none;stroke:#8cebd5;stroke-opacity:.2;stroke-width:1}.city-core{fill:#8debd5;stroke:#eafff8;stroke-width:2;filter:drop-shadow(0 0 10px #8debd5)}.pin{cursor:pointer;outline:none}.pin circle{fill:#e9c27b;stroke:#fff0c8;stroke-width:2;filter:drop-shadow(0 0 9px #e9c27b88)}.pin text{fill:#fff;font:12px Vazirmatn;paint-order:stroke;stroke:#0b1b2b;stroke-width:4px;stroke-linejoin:round}.pin:focus circle,.pin:hover circle,.pin.selected circle{fill:var(--mint);stroke:#fff;stroke-width:3}.district-pin circle{fill:var(--violet);stroke:#e5ddff}.district-pin text{font-size:10px}.map-label{fill:#c5dcd9;font:11px Vazirmatn}.scene-caption{position:absolute;bottom:13px;right:15px;left:15px;display:flex;justify-content:space-between;gap:10px;color:#c1d9d5;font-size:10px;z-index:2}
 .layers{display:flex;gap:7px;flex-wrap:wrap;padding:13px 15px;border-top:1px solid #ffffff12}.layer{border:1px solid var(--line);background:#0b1928;color:var(--muted);padding:6px 11px;border-radius:30px;font:inherit;font-size:11px;cursor:pointer}.layer[aria-pressed=true]{color:var(--mint);border-color:#79e6cf88;background:#79e6cf12}
 .side{display:grid;gap:14px;align-content:start}.clockbox{padding:17px;background:linear-gradient(135deg,#1d3d4a,#17283c)}.clock-time{font-size:25px;font-weight:800;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}.clock-meta{display:flex;justify-content:space-between;color:var(--muted);font-size:10px}
 .region-tree{padding:12px 15px;display:grid;gap:8px}.region{display:flex;justify-content:space-between;gap:10px;text-align:right;border:1px solid #ffffff12;background:#0d1b2a;border-radius:12px;padding:9px 11px;color:var(--text);cursor:pointer;font:inherit}.region small{color:var(--muted);font-size:10px}.region.active{border-color:var(--mint);background:#79e6cf12}
@@ -30,12 +30,12 @@ footer{padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
 </style></head>
 <body><div class="shell">
 <header><a class="brand" href="/world/">ثریا <span>· جهان دیجیتال</span></a><nav class="nav"><a href="/world/">درگاه</a><a href="/world/observatory.html">رصدخانه</a><a href="/world/visitors.html">بازدیدکنندگان</a><a href="/world/developers.html">توسعه‌دهندگان</a></nav></header>
-<section class="hero"><div><div class="eyebrow">WORLD CORE · VERSION 0.2.0</div><h1>کاوشگر جهان زنده</h1><p>از تبریز آغاز می‌کنیم: مناطق، مکان‌های فرهنگی، طبیعت، آب و زیرساخت‌های مجازی را کشف کن. این نقشه یک نمای شماتیک تعاملی است؛ داده‌های زندهٔ جغرافیایی و هواشناسی هنوز متصل نیستند.</p></div><div class="live-pill" id="apiState">در حال اتصال به هسته جهان…</div></section>
+<section class="hero"><div><div class="eyebrow">WORLD CORE · VERSION 0.3.0</div><h1>کاوشگر جهان زنده</h1><p>از تبریز آغاز می‌کنیم: مناطق، مکان‌های فرهنگی، طبیعت، آب و زیرساخت‌های مجازی را کشف کن. این نقشه یک نمای شماتیک تعاملی است؛ داده‌های زندهٔ جغرافیایی و هواشناسی هنوز متصل نیستند.</p></div><div class="live-pill" id="apiState">در حال اتصال به هسته جهان…</div></section>
 <section class="stats">
 <div class="stat"><small>مناطق منتشرشده</small><strong id="regionCount">—</strong></div><div class="stat"><small>موجودیت‌های جهان</small><strong id="entityCount">—</strong></div><div class="stat"><small>رویدادهای عمومی</small><strong id="eventCount">—</strong></div><div class="stat"><small>نسخه هسته</small><strong id="version">0.2</strong></div>
 </section>
 <div class="layout">
-<main class="panel"><div class="panel-head"><div><h2>اطلس تعاملی تبریز و پیرامون</h2><div class="sub">برای مشاهده جزئیات، نقاط روی نقشه را انتخاب کن</div></div><span class="tag" id="selectedRegion">تبریز</span></div>
+<main class="panel"><div class="panel-head"><div><h2>اطلس مناطق شهرداری و نقاط شاخص تبریز</h2><div class="sub">برای مشاهده جزئیات، نقاط روی نقشه را انتخاب کن</div></div><span class="tag" id="selectedRegion">تبریز</span></div>
 <div class="scene">
 <svg class="map" viewBox="0 0 720 470" role="img" aria-label="نقشه شماتیک و غیرمقیاس از هسته شهر تبریز و نقاط شاخص">
 <defs><radialGradient id="core"><stop stop-color="#7ce7d1" stop-opacity=".38"/><stop offset="1" stop-color="#7ce7d1" stop-opacity="0"/></radialGradient></defs>
@@ -54,7 +54,7 @@ footer{padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
 </g>
 <text class="map-label" x="85" y="430">نمای شماتیک · فاقد مقیاس و مختصات ناوبری</text>
 </svg><div class="scene-caption"><span>تبریز · نخستین هسته شهری</span><span>لایه‌های شهر / طبیعت / میراث</span><span id="skyState">چرخه آسمان</span></div></div>
-<div class="layers" id="layerFilters"><button class="layer" data-type="" aria-pressed="true">همه</button><button class="layer" data-type="city_hub" aria-pressed="false">شهر</button><button class="layer" data-type="landmark" aria-pressed="false">میراث</button><button class="layer" data-type="nature" aria-pressed="false">طبیعت</button><button class="layer" data-type="water" aria-pressed="false">آب</button><button class="layer" data-type="portal" aria-pressed="false">درگاه‌ها</button><button class="layer" data-type="building" aria-pressed="false">ساختمان‌ها</button></div>
+<div class="layers" id="layerFilters"><button class="layer" data-type="" aria-pressed="true">همه</button><button class="layer" data-type="city_hub" aria-pressed="false">شهر</button><button class="layer" data-type="district" aria-pressed="false">مناطق شهرداری</button><button class="layer" data-type="landmark" aria-pressed="false">میراث</button><button class="layer" data-type="nature" aria-pressed="false">طبیعت</button><button class="layer" data-type="water" aria-pressed="false">آب</button><button class="layer" data-type="portal" aria-pressed="false">درگاه‌ها</button><button class="layer" data-type="building" aria-pressed="false">ساختمان‌ها</button></div>
 <div class="detail" id="entityDetail"><span class="tag">راهنمای جهان</span><h3>یک نقطه را انتخاب کن</h3><p>هر موجودیت، شناسه و مشخصات مستقل دارد. با انتخاب آن، جزئیات از هستهٔ جهان دریافت می‌شود.</p></div>
 </main>
 <aside class="side">
@@ -63,7 +63,7 @@ footer{padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
 <section class="panel"><div class="panel-head"><h2>موجودیت‌های این منطقه</h2><span class="sub" id="entityCountLabel">—</span></div><div class="entities" id="entities"><div class="sub">در حال دریافت…</div></div></section>
 <section class="panel"><div class="panel-head"><h2>لایه‌های محیطی</h2><span class="sub">داده توصیفی</span></div><div class="events" id="environmentLayers"><div class="sub">در حال دریافت…</div></div><div class="notice">اندازه‌گیری زندهٔ آب‌وهوا، کیفیت هوا و منابع طبیعی هنوز وصل نشده است.</div></section><section class="panel"><div class="panel-head"><h2>رویدادهای جهان</h2><span class="sub">دفتر عمومی</span></div><div class="events" id="events"><div class="sub">در حال دریافت…</div></div></section>
 </aside></div>
-<footer>ثریا · World Core 0.2.0 · اطلاعات ثابتِ منتشرشده · حساب شهروندی، کاراکترهای خودمختار، کیف پول و تراکنش هنوز فعال نیستند.</footer>
+<footer>ثریا · World Core 0.3.0 · اطلاعات ثابتِ منتشرشده · حساب شهروندی، کاراکترهای خودمختار، کیف پول و تراکنش هنوز فعال نیستند.</footer>
 </div>
 <script>
 (()=> {
@@ -82,7 +82,32 @@ footer{padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
   const desc=document.createElement("p");desc.textContent=entity.summary||"برای این موجودیت هنوز توضیحی ثبت نشده است.";
   const meta=document.createElement("p");meta.textContent="شناسه: "+entity.slug+" · منطقه: "+(entity.region_name||"تبریز");
   $("entityDetail").append(tag,title,desc,meta);
+  if(entity.entity_type==="district"){
+   const number=document.createElement("p");number.textContent="شماره حوزه اداری: "+Number(entity.metadata?.districtNumber||0).toLocaleString("fa-IR");
+   const geometry=document.createElement("p");geometry.textContent="وضعیت مرز جغرافیایی: هنوز داده رسمی مرزبندی وارد نشده؛ جایگاه روی نقشه صرفاً شماتیک است.";
+   $("entityDetail").append(number,geometry);
+  }
   document.querySelectorAll(".pin").forEach(pin=>pin.classList.toggle("selected",pin.dataset.entity===entity.slug));
+ }
+ function renderDistrictPins(){
+  const host=$("mapPins");
+  host.querySelectorAll(".district-pin").forEach(pin=>pin.remove());
+  const positions=[[185,165],[245,125],[330,118],[420,132],[505,175],[535,255],[455,330],[350,355],[235,320],[145,245]];
+  const districts=allEntities.filter(entity=>entity.entity_type==="district").sort((a,b)=>Number(a.metadata?.districtNumber||0)-Number(b.metadata?.districtNumber||0));
+  districts.forEach((entity,index)=>{
+   const [x,y]=positions[index]||[360,235];
+   const pin=document.createElementNS("http://www.w3.org/2000/svg","g");
+   pin.setAttribute("class","pin district-pin");pin.setAttribute("tabindex","0");pin.setAttribute("role","button");
+   pin.setAttribute("aria-label",entity.display_name);pin.setAttribute("data-entity",entity.slug);pin.setAttribute("transform",`translate(${x} ${y})`);
+   const circle=document.createElementNS("http://www.w3.org/2000/svg","circle");circle.setAttribute("r","5");
+   const label=document.createElementNS("http://www.w3.org/2000/svg","text");label.setAttribute("x","9");label.setAttribute("y","4");
+   label.textContent="م"+Number(entity.metadata?.districtNumber||index+1).toLocaleString("fa-IR");
+   pin.append(circle,label);
+   const activate=()=>showEntity(entity);
+   pin.addEventListener("click",activate);
+   pin.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();activate();}});
+   host.append(pin);
+  });
  }
  function renderEntities(){
   const filtered=allEntities.filter(e=>(!selectedType||e.entity_type===selectedType)&&(!selectedRegion||e.region_slug===selectedRegion));
@@ -117,7 +142,7 @@ footer{padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
    $("entityCount").textContent=new Intl.NumberFormat("fa-IR").format(snapshot.counts.entities);
    $("eventCount").textContent=new Intl.NumberFormat("fa-IR").format(snapshot.counts.publicEvents);
    $("version").textContent=snapshot.worldVersion;
-   renderRegions(regions.regions);allEntities=entities.entities;renderEntities();
+   renderRegions(regions.regions);allEntities=entities.entities;renderDistrictPins();renderEntities();
    $("events").replaceChildren();
    if(!events.events.length){$("events").textContent="هنوز رویداد عمومی ثبت نشده است."}
    else events.events.forEach(event=>{const el=document.createElement("div");el.className="event";const title=document.createElement("strong");title.textContent=event.event_type;const date=document.createElement("small");date.textContent=faDate(event.occurred_at);el.append(title,date);$("events").append(el)});
