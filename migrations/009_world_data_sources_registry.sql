@@ -39,7 +39,7 @@ VALUES
   'https://www.openstreetmap.org/copyright','Open Database License (ODbL) 1.0',
   'https://opendatacommons.org/licenses/odbl/1-0/',
   '© مشارکت‌کنندگان OpenStreetMap',
-  'public','verified','reviewed',TRUE,TRUE,10,
+  'public','verified','reviewed',FALSE,TRUE,10,
   'منبع نقشهٔ پایهٔ کاوشگر و داده‌های جغرافیایی مشارکتی؛ هنگام استفاده باید انتساب و شرایط ODbL رعایت شود.',
   '{"usedFor":"public-basemap","tileLayerEnabled":true,"geometryImported":false}'
  ),
