@@ -74,6 +74,9 @@ jobs:
           test -s test/world-simulation-engine.test.js
           test -s test/world-simulation-preview-api.test.js
           test -s public/world/lab.html
+          test -s world/reputation-policy.js
+          test -s test/world-reputation-policy.test.js
+          grep -q "reputationScoringPolicy: true" world/world-api.js
           grep -q "scenarioPreviewEngine: true" world/world-api.js
           grep -q "selfServiceRevocation\":true" migrations/014_world_identity_revocation.sql
           grep -q "identityRevocation: true" world/world-api.js
