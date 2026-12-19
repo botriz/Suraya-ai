@@ -16,7 +16,7 @@
 <section class="panel"><h2>ثبت شهروند مستعار</h2><form id="citizenForm"><div class="field"><label>نام نمایشی</label><input name="displayName" minlength="2" maxlength="80" required></div><div class="field"><label>نام مستعار عمومی</label><input name="publicAlias" minlength="2" maxlength="40" required></div><div class="field"><label><input type="checkbox" name="publicProfile" value="true"> اجازهٔ نمایش عمومی نام مستعار و آمار مشارکت</label></div><div class="actions"><button>ثبت پروفایل</button></div></form><div class="status" id="citizenStatus"></div></section>
 <section class="panel"><h2>ثبت مشارکت برای بازبینی</h2><form id="contributionForm"><div class="field"><label>شهروند</label><select name="citizenPublicId" id="citizenSelect" required><option value="">ابتدا شهروند ثبت کنید</option></select></div><div class="field"><label>حوزه مشارکت</label><select name="type"><option value="mapping">نقشه و جغرافیا</option><option value="heritage">میراث فرهنگی</option><option value="environment">محیط‌زیست</option><option value="accessibility">دسترس‌پذیری</option><option value="translation">ترجمه</option><option value="research">پژوهش</option><option value="community-care">مراقبت اجتماعی</option><option value="software">نرم‌افزار</option><option value="education">آموزش</option><option value="other">سایر</option></select></div><div class="field"><label>عنوان</label><input name="title" minlength="3" maxlength="140" required></div><div class="field"><label>شرح و شواهد (حداقل ۲۰ نویسه)</label><textarea name="summary" minlength="20" maxlength="2000" required></textarea></div><div class="field"><label>پیوند مدرک HTTPS (اختیاری)</label><input name="evidenceUrl" type="url" placeholder="https://..."></div><div class="field"><label>شناسه منبع (اختیاری)</label><input name="sourceSlug" maxlength="100" placeholder="مثلاً openstreetmap"></div><div class="actions"><button>ثبت در صف بازبینی</button></div></form><div class="status" id="contributionStatus"></div></section>
 <section class="panel wide"><div class="top-actions" style="justify-content:space-between"><h2>صف مشارکت‌ها</h2><button class="secondary" id="reload">به‌روزرسانی</button></div><div id="contributionList"><div class="status">هنوز بارگذاری نشده است.</div></div></section>
-<section class="panel wide"><h2>شهروندان ثبت‌شده</h2><div id="citizenList"></div></section>
+<section class="panel wide"><h2>صف مأموریت‌های بازی شهری</h2><p class="status">XP فقط پس از بازبینی انسانی افزوده می‌شود. XP و سطح، ارزش مالی یا اختیار واقعی شهری ایجاد نمی‌کنند.</p><div id="gameClaimsList">صف مأموریت‌ها هنوز بارگذاری نشده است.</div></section>\n<section class="panel wide"><h2>شهروندان ثبت‌شده</h2><div id="citizenList"></div></section>
 <section class="panel wide"><h2>دفتر ممیزی زنجیره‌ای</h2><div class="status">هش هر رویداد به هش رویداد قبلی متصل است. این ساختار شواهد دستکاری را آشکار می‌کند، اما بلاک‌چین عمومی یا تضمین مطلق در برابر مدیر پایگاه داده نیست.</div><div class="actions"><button class="secondary" id="verifyAudit">بررسی صحت زنجیره</button></div><div class="status" id="auditVerification"></div><div id="auditList"></div></section>
 </div>
 <footer class="status" style="text-align:center;padding:20px">World Core 0.12.0 · اطلاعات هویتی حساس دریافت نکنید؛ ایمیل، تلفن، نشانی منزل و شناسه دولتی در این سامانه لازم نیست.</footer>
@@ -72,6 +72,21 @@
     review.append(impact,quality,recommend,suggestion,points,note,publishLabel,verify,reject);el.append(review);
    }
    $("contributionList").append(el);
+  });
+  $("gameClaimsList").replaceChildren();
+  if(!gameClaims.claims.length){$("gameClaimsList").textContent="گزارش مأموریت بازی در انتظار بررسی وجود ندارد.";}
+  gameClaims.claims.forEach(claim=>{
+   const el=item(claim.display_name,["شهروند: "+claim.public_alias,"حوزه: "+claim.activity_slug+" · XP پایه: "+claim.base_xp,"شرح: "+claim.evidence_text,"مدرک: "+(claim.evidence_url||"ارائه نشده"),"شناسه گزارش: "+claim.claim_id]);
+   const review=document.createElement("div");review.className="review";
+   const xp=document.createElement("input");xp.type="number";xp.min="0";xp.max=String(claim.base_xp);xp.value=String(claim.base_xp);xp.setAttribute("aria-label","XP تأییدی");
+   const note=document.createElement("input");note.type="text";note.maxLength=1000;note.placeholder="یادداشت بازبین";
+   const approve=document.createElement("button");approve.textContent="تأیید و اعطای XP";
+   approve.addEventListener("click",async()=>{try{await api("/world/game/claims/"+claim.claim_id+"/review",{method:"PATCH",body:JSON.stringify({status:"approved",xpAwarded:Number(xp.value),reviewerNote:note.value})});await load();}catch(e){status("authStatus",e.message,true)}});
+   const reject=document.createElement("button");reject.className="danger";reject.textContent="رد گزارش";
+   reject.addEventListener("click",async()=>{try{if(note.value.trim().length<5)throw Error("برای رد گزارش، دلیل حداقل ۵ نویسه‌ای بنویسید.");await api("/world/game/claims/"+claim.claim_id+"/review",{method:"PATCH",body:JSON.stringify({status:"rejected",reviewerNote:note.value})});await load();}catch(e){status("authStatus",e.message,true)}});
+   const revise=document.createElement("button");revise.className="secondary";revise.textContent="درخواست اصلاح";
+   revise.addEventListener("click",async()=>{try{if(note.value.trim().length<5)throw Error("برای درخواست اصلاح، دلیل حداقل ۵ نویسه‌ای بنویسید.");await api("/world/game/claims/"+claim.claim_id+"/review",{method:"PATCH",body:JSON.stringify({status:"needs_revision",reviewerNote:note.value})});await load();}catch(e){status("authStatus",e.message,true)}});
+   review.append(xp,note,approve,reject,revise);el.append(review);$("gameClaimsList").append(el);
   });
   $("auditList").replaceChildren();
   const head=audit.head;
