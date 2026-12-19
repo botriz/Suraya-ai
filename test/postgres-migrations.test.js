@@ -54,9 +54,12 @@ test("PostgreSQL migrations are repeatable and support order-event persistence",
       JOIN suraya_order_events e USING (public_id)
       WHERE o.public_id = $1
     `, ["SUR-CI12345678"]);
-    assert.equal(result.rowCount, 1);
+    assert.equal(result.rowCount, 2);
     assert.equal(result.rows[0].quoted_currency, null);
-    assert.equal(result.rows[0].event_type, "ci.migration_verified");
+    assert.deepEqual(
+      new Set(result.rows.map((row) => row.event_type)),
+      new Set(["order.created", "ci.migration_verified"])
+    );
 
     const agentTable = await client.query("SELECT to_regclass($1) AS tasks", [schema + ".suraya_agent_tasks"]);
     assert.ok(agentTable.rows[0].tasks);
