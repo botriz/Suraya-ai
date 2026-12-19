@@ -39,6 +39,14 @@ VALUES
  ('governance','حکمرانی و خدمات عمومی','governance','چارچوب خدمات عمومی، شاخص‌های عملکرد و شفافیت؛ بدون اتصال به سامانه‌های دولتی یا اجرای خودکار.','planned','not-connected','read-only',TRUE,120,'{"liveData":false,"autonomousExecution":false}')
 ON CONFLICT (slug) DO NOTHING;
 
+INSERT INTO world_events(event_type, schema_version, visibility, actor_type, idempotency_key, payload)
+VALUES (
+ 'world.systems.catalog.published', 1, 'public', 'system',
+ 'world.systems.catalog.v0.8.0',
+ '{"worldVersion":"0.8.0","systemCount":12,"maturityStatus":"planned","liveData":false}'::jsonb
+)
+ON CONFLICT (idempotency_key) DO NOTHING;
+
 INSERT INTO world_schema_migrations(version)
 VALUES ('008_world_systems_catalog')
 ON CONFLICT (version) DO NOTHING;
