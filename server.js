@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
 import { readFile } from "node:fs/promises";
+import { createHash, randomBytes } from "node:crypto";
 import { createWorldRouter } from "./world/world-api.js";
 import { createHealthRouter } from "./health/health-router.js";
 import { createOperatorRouter } from "./routes/operator-api.js";
@@ -98,6 +99,7 @@ async function initializeDatabase() {
     `);
     await pool.query(await readFile(path.join(__dirname, "migrations", "002_revenue_operations.sql"), "utf8"));
     await pool.query(await readFile(path.join(__dirname, "migrations", "004_autonomous_agent.sql"), "utf8"));
+    await pool.query(await readFile(path.join(__dirname, "migrations", "005_customer_tracking.sql"), "utf8"));
     databaseReady = true;
     databaseError = "";
     console.log("Suraya order database ready");
@@ -170,6 +172,25 @@ app.get("/api/services", (_req, res) => {
   res.json({ ok: true, services });
 });
 
+app.get("/api/order/track/:token", rateLimit, async (req, res) => {
+  const token = typeof req.params.token === "string" ? req.params.token : "";
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return res.status(404).json({ ok: false, error: "کد پیگیری معتبر نیست یا سفارشی پیدا نشد." });
+  if (!databaseReady || !pool) return res.status(503).json({ ok: false, error: "سامانه پیگیری موقتاً در دسترس نیست." });
+  try {
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+    const result = await pool.query(
+      `SELECT public_id, service_title, status, quoted_amount, quoted_currency, created_at, updated_at, delivered_at
+       FROM suraya_orders WHERE tracking_token_hash = $1 LIMIT 1`,
+      [tokenHash]
+    );
+    if (!result.rowCount) return res.status(404).json({ ok: false, error: "کد پیگیری معتبر نیست یا سفارشی پیدا نشد." });
+    return res.set("Cache-Control", "no-store").json({ ok: true, order: result.rows[0] });
+  } catch (error) {
+    console.error("Customer order tracking failed:", error.message);
+    return res.status(500).json({ ok: false, error: "دریافت وضعیت سفارش ناموفق بود." });
+  }
+});
+
 app.post("/api/order", rateLimit, async (req, res) => {
   if (!databaseReady || !pool) {
     return res.status(503).json({
@@ -197,20 +218,24 @@ app.post("/api/order", rateLimit, async (req, res) => {
   }
 
   const service = services[serviceCode];
+  const trackingToken = randomBytes(32).toString("base64url");
+  const trackingTokenHash = createHash("sha256").update(trackingToken).digest("hex");
   try {
     const inserted = await pool.query(
       `INSERT INTO suraya_orders
-        (public_id, customer_name, customer_email, service_code, service_title, details)
+        (public_id, customer_name, customer_email, service_code, service_title, details, tracking_token_hash)
        VALUES ('SUR-' || upper(substr(md5(random()::text || clock_timestamp()::text), 1, 10)),
-        $1, $2, $3, $4, $5)
+        $1, $2, $3, $4, $5, $6)
        RETURNING public_id, created_at`,
-      [name, email || null, serviceCode, service.title, details]
+      [name, email || null, serviceCode, service.title, details, trackingTokenHash]
     );
     return res.status(201).json({
       ok: true,
       orderId: inserted.rows[0].public_id,
+      trackingToken,
+      trackingUrl: "/track.html",
       createdAt: inserted.rows[0].created_at,
-      message: "درخواست شما با موفقیت در سامانه ثبت شد. تیم ثریا برای هماهنگی با شما تماس می‌گیرد."
+      message: "درخواست شما با موفقیت در سامانه ثبت شد. کد پیگیری محرمانه را نگه دارید."
     });
   } catch (error) {
     console.error("Order persistence failed:", error.message);
