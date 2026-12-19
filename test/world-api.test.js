@@ -1,5 +1,6 @@
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import express from "express";
 import { createServer } from "node:http";
 import { createWorldRouter } from "../world/world-api.js";
@@ -217,6 +218,15 @@ test("world metrics expose data quality and disabled live operations", async () 
   assert.equal(body.counts.citySystems, 12);
   assert.equal(body.quality.liveCityDataAvailable, false);
   assert.equal(body.quality.autonomousOperationsEnabled, false);
+});
+
+test("world systems migration seeds twelve planned domains without live data", async () => {
+  const migration = await readFile(new URL("../migrations/008_world_systems_catalog.sql", import.meta.url), "utf8");
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS world_systems/);
+  const seededDomains = migration.match(/^ \('[a-z-]+','/gm) || [];
+  assert.equal(seededDomains.length, 12);
+  assert.match(migration, /'planned','not-connected','read-only'/);
+  assert.match(migration, /world\.systems\.catalog\.published/);
 });
 
 test("events endpoint fails closed when storage is unavailable", async () => {
