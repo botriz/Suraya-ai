@@ -63,12 +63,13 @@ test("manifest keeps autonomous execution and payments disabled", async () => {
   assert.equal(body.manifest.activation.autonomousActions, false);
   assert.equal(body.manifest.activation.realPayments, false);
   assert.equal(body.manifest.firstPlannedCity.name, "Tabriz");
-  assert.equal(body.manifest.worldVersion, "0.4.0");
+  assert.equal(body.manifest.worldVersion, "0.5.0");
   assert.equal(body.manifest.activation.worldExplorer, true);
   assert.equal(body.manifest.activation.municipalDistricts, true);
   assert.equal(body.manifest.activation.entityDetails, true);
   assert.equal(body.manifest.activation.neighborhoods, true);
   assert.equal(body.manifest.activation.entityHierarchy, true);
+  assert.equal(body.manifest.activation.neighborhoodCoverage, "districts-01-to-10-curated");
 });
 
 test("events endpoint clamps requested page size and returns public events", async () => {
