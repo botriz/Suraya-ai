@@ -11,9 +11,27 @@ let capturedLimit;
 before(async () => {
   const app = express();
   const pool = {
-    async query(_sql, params) {
+    async query(sql, params = []) {
       capturedLimit = params[0];
-      return { rowCount: 1, rows: [{ event_id: 1, event_type: "world.foundation.created", schema_version: 1, payload: {} }] };
+      if (sql.includes("FROM world_events") && sql.includes("event_type")) {
+        return { rowCount: 1, rows: [{ event_id: 1, event_type: "world.foundation.created", schema_version: 1, payload: {}, occurred_at: "2026-12-19T12:00:00Z" }] };
+      }
+      if (sql.includes("FROM world_regions child")) {
+        return { rowCount: 1, rows: [{ slug: params[0] || "tabriz", display_name: "تبریز", region_type: "city" }] };
+      }
+      if (sql.includes("FROM world_entities entity")) {
+        return { rowCount: 1, rows: [{ slug: "el-goli-park", display_name: "ائل‌گلی", entity_type: "nature", region_slug: "tabriz" }] };
+      }
+      if (sql.includes("FROM world_environment_layers layer")) {
+        return { rowCount: 1, rows: [{ layer_type: "ecology", dataset_version: "curated-0.2.0", data: { live: false } }] };
+      }
+      if (sql.includes("FROM world_simulation_state")) {
+        return { rowCount: 1, rows: [{ world_time: "2026-12-19T12:00:00Z", speed: "1.000", paused: false }] };
+      }
+      if (sql.includes("COUNT(*)") && sql.includes("world_regions")) return { rowCount: 1, rows: [{ count: 4 }] };
+      if (sql.includes("COUNT(*)") && sql.includes("world_entities")) return { rowCount: 2, rows: [{ entity_type: "nature", count: 2 }] };
+      if (sql.includes("COUNT(*)") && sql.includes("world_events")) return { rowCount: 1, rows: [{ count: 2 }] };
+      return { rowCount: 0, rows: [] };
     }
   };
   app.use("/api/world/v1", createWorldRouter({ pool, isDatabaseReady: () => true }));
@@ -59,7 +77,8 @@ test("public regions endpoint exposes only published regions", async () => {
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.ok, true);
-  assert.match(body.regions[0].event_type, /world/);
+  assert.equal(body.regions[0].slug, "tabriz");
+  assert.equal(body.regions[0].display_name, "تبریز");
 });
 
 test("entity filters reject unknown entity types", async () => {
@@ -72,6 +91,7 @@ test("environment endpoint explicitly marks measurements as non-live", async () 
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.liveMeasurements, false);
+  assert.equal(body.layers[0].layer_type, "ecology");
 });
 
 test("simulation clock is read-only and available from the API", async () => {
@@ -79,6 +99,16 @@ test("simulation clock is read-only and available from the API", async () => {
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.ok, true);
+  assert.equal(body.clock.speed, "1.000");
+});
+
+test("snapshot aggregates public world metrics", async () => {
+  const response = await fetch(`${baseUrl}/snapshot`);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.counts.regions, 4);
+  assert.equal(body.counts.entities, 2);
+  assert.equal(body.counts.publicEvents, 2);
 });
 
 test("events endpoint fails closed when storage is unavailable", async () => {
