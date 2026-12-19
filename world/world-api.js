@@ -10,8 +10,10 @@ const manifest = {
   activation: {
     publicReadApi: true, worldExplorer: true, publicRegions: true, publicEntities: true,
     municipalDistricts: true, neighborhoods: true, entityHierarchy: true, entityDetails: true, citySystemsCatalog: true, worldMetrics: true, sourceRegistry: true, dataProvenance: true, unverifiedSourcesNotApproved: true, agentCatalog: true, agentRuntime: false, agentExecution: false, agentWriteAccess: false, agentPrivateDataAccess: false, scenarioCatalog: true, scenarioRuns: false, externalScenarioEffects: false, systemOperations: false, liveCityData: false, neighborhoodCoverage: "districts-01-to-10-curated", geographicReferencePoints: true, geoJsonEntityGeometry: true, municipalBoundaryGeometry: false, simulationClock: true, environmentCatalog: true, visitorAccounts: false,
-    citizenRegistration: false, characters: false, autonomousActions: false,
-    virtualLedger: false, realPayments: false
+    citizenRegistry: true, citizenPseudonymousProfiles: true, citizenSelfRegistration: false,
+    participationPublicFeed: true, contributionModeration: true, reputationPoints: true,
+    financialValue: false, virtualLedger: false, realPayments: false,
+    characters: false, autonomousActions: false
   }
 };
 
