@@ -19,3 +19,30 @@ CREATE TABLE IF NOT EXISTS suraya_order_events (
 
 CREATE INDEX IF NOT EXISTS suraya_order_events_public_id_created_idx
   ON suraya_order_events(public_id, created_at DESC);
+
+-- Keep an audit trail from the moment an order is created, not only after
+-- an operator changes its status.
+CREATE OR REPLACE FUNCTION suraya_record_order_created()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  INSERT INTO suraya_order_events (public_id, event_type, details)
+  VALUES (
+    NEW.public_id,
+    'order.created',
+    jsonb_build_object(
+      'status', NEW.status,
+      'service_code', NEW.service_code,
+      'service_title', NEW.service_title
+    )
+  );
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS suraya_orders_created_event ON suraya_orders;
+CREATE TRIGGER suraya_orders_created_event
+AFTER INSERT ON suraya_orders
+FOR EACH ROW
+EXECUTE FUNCTION suraya_record_order_created();
