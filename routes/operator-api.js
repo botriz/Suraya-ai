@@ -385,7 +385,7 @@ export function createOperatorRouter({ pool, getToken }) {
          SET review_status=$2, reputation_points=$3, reviewer_note=$4,
              public_visibility=$5, reviewed_at=NOW(), updated_at=NOW()
          WHERE public_id=$1
-         RETURNING contribution_id, citizen_id, public_id, review_status, reputation_points, title, evidence_url, source_slug, public_visibility`,
+         RETURNING contribution_id, citizen_id, public_id, contribution_type, review_status, reputation_points, title, evidence_url, source_slug, public_visibility`,
         [publicId, status, points, reviewerNote || null, publicVisibility]
       );
       if (!updated.rowCount) { await client.query("ROLLBACK"); return res.status(404).json({ ok: false, error: "مشارکت پیدا نشد." }); }
