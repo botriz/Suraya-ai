@@ -21,7 +21,7 @@ test("validates a closed Polygon for a known entity shape", () => {
 
 test("rejects unclosed rings", () => {
   const feature = polygonFeature();
-  feature.geometry.coordinates[0].pop();
+  feature.geometry.coordinates[0][3] = [46.24, 38.05];
   assert.throws(() => validateFeatureCollection({ type: "FeatureCollection", features: [feature] }), /بسته نیست/);
 });
 
