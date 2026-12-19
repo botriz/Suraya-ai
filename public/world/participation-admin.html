@@ -17,7 +17,7 @@
 <section class="panel"><h2>ثبت مشارکت برای بازبینی</h2><form id="contributionForm"><div class="field"><label>شهروند</label><select name="citizenPublicId" id="citizenSelect" required><option value="">ابتدا شهروند ثبت کنید</option></select></div><div class="field"><label>حوزه مشارکت</label><select name="type"><option value="mapping">نقشه و جغرافیا</option><option value="heritage">میراث فرهنگی</option><option value="environment">محیط‌زیست</option><option value="accessibility">دسترس‌پذیری</option><option value="translation">ترجمه</option><option value="research">پژوهش</option><option value="community-care">مراقبت اجتماعی</option><option value="software">نرم‌افزار</option><option value="education">آموزش</option><option value="other">سایر</option></select></div><div class="field"><label>عنوان</label><input name="title" minlength="3" maxlength="140" required></div><div class="field"><label>شرح و شواهد (حداقل ۲۰ نویسه)</label><textarea name="summary" minlength="20" maxlength="2000" required></textarea></div><div class="field"><label>پیوند مدرک HTTPS (اختیاری)</label><input name="evidenceUrl" type="url" placeholder="https://..."></div><div class="field"><label>شناسه منبع (اختیاری)</label><input name="sourceSlug" maxlength="100" placeholder="مثلاً openstreetmap"></div><div class="actions"><button>ثبت در صف بازبینی</button></div></form><div class="status" id="contributionStatus"></div></section>
 <section class="panel wide"><div class="top-actions" style="justify-content:space-between"><h2>صف مشارکت‌ها</h2><button class="secondary" id="reload">به‌روزرسانی</button></div><div id="contributionList"><div class="status">هنوز بارگذاری نشده است.</div></div></section>
 <section class="panel wide"><h2>شهروندان ثبت‌شده</h2><div id="citizenList"></div></section>
-<section class="panel wide"><h2>دفتر ممیزی زنجیره‌ای</h2><div class="status">هش هر رویداد به هش رویداد قبلی متصل است. این ساختار شواهد دستکاری را آشکار می‌کند، اما بلاک‌چین عمومی یا تضمین مطلق در برابر مدیر پایگاه داده نیست.</div><div id="auditList"></div></section>
+<section class="panel wide"><h2>دفتر ممیزی زنجیره‌ای</h2><div class="status">هش هر رویداد به هش رویداد قبلی متصل است. این ساختار شواهد دستکاری را آشکار می‌کند، اما بلاک‌چین عمومی یا تضمین مطلق در برابر مدیر پایگاه داده نیست.</div><div class="actions"><button class="secondary" id="verifyAudit">بررسی صحت زنجیره</button></div><div class="status" id="auditVerification"></div><div id="auditList"></div></section>
 </div>
 <footer class="status" style="text-align:center;padding:20px">World Core 0.12.0 · اطلاعات هویتی حساس دریافت نکنید؛ ایمیل، تلفن، نشانی منزل و شناسه دولتی در این سامانه لازم نیست.</footer>
 </div>
@@ -79,6 +79,10 @@
  });
  $("forget").addEventListener("click",()=>{token="";$("token").value="";sessionStorage.removeItem("suraya-world-operator-token");$("workspace").classList.add("hidden");status("authStatus","توکن از نشست پاک شد.");});
  $("reload").addEventListener("click",()=>load().catch(e=>status("authStatus",e.message,true)));
+ $("verifyAudit").addEventListener("click",async()=>{
+  try{const result=await api("/world/participation/audit/verify");status("auditVerification",result.chainValid?"زنجیره معتبر است؛ "+result.checkedEvents+" رویداد بررسی شد.":"هشدار: ناسازگاری در زنجیره ممیزی شناسایی شد.",!result.chainValid);}
+  catch(e){status("auditVerification",e.message,true);}
+ });
  $("citizenForm").addEventListener("submit",async event=>{
   event.preventDefault();const data=Object.fromEntries(new FormData(event.currentTarget));
   try{const result=await api("/world/citizens",{method:"POST",body:JSON.stringify(data)});status("citizenStatus","پروفایل مستعار ثبت شد: "+result.citizen.public_id);event.currentTarget.reset();await load();}
