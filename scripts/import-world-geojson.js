@@ -65,7 +65,7 @@ export function validateFeatureCollection(input) {
 }
 
 export async function importGeoJSON({ filePath, sourceName, sourceUrl, sourceSlug, apply = false, databaseUrl = process.env.DATABASE_URL }) {
-  if (!sourceName || !sourceUrl || !/^https:\/\//.test(sourceUrl)) fail("نام منبع و نشانی HTTPS منبع الزامی است.");
+  if ((!sourceName && !sourceSlug) || !sourceUrl || !/^https:\/\//.test(sourceUrl)) fail("شناسه یا نام منبع و نشانی HTTPS منبع الزامی است.");
   const input = JSON.parse(await readFile(filePath, "utf8"));
   const validation = validateFeatureCollection(input);
   if (!apply) return { mode: "dry-run", validation, message: "اعتبارسنجی موفق بود؛ برای ثبت، گزینهٔ --apply لازم است." };
@@ -73,6 +73,7 @@ export async function importGeoJSON({ filePath, sourceName, sourceUrl, sourceSlu
   if (!sourceSlug || !/^[a-z0-9-]{2,100}$/.test(sourceSlug)) fail("برای ثبت واقعی هندسه، شناسهٔ منبع تأییدشده الزامی است.");
   const pool = new Pool({ connectionString: databaseUrl, ssl: process.env.DATABASE_SSL === "false" ? false : { rejectUnauthorized: false } });
   const client = await pool.connect();
+  let transactionStarted = false;
   try {
     const sourceResult = await client.query(
       "SELECT display_name, geometry_import_allowed, verification_status, license_status FROM world_data_sources WHERE slug=$1 AND is_public=TRUE LIMIT 1",
@@ -83,6 +84,7 @@ export async function importGeoJSON({ filePath, sourceName, sourceUrl, sourceSlu
     }
     const approvedSourceName = sourceResult.rows[0].display_name;
     await client.query("BEGIN");
+    transactionStarted = true;
     const updated = [];
     for (const feature of input.features) {
       const { slug, entity_type: entityType } = feature.properties;
@@ -115,7 +117,7 @@ export async function importGeoJSON({ filePath, sourceName, sourceUrl, sourceSlu
     await client.query("COMMIT");
     return { mode: "applied", validation, updated };
   } catch (error) {
-    await client.query("ROLLBACK");
+    if (transactionStarted) await client.query("ROLLBACK");
     throw error;
   } finally {
     client.release();
