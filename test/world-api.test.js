@@ -340,6 +340,8 @@ test("agent migration creates four disabled blueprints and explicit deny permiss
   const expectedAgents = ["world-observer", "heritage-curator", "environment-analyst", "urban-planning-advisor"];
   const seededAgents = expectedAgents.filter(slug => migration.includes(`  '${slug}',`));
   assert.equal(seededAgents.length, 4);
+  const requiredPermissions = ["read:public-world", "write:world-state", "execute:external-tools", "publish:content", "delete:records", "access:private-customer-data", "spend:funds", "manage:wallets", "change:permissions"];
+  assert.equal(requiredPermissions.filter(permission => migration.includes(`'${permission}'`)).length, 9);
   assert.match(migration, /'write:world-state','deny'/);
   assert.match(migration, /'access:private-customer-data','deny'/);
   assert.match(migration, /'spend:funds','deny'/);
