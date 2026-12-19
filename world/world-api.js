@@ -2,14 +2,14 @@ import express from "express";
 import { describeWorldTime } from "./world-simulation.js";
 
 const manifest = {
-  world: "Suraya", apiVersion: "v1", worldVersion: "0.6.0", stage: "foundation",
+  world: "Suraya", apiVersion: "v1", worldVersion: "0.7.0", stage: "foundation",
   locale: { default: "azb-Arab", available: ["azb-Arab", "fa-IR", "en"] },
   officialLanguage: { name: "Azerbaijani Turkic", dialect: "Tabrizi", script: "Persian" },
   firstPlannedCity: { name: "Tabriz", status: "foundation" },
   simulationLayers: ["nature", "time", "geography", "environment", "cities", "heritage", "water", "municipal-districts", "neighborhoods", "entity-hierarchy"],
   activation: {
     publicReadApi: true, worldExplorer: true, publicRegions: true, publicEntities: true,
-    municipalDistricts: true, neighborhoods: true, entityHierarchy: true, entityDetails: true, neighborhoodCoverage: "districts-01-to-10-curated", geographicReferencePoints: true, municipalBoundaryGeometry: false, simulationClock: true, environmentCatalog: true, visitorAccounts: false,
+    municipalDistricts: true, neighborhoods: true, entityHierarchy: true, entityDetails: true, neighborhoodCoverage: "districts-01-to-10-curated", geographicReferencePoints: true, geoJsonEntityGeometry: true, municipalBoundaryGeometry: false, simulationClock: true, environmentCatalog: true, visitorAccounts: false,
     citizenRegistration: false, characters: false, autonomousActions: false,
     virtualLedger: false, realPayments: false
   }
@@ -27,7 +27,7 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
 
   router.get("/status", (_req, res) => {
     res.set("Cache-Control", "no-store").status(200).json({
-      ok: true, world: "Suraya", apiVersion: "v1", worldVersion: "0.6.0",
+      ok: true, world: "Suraya", apiVersion: "v1", worldVersion: "0.7.0",
       stage: "foundation", storage: ready() ? "ready" : "unavailable",
       writable: false, timestamp: new Date().toISOString()
     });
@@ -77,7 +77,7 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
     try {
       const result = await pool.query(
         `SELECT entity.slug, entity.display_name, entity.entity_type, region.slug AS region_slug,
-                region.display_name AS region_name, entity.summary, entity.position, entity.metadata, entity.updated_at,
+                region.display_name AS region_name, entity.summary, entity.position, entity.geometry, entity.metadata, entity.updated_at,
                 parent.slug AS parent_slug, parent.display_name AS parent_name
          FROM world_entities entity LEFT JOIN world_regions region ON region.region_id=entity.region_id
          LEFT JOIN world_entities parent ON parent.entity_id=entity.parent_entity_id AND parent.lifecycle_status='published'
@@ -98,7 +98,7 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
     try {
       const result = await pool.query(
         "SELECT entity.slug, entity.display_name, entity.entity_type, entity.summary, entity.position, " +
-        "entity.metadata, entity.updated_at, region.slug AS region_slug, region.display_name AS region_name, " +
+        "entity.metadata, entity.geometry, entity.updated_at, region.slug AS region_slug, region.display_name AS region_name, " +
         "parent.slug AS parent_slug, parent.display_name AS parent_name " +
         "FROM world_entities entity LEFT JOIN world_regions region ON region.region_id=entity.region_id " +
         "LEFT JOIN world_entities parent ON parent.entity_id=entity.parent_entity_id AND parent.lifecycle_status='published' " +
@@ -107,6 +107,27 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
       if (!result.rowCount) return res.status(404).json({ ok: false, error: "موجودیت منتشرشده پیدا نشد." });
       return res.set("Cache-Control", "public, max-age=60").json({ ok: true, entity: result.rows[0] });
     } catch (error) { return publicError(res, error, "دریافت جزئیات موجودیت ممکن نشد."); }
+  });
+
+  router.get("/geography", async (_req, res) => {
+    if (!ready()) return unavailable(res);
+    try {
+      const result = await pool.query(
+        `SELECT
+           COUNT(*) FILTER (WHERE geometry IS NOT NULL)::int AS geojson_geometries,
+           COUNT(*) FILTER (WHERE entity_type='district' AND geometry IS NOT NULL)::int AS district_geometries,
+           COUNT(*) FILTER (WHERE entity_type='neighborhood' AND geometry IS NOT NULL)::int AS neighborhood_geometries,
+           COUNT(*) FILTER (WHERE position ? 'lat' AND position ? 'lon')::int AS reference_points
+         FROM world_entities WHERE lifecycle_status='published'`
+      );
+      const counts = result.rows[0] || {};
+      return res.set("Cache-Control", "public, max-age=60").json({
+        ok: true, geometryFormat: "GeoJSON Geometry", counts,
+        municipalBoundaryGeometry: Number(counts.district_geometries || 0) > 0,
+        neighborhoodBoundaryGeometry: Number(counts.neighborhood_geometries || 0) > 0,
+        note: "فقط هندسه‌های GeoJSON ثبت‌شده نمایش داده می‌شوند؛ هیچ مرزی از روی نام یا نقطه حدس زده نمی‌شود."
+      });
+    } catch (error) { return publicError(res, error, "گزارش وضعیت داده‌های جغرافیایی ممکن نشد."); }
   });
 
   router.get("/environment", async (req, res) => {
@@ -163,7 +184,7 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
         pool.query(`SELECT CASE WHEN paused THEN world_anchor_at ELSE world_anchor_at + ((NOW()-real_anchor_at)*speed::double precision) END AS world_time, speed, paused FROM world_simulation_state WHERE clock_id=1`)
       ]);
       return res.set("Cache-Control", "no-store").json({
-        ok: true, worldVersion: "0.6.0",
+        ok: true, worldVersion: "0.7.0",
         counts: { regions: regions.rows[0]?.count || 0, entities: entities.rows.reduce((sum, row) => sum + row.count, 0), publicEvents: events.rows[0]?.count || 0 },
         entityTypes: entities.rows, clock: clock.rows[0] ? { ...clock.rows[0], ...describeWorldTime(clock.rows[0].world_time) } : null,
         layers: manifest.simulationLayers, activation: manifest.activation
