@@ -148,7 +148,7 @@ async function main() {
     return index >= 0 ? args[index + 1] : undefined;
   };
   const filePath = value("--file");
-  if (!filePath) fail("استفاده: node scripts/import-world-geojson.js --file FILE --source-name NAME --source-url HTTPS_URL [--source-slug SLUG] [--apply]");
+  if (!filePath) fail("استفاده: node scripts/import-world-geojson.js --file FILE --source-url HTTPS_URL [--source-name NAME] [--source-slug SLUG] [--apply]");
   const result = await importGeoJSON({
     filePath,
     sourceName: value("--source-name"),
