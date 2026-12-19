@@ -1,4 +1,7 @@
 -- Suraya World Core 0.17.0: citizen character, city activities and reviewed game progression.
+ALTER TABLE world_identity_challenges DROP CONSTRAINT IF EXISTS world_identity_challenges_purpose_check;
+ALTER TABLE world_identity_challenges ADD CONSTRAINT world_identity_challenges_purpose_check
+  CHECK (purpose IN ('register','contribution','profile','resolve','revoke','game-profile','game-activity'));
 -- XP, levels and perks are virtual gameplay attributes only. They are not money, tokens,
 -- municipal entitlements, transferable assets or claims of real-world service access.
 
