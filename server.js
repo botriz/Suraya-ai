@@ -172,7 +172,7 @@ app.get("/api/services", (_req, res) => {
   res.json({ ok: true, services });
 });
 
-app.get("/api/order/track/:token", rateLimit, async (req, res) => {
+app.get("/api/order/track/:token", async (req, res) => {
   const token = typeof req.params.token === "string" ? req.params.token : "";
   if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return res.status(404).json({ ok: false, error: "کد پیگیری معتبر نیست یا سفارشی پیدا نشد." });
   if (!databaseReady || !pool) return res.status(503).json({ ok: false, error: "سامانه پیگیری موقتاً در دسترس نیست." });
