@@ -4,7 +4,6 @@ import { describeWorldTime } from "./world-simulation.js";
 import { listSimulationModels, previewScenario } from "./simulation-engine.js";
 import { reputationPolicySummary } from "./reputation-policy.js";
 import { progressionFor } from "./game-progression.js";
-import { progressionFor } from "./game-progression.js";
 
 const manifest = {
   world: "Suraya", apiVersion: "v1", worldVersion: "0.17.0", stage: "expansion",
