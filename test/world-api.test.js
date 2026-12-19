@@ -22,6 +22,7 @@ before(async () => {
       if (sql.includes("FROM world_systems") && sql.includes("GROUP BY maturity_status")) {
         return { rowCount: 1, rows: [{ maturity_status: "planned", data_status: "not-connected", count: 12 }] };
       }
+      if (sql.includes("COUNT(*)") && sql.includes("FROM world_systems")) return { rowCount: 1, rows: [{ count: 12 }] };
       if (sql.includes("FROM world_systems")) {
         return { rowCount: 12, rows: [{ slug: "mobility", display_name: "حمل‌ونقل و جابه‌جایی", domain: "transport", summary: "چارچوب حمل‌ونقل", maturity_status: "planned", data_status: "not-connected", permission_mode: "read-only" }] };
       }
@@ -65,7 +66,7 @@ test("status reports read-only foundation state", async () => {
   const response = await fetch(`${baseUrl}/status`);
   const body = await response.json();
   assert.equal(response.status, 200);
-  assert.equal(body.stage, "foundation");
+  assert.equal(body.stage, "expansion");
   assert.equal(body.writable, false);
   assert.equal(body.storage, "ready");
 });
