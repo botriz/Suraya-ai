@@ -202,7 +202,7 @@ export function createOperatorRouter({ pool, getToken }) {
     if (!pool) return res.status(503).json({ ok: false, error: "پایگاه داده در دسترس نیست." });
     const displayName = typeof req.body?.displayName === "string" ? req.body.displayName.trim() : "";
     const publicAlias = typeof req.body?.publicAlias === "string" ? req.body.publicAlias.trim() : "";
-    if (!/^[\\p{L}\\p{N}_ -]{2,40}$/u.test(publicAlias)) return res.status(400).json({ ok: false, error: "نام نمایشی عمومی باید ۲ تا ۴۰ نویسه باشد." });
+    if (!/^[\p{L}\p{N}_ -]{2,40}$/u.test(publicAlias)) return res.status(400).json({ ok: false, error: "نام نمایشی عمومی باید ۲ تا ۴۰ نویسه باشد." });
     if (displayName.length < 2 || displayName.length > 80) return res.status(400).json({ ok: false, error: "نام نمایشی باید ۲ تا ۸۰ نویسه باشد." });
     const client = await pool.connect();
     try {
