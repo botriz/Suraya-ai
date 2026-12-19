@@ -54,7 +54,7 @@ const pool = {
         if (sql.includes("SELECT challenge.key_fingerprint,challenge.challenge_hash")) {
           const row = challenges.get(params[0]); const found = row ? citizens.get(row.key_fingerprint) : null;
           return row && ["resolve","revoke"].includes(row.purpose) && !row.consumed_at && found
-            ? { rowCount: 1, rows: [{ key_fingerprint: row.key_fingerprint, challenge_hash: row.challenge_hash, citizen_id: found.citizen_id, public_id: found.public_id, public_alias: found.public_alias, identity_model: found.identity_model, public_profile: found.public_profile }] }
+            ? { rowCount: 1, rows: [{ key_fingerprint: row.key_fingerprint, challenge_hash: row.challenge_hash, citizen_id: found.citizen_id, public_id: found.public_id, public_alias: found.public_alias, identity_model: found.identity_model, public_profile: found.public_profile, public_key: found.public_key, account_status: found.account_status }] }
             : { rowCount: 0, rows: [] };
         }
         if (sql.includes("SELECT challenge.key_fingerprint,citizen.citizen_id,citizen.public_id,citizen.public_key")) {
