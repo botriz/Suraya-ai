@@ -301,7 +301,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
         `INSERT INTO world_citizens
           (public_id,public_alias,display_name,identity_model,public_key,key_fingerprint,public_profile)
          VALUES ($1,$2,$2,'self-controlled-key',$3,$4,FALSE)
-         RETURNING citizen_id,public_id,public_alias,identity_model,public_profile,created_at`,
+         RETURNING citizen_id,public_id,public_alias,identity_model,public_profile,account_status,created_at`,
         [randomUUID(), publicAlias, publicKey.encoded, publicKey.fingerprint]
       );
       const citizen = created.rows[0];
@@ -381,7 +381,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
       await client.query("BEGIN");
       const match = await client.query(
         `SELECT challenge.key_fingerprint,challenge.challenge_hash,
-                citizen.citizen_id,citizen.public_id,citizen.public_alias,citizen.identity_model,citizen.public_profile
+                citizen.citizen_id,citizen.public_id,citizen.public_alias,citizen.identity_model,citizen.public_profile,citizen.account_status
          FROM world_identity_challenges challenge
          JOIN world_citizens citizen ON citizen.key_fingerprint=challenge.key_fingerprint
          WHERE challenge.challenge_id=$1 AND challenge.purpose='resolve'
@@ -404,7 +404,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
       return res.set("Cache-Control", "no-store").json({
         ok: true,
         citizen: { public_id: citizen.public_id, public_alias: citizen.public_alias,
-          identity_model: citizen.identity_model, public_profile: citizen.public_profile },
+          identity_model: citizen.identity_model, public_profile: citizen.public_profile, account_status: citizen.account_status },
         note: "پیوند هویت با امضای کلید خصوصی بازیابی شد؛ هیچ کلید خصوصی از سرور دریافت نمی‌شود."
       });
     } catch (error) {
