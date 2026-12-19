@@ -203,7 +203,7 @@ export function createOperatorRouter({ pool, getToken }) {
     const displayName = typeof req.body?.displayName === "string" ? req.body.displayName.trim() : "";
     const publicAlias = typeof req.body?.publicAlias === "string" ? req.body.publicAlias.trim() : "";
     const publicProfile = req.body?.publicProfile === true;
-    if (!/^[\p{L}\p{N}_ -]{2,40}$/u.test(publicAlias)) return res.status(400).json({ ok: false, error: "نام نمایشی عمومی باید ۲ تا ۴۰ نویسه باشد." });
+    if (!/^[\p{L}\p{M}\p{N}_ \u200c\u200d-]{2,40}$/u.test(publicAlias)) return res.status(400).json({ ok: false, error: "نام نمایشی عمومی باید ۲ تا ۴۰ نویسه باشد." });
     if (displayName.length < 2 || displayName.length > 80) return res.status(400).json({ ok: false, error: "نام نمایشی باید ۲ تا ۸۰ نویسه باشد." });
     let client;
     try {
