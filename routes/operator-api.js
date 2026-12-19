@@ -39,11 +39,11 @@ export function createOperatorRouter({ pool, getToken }) {
     const eventHash = createHash("sha256").update(canonical).digest("hex");
     const inserted = await client.query(
       `INSERT INTO world_participation_events
-        (event_type, actor_type, actor_ref, citizen_id, contribution_id, payload, previous_hash, event_hash)
-       VALUES ($1,'operator','operator',$2,$3,$4::jsonb,$5,$6)
+        (event_type, actor_type, actor_ref, citizen_id, contribution_id, payload, canonical_payload, previous_hash, event_hash)
+       VALUES ($1,'operator','operator',$2,$3,$4::jsonb,$5,$6,$7)
        RETURNING event_id, created_at`,
       [event.eventType, event.citizenId ?? null, event.contributionId ?? null,
-        JSON.stringify(event.payload ?? {}), previousHash, eventHash]
+        JSON.stringify(event.payload ?? {}), canonical, previousHash, eventHash]
     );
     await client.query(
       "UPDATE world_participation_chain SET last_event_id=$1, last_event_hash=$2, updated_at=NOW() WHERE chain_id=1",
@@ -363,12 +363,42 @@ export function createOperatorRouter({ pool, getToken }) {
     } finally { client?.release(); }
   });
 
+
+  router.get("/world/participation/audit/verify", async (_req, res) => {
+    if (!pool) return res.status(503).json({ ok: false, error: "پایگاه داده در دسترس نیست." });
+    try {
+      const [events, head] = await Promise.all([
+        pool.query("SELECT event_id,canonical_payload,previous_hash,event_hash FROM world_participation_events ORDER BY event_id ASC"),
+        pool.query("SELECT last_event_id,last_event_hash FROM world_participation_chain WHERE chain_id=1")
+      ]);
+      let previousHash = "0".repeat(64);
+      let valid = true;
+      let checked = 0;
+      for (const event of events.rows) {
+        const calculated = createHash("sha256").update(event.canonical_payload).digest("hex");
+        if (event.previous_hash !== previousHash || event.event_hash !== calculated) { valid = false; break; }
+        previousHash = event.event_hash;
+        checked += 1;
+      }
+      const chainHead = head.rows[0] || null;
+      if (chainHead && (chainHead.last_event_hash !== previousHash ||
+          Number(chainHead.last_event_id || 0) !== Number(events.rows.at(-1)?.event_id || 0))) valid = false;
+      if (!chainHead && events.rowCount) valid = false;
+      return res.json({ ok: true, chainValid: valid, checkedEvents: checked,
+        head: chainHead, integrityModel: "sha256-hash-linked-append-only",
+        note: "این بررسی، تغییرات ناسازگار در زنجیرهٔ ثبت‌شده را آشکار می‌کند؛ جایگزین نسخهٔ پشتیبان مستقل یا امضای خارج از پایگاه داده نیست." });
+    } catch (error) {
+      console.error("World participation audit verification failed:", error.message);
+      return res.status(500).json({ ok: false, error: "اعتبارسنجی زنجیره ممیزی ناموفق بود." });
+    }
+  });
+
   router.get("/world/participation/audit", async (req, res) => {
     if (!pool) return res.status(503).json({ ok: false, error: "پایگاه داده در دسترس نیست." });
     const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 50));
     try {
       const [events, head] = await Promise.all([
-        pool.query("SELECT event_id,event_type,actor_type,citizen_id,contribution_id,payload,previous_hash,event_hash,created_at FROM world_participation_events ORDER BY event_id DESC LIMIT $1", [limit]),
+        pool.query("SELECT event_id,event_type,actor_type,citizen_id,contribution_id,payload,canonical_payload,previous_hash,event_hash,created_at FROM world_participation_events ORDER BY event_id DESC LIMIT $1", [limit]),
         pool.query("SELECT last_event_id,last_event_hash,updated_at FROM world_participation_chain WHERE chain_id=1")
       ]);
       return res.json({ ok: true, events: events.rows, head: head.rows[0] || null, auditMode: "append-only-hash-linked" });
