@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { validateFeatureCollection } from "../scripts/import-world-geojson.js";
 
 const polygonFeature = (overrides = {}) => ({
@@ -41,4 +42,9 @@ test("rejects duplicate slugs and non-polygon geometry", () => {
 test("rejects unsupported entity types", () => {
   const feature = polygonFeature({ properties: { entity_type: "nature" } });
   assert.throws(() => validateFeatureCollection({ type: "FeatureCollection", features: [feature] }), /نوع موجودیت مجاز نیست/);
+});
+
+test("production Docker image includes the GeoJSON importer directory", async () => {
+  const dockerfile = await readFile(new URL("../Dockerfile", import.meta.url), "utf8");
+  assert.match(dockerfile, /^COPY scripts \.\/scripts$/m);
 });
