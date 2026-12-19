@@ -14,10 +14,10 @@ const publicPool = {
   async query(sql, params = []) {
     if (sql.includes("COUNT(*)") && sql.includes("FROM world_citizens")) return { rowCount: 1, rows: [{ count: 2 }] };
     if (sql.includes("COUNT(*)") && sql.includes("FROM world_contributions")) return { rowCount: 1, rows: [{ count: 5 }] };
-    if (sql.includes("SUM(contribution.reputation_points)")) return { rowCount: 1, rows: [{ total: 55 }] };
-    if (sql.includes("GROUP BY contribution.contribution_type")) return { rowCount: 1, rows: [{ contribution_type: "mapping", verified_count: 5, reputation_points: 55 }] };
     if (sql.includes("GROUP BY citizen.citizen_id") && sql.includes("ORDER BY reputation_points")) return { rowCount: 1, rows: [{ public_id: citizenId, public_alias: "نقشه‌ساز", verified_contributions: 5, reputation_points: 55 }] };
     if (sql.includes("WHERE citizen.public_id=$1") && sql.includes("GROUP BY citizen.citizen_id")) return { rowCount: 1, rows: [{ public_id: citizenId, public_alias: "نقشه‌ساز", verified_contributions: 5, reputation_points: 55 }] };
+    if (sql.includes("SUM(contribution.reputation_points)")) return { rowCount: 1, rows: [{ total: 55 }] };
+    if (sql.includes("GROUP BY contribution.contribution_type")) return { rowCount: 1, rows: [{ contribution_type: "mapping", verified_count: 5, reputation_points: 55 }] };
     if (sql.includes("FROM world_contributions contribution") && sql.includes("ORDER BY contribution.created_at DESC")) return { rowCount: 1, rows: [{ public_id: contributionId, contribution_type: "mapping", title: "ثبت نقطهٔ میراثی", summary: "یک نقطهٔ مرجع با منبع بررسی‌شده ثبت شد.", reputation_points: 11, public_alias: "نقشه‌ساز" }] };
     throw new Error("Unexpected public SQL: " + sql);
   }
