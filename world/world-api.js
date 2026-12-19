@@ -120,7 +120,7 @@ export function createWorldRouter({ pool, isDatabaseReady }) {
       );
       const systems = result.rows;
       return res.set("Cache-Control", "public, max-age=60").json({
-        ok: true, systems, count: systems.length,
+        ok: true, systems, count: result.rowCount ?? systems.length,
         operationalCount: systems.filter(item => item.maturity_status === "operational").length,
         liveDataCount: systems.filter(item => item.data_status === "live").length,
         note: "این فهرست نقشهٔ راه حوزه‌های شهری است؛ وضعیت برنامه‌ریزی به‌معنای اتصال یا بهره‌برداری واقعی نیست."
