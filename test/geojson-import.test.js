@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { validateFeatureCollection } from "../scripts/import-world-geojson.js";
+import { validateFeatureCollection, isSourceImportApproved } from "../scripts/import-world-geojson.js";
 
 const polygonFeature = (overrides = {}) => ({
   type: "Feature",
@@ -47,4 +47,20 @@ test("rejects unsupported entity types", () => {
 test("production Docker image includes the GeoJSON importer directory", async () => {
   const dockerfile = await readFile(new URL("../Dockerfile", import.meta.url), "utf8");
   assert.match(dockerfile, /^COPY scripts \.\/scripts$/m);
+});
+
+test("allows geometry import only for verified sources with reviewed or inherited licenses", () => {
+  assert.equal(isSourceImportApproved({
+    geometry_import_allowed: true, verification_status: "verified", license_status: "reviewed"
+  }), true);
+  assert.equal(isSourceImportApproved({
+    geometry_import_allowed: true, verification_status: "verified", license_status: "inherited"
+  }), true);
+  assert.equal(isSourceImportApproved({
+    geometry_import_allowed: true, verification_status: "secondary-reported", license_status: "unknown"
+  }), false);
+  assert.equal(isSourceImportApproved({
+    geometry_import_allowed: false, verification_status: "verified", license_status: "reviewed"
+  }), false);
+  assert.equal(isSourceImportApproved(null), false);
 });
