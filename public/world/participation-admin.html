@@ -13,7 +13,7 @@
 <section class="hero"><h1>شهروندان و دفتر مشارکت</h1><p>ثبت پروفایل مستعار، دریافت شواهد مشارکت، بازبینی انسانی و امتیازدهی غیرمالی. این پنل هیچ پرداخت، کیف پول، خرید امتیاز یا ثبت‌نام عمومی انجام نمی‌دهد.</p></section>
 <section class="panel" id="authPanel"><h2>اتصال امن مدیر</h2><div class="field"><label for="token">توکن مدیر ثریا</label><input id="token" type="password" autocomplete="current-password" placeholder="Bearer token"></div><div class="top-actions"><button id="connect">اتصال و دریافت داده‌ها</button><button class="secondary" id="forget">پاک‌کردن توکن از نشست</button></div><div class="status" id="authStatus">توکن فقط در حافظهٔ نشست مرورگر نگهداری می‌شود.</div></section>
 <div id="workspace" class="grid hidden" style="margin-top:14px">
-<section class="panel"><h2>ثبت شهروند مستعار</h2><form id="citizenForm"><div class="field"><label>نام نمایشی</label><input name="displayName" minlength="2" maxlength="80" required></div><div class="field"><label>نام مستعار عمومی</label><input name="publicAlias" minlength="2" maxlength="40" required></div><div class="actions"><button>ثبت پروفایل</button></div></form><div class="status" id="citizenStatus"></div></section>
+<section class="panel"><h2>ثبت شهروند مستعار</h2><form id="citizenForm"><div class="field"><label>نام نمایشی</label><input name="displayName" minlength="2" maxlength="80" required></div><div class="field"><label>نام مستعار عمومی</label><input name="publicAlias" minlength="2" maxlength="40" required></div><div class="field"><label><input type="checkbox" name="publicProfile" value="true"> اجازهٔ نمایش عمومی نام مستعار و آمار مشارکت</label></div><div class="actions"><button>ثبت پروفایل</button></div></form><div class="status" id="citizenStatus"></div></section>
 <section class="panel"><h2>ثبت مشارکت برای بازبینی</h2><form id="contributionForm"><div class="field"><label>شهروند</label><select name="citizenPublicId" id="citizenSelect" required><option value="">ابتدا شهروند ثبت کنید</option></select></div><div class="field"><label>حوزه مشارکت</label><select name="type"><option value="mapping">نقشه و جغرافیا</option><option value="heritage">میراث فرهنگی</option><option value="environment">محیط‌زیست</option><option value="accessibility">دسترس‌پذیری</option><option value="translation">ترجمه</option><option value="research">پژوهش</option><option value="community-care">مراقبت اجتماعی</option><option value="software">نرم‌افزار</option><option value="education">آموزش</option><option value="other">سایر</option></select></div><div class="field"><label>عنوان</label><input name="title" minlength="3" maxlength="140" required></div><div class="field"><label>شرح و شواهد (حداقل ۲۰ نویسه)</label><textarea name="summary" minlength="20" maxlength="2000" required></textarea></div><div class="field"><label>پیوند مدرک HTTPS (اختیاری)</label><input name="evidenceUrl" type="url" placeholder="https://..."></div><div class="field"><label>شناسه منبع (اختیاری)</label><input name="sourceSlug" maxlength="100" placeholder="مثلاً openstreetmap"></div><div class="actions"><button>ثبت در صف بازبینی</button></div></form><div class="status" id="contributionStatus"></div></section>
 <section class="panel wide"><div class="top-actions" style="justify-content:space-between"><h2>صف مشارکت‌ها</h2><button class="secondary" id="reload">به‌روزرسانی</button></div><div id="contributionList"><div class="status">هنوز بارگذاری نشده است.</div></div></section>
 <section class="panel wide"><h2>شهروندان ثبت‌شده</h2><div id="citizenList"></div></section>
@@ -58,11 +58,12 @@
    if(c.review_status==="pending"||c.review_status==="needs_revision"){
     const review=document.createElement("div");review.className="review";
     const points=document.createElement("input");points.type="number";points.min="0";points.max="1000";points.value="0";points.setAttribute("aria-label","امتیاز غیرمالی");
+    const publishLabel=document.createElement("label");publishLabel.style.fontSize="10px";const publish=document.createElement("input");publish.type="checkbox";publishLabel.append(publish,document.createTextNode(" انتشار عمومی پس از تأیید"));
     const verify=document.createElement("button");verify.textContent="تأیید و امتیازدهی";
-    verify.addEventListener("click",async()=>{try{await api("/world/contributions/"+c.public_id+"/review",{method:"PATCH",body:JSON.stringify({status:"verified",reputationPoints:Number(points.value)})});await load();}catch(e){status("contributionStatus",e.message,true)}});
+    verify.addEventListener("click",async()=>{try{await api("/world/contributions/"+c.public_id+"/review",{method:"PATCH",body:JSON.stringify({status:"verified",reputationPoints:Number(points.value),publicVisibility:publish.checked})});await load();}catch(e){status("contributionStatus",e.message,true)}});
     const reject=document.createElement("button");reject.className="danger";reject.textContent="رد";
     reject.addEventListener("click",async()=>{try{await api("/world/contributions/"+c.public_id+"/review",{method:"PATCH",body:JSON.stringify({status:"rejected",reputationPoints:0})});await load();}catch(e){status("contributionStatus",e.message,true)}});
-    review.append(points,verify,reject);el.append(review);
+    review.append(points,publishLabel,verify,reject);el.append(review);
    }
    $("contributionList").append(el);
   });
@@ -84,7 +85,7 @@
   catch(e){status("auditVerification",e.message,true);}
  });
  $("citizenForm").addEventListener("submit",async event=>{
-  event.preventDefault();const data=Object.fromEntries(new FormData(event.currentTarget));
+  event.preventDefault();const data=Object.fromEntries(new FormData(event.currentTarget));data.publicProfile=event.currentTarget.elements.publicProfile.checked;
   try{const result=await api("/world/citizens",{method:"POST",body:JSON.stringify(data)});status("citizenStatus","پروفایل مستعار ثبت شد: "+result.citizen.public_id);event.currentTarget.reset();await load();}
   catch(e){status("citizenStatus",e.message,true);}
  });
