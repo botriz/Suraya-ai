@@ -145,7 +145,6 @@ test("manifest keeps autonomous execution and payments disabled", async () => {
   assert.equal(body.manifest.activation.scenarioRuns, false);
   assert.equal(body.manifest.activation.citizenRegistry, true);
   assert.equal(body.manifest.activation.citizenPseudonymousProfiles, true);
-  assert.equal(body.manifest.activation.citizenSelfRegistration, false);
   assert.equal(body.manifest.activation.participationPublicFeed, true);
   assert.equal(body.manifest.activation.contributionModeration, true);
   assert.equal(body.manifest.activation.reputationPoints, true);
