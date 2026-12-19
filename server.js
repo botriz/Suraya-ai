@@ -135,6 +135,8 @@ async function initializeDatabase() {
       await pool.query(worldIdentity);
       const worldIdentityRevocation = await readFile(path.join(__dirname, "migrations", "014_world_identity_revocation.sql"), "utf8");
       await pool.query(worldIdentityRevocation);
+      const worldGameFoundation = await readFile(path.join(__dirname, "migrations", "015_world_citizen_game_foundation.sql"), "utf8");
+      await pool.query(worldGameFoundation);
       worldDatabaseReady = true;
       console.log("Suraya digital world schema ready");
     } catch (worldError) {
