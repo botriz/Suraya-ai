@@ -28,13 +28,13 @@ footer{padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
 @media(max-width:480px){header{align-items:flex-start;flex-direction:column}.nav{font-size:10px}.scene{min-height:300px}.panel{border-radius:16px}.clock-time{font-size:22px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 </style><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-<style>#geographicMap{width:100%;height:470px;background:#102538;z-index:1}.leaflet-container{font-family:Vazirmatn,system-ui,sans-serif;background:#102538}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#102538;color:#eff8f7}.leaflet-popup-content{direction:rtl;text-align:right;font-family:Vazirmatn,system-ui,sans-serif}.geo-marker{background:#79e6cf;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 5px #79e6cf44,0 0 18px #79e6cf}.geo-marker.selected{background:#e9c27b;box-shadow:0 0 0 7px #e9c27b44,0 0 20px #e9c27b}</style>
+<style>#geographicMap{width:100%;height:470px;background:#102538;z-index:1}@media(max-width:850px){#geographicMap{height:400px}}@media(max-width:480px){#geographicMap{height:340px}}.leaflet-container{font-family:Vazirmatn,system-ui,sans-serif;background:#102538}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#102538;color:#eff8f7}.leaflet-popup-content{direction:rtl;text-align:right;font-family:Vazirmatn,system-ui,sans-serif}.geo-marker{background:#79e6cf;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 5px #79e6cf44,0 0 18px #79e6cf}.geo-marker.selected{background:#e9c27b;box-shadow:0 0 0 7px #e9c27b44,0 0 20px #e9c27b}</style>
 </head>
 <body><div class="shell">
 <header><a class="brand" href="/world/">ثریا <span>· جهان دیجیتال</span></a><nav class="nav"><a href="/world/">درگاه</a><a href="/world/observatory.html">رصدخانه</a><a href="/world/visitors.html">بازدیدکنندگان</a><a href="/world/developers.html">توسعه‌دهندگان</a></nav></header>
 <section class="hero"><div><div class="eyebrow">WORLD CORE · VERSION 0.6.0</div><h1>کاوشگر جهان زنده</h1><p>از تبریز آغاز می‌کنیم: نقشهٔ پایهٔ جغرافیایی با نشانگرهای مکان‌هایی که مختصات مرجع دارند. مرز مناطق و محله‌ها تا زمان دریافت دادهٔ معتبر، نمایش داده نمی‌شوند.</p></div><div class="live-pill" id="apiState">در حال اتصال به هسته جهان…</div></section>
 <section class="stats">
-<div class="stat"><small>مناطق منتشرشده</small><strong id="regionCount">—</strong></div><div class="stat"><small>موجودیت‌های جهان</small><strong id="entityCount">—</strong></div><div class="stat"><small>رویدادهای عمومی</small><strong id="eventCount">—</strong></div><div class="stat"><small>نسخه هسته</small><strong id="version">0.2</strong></div>
+<div class="stat"><small>مناطق منتشرشده</small><strong id="regionCount">—</strong></div><div class="stat"><small>موجودیت‌های جهان</small><strong id="entityCount">—</strong></div><div class="stat"><small>رویدادهای عمومی</small><strong id="eventCount">—</strong></div><div class="stat"><small>نسخه هسته</small><strong id="version">0.6.0</strong></div>
 </section>
 <div class="layout">
 <main class="panel"><div class="panel-head"><div><h2>اطلس مناطق شهرداری و محله‌های تبریز</h2><div class="sub">نشانگرها فقط نقاط مرجع ثبت‌شده‌اند؛ مرز مناطق هنوز وارد نشده است</div></div><span class="tag" id="selectedRegion">تبریز</span></div>
@@ -110,7 +110,7 @@ footer{padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
     className:"geo-entity-marker"
    }).addTo(geoLayer);
    marker.bindTooltip(entity.display_name,{direction:"top",className:"geo-map-tooltip"});
-   marker.bindPopup("<strong>"+entity.display_name+"</strong><br><span>"+(labels[entity.entity_type]||entity.entity_type)+"</span>");
+   const popup=document.createElement("div");popup.textContent=entity.display_name+" · "+(labels[entity.entity_type]||entity.entity_type);marker.bindPopup(popup);
    marker.on("click",()=>showEntity(entity));
    geoMarkers.set(entity.slug,marker);located++;
   });
