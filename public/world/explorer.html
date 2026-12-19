@@ -61,7 +61,7 @@ footer{padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
 <section class="panel"><div class="clockbox"><div class="eyebrow">SIMULATION CLOCK</div><div class="clock-time" id="worldClock">--:--:--</div><div class="clock-meta"><span id="clockDate">در حال دریافت…</span><span id="clockSpeed">سرعت ×۱</span></div></div><div class="notice">ساعت شبیه‌سازی مستقل از ساعت واقعی است؛ در نسخه فعلی سرعت پایه ×۱ و کنترل توقف/تغییر سرعت هنوز غیرفعال است.</div></section>
 <section class="panel"><div class="panel-head"><h2>ساختار جغرافیایی</h2><span class="sub">اطلس</span></div><div class="region-tree" id="regions"><div class="sub">در حال دریافت مناطق…</div></div></section>
 <section class="panel"><div class="panel-head"><h2>موجودیت‌های این منطقه</h2><span class="sub" id="entityCountLabel">—</span></div><div class="entities" id="entities"><div class="sub">در حال دریافت…</div></div></section>
-<section class="panel"><div class="panel-head"><h2>رویدادهای جهان</h2><span class="sub">دفتر عمومی</span></div><div class="events" id="events"><div class="sub">در حال دریافت…</div></div></section>
+<section class="panel"><div class="panel-head"><h2>لایه‌های محیطی</h2><span class="sub">داده توصیفی</span></div><div class="events" id="environmentLayers"><div class="sub">در حال دریافت…</div></div><div class="notice">اندازه‌گیری زندهٔ آب‌وهوا، کیفیت هوا و منابع طبیعی هنوز وصل نشده است.</div></section><section class="panel"><div class="panel-head"><h2>رویدادهای جهان</h2><span class="sub">دفتر عمومی</span></div><div class="events" id="events"><div class="sub">در حال دریافت…</div></div></section>
 </aside></div>
 <footer>ثریا · World Core 0.2.0 · اطلاعات ثابتِ منتشرشده · حساب شهروندی، کاراکترهای خودمختار، کیف پول و تراکنش هنوز فعال نیستند.</footer>
 </div>
@@ -111,7 +111,7 @@ footer{padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
  }
  async function refresh(){
   try{
-   const [snapshot,regions,entities,events,clock]=await Promise.all([get("/snapshot"),get("/regions"),get("/entities?limit=100"),get("/events?limit=8"),get("/clock")]);
+   const [snapshot,regions,entities,events,clock,environment]=await Promise.all([get("/snapshot"),get("/regions"),get("/entities?limit=100"),get("/events?limit=8"),get("/clock"),get("/environment")]);
    $("apiState").textContent="هسته جهان متصل است · فقط‌خواندنی";
    $("regionCount").textContent=new Intl.NumberFormat("fa-IR").format(snapshot.counts.regions);
    $("entityCount").textContent=new Intl.NumberFormat("fa-IR").format(snapshot.counts.entities);
@@ -121,6 +121,9 @@ footer{padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
    $("events").replaceChildren();
    if(!events.events.length){$("events").textContent="هنوز رویداد عمومی ثبت نشده است."}
    else events.events.forEach(event=>{const el=document.createElement("div");el.className="event";const title=document.createElement("strong");title.textContent=event.event_type;const date=document.createElement("small");date.textContent=faDate(event.occurred_at);el.append(title,date);$("events").append(el)});
+   $("environmentLayers").replaceChildren();
+   if(!environment.layers.length){$("environmentLayers").textContent="هنوز لایهٔ محیطی منتشرشده‌ای وجود ندارد."}
+   else environment.layers.forEach(layer=>{const el=document.createElement("div");el.className="event";const title=document.createElement("strong");title.textContent=({terrain:"ناهمواری و زمین",ecology:"زیست‌بوم",water:"سامانه آبی",climate:"اقلیم",weather:"آب‌وهوا",resources:"منابع"})[layer.layer_type]||layer.layer_type;const desc=document.createElement("small");desc.textContent=(layer.region_name||"جهان")+" · نسخه "+layer.dataset_version+" · داده توصیفی";el.append(title,desc);$("environmentLayers").append(el)});
    $("clockSpeed").textContent="سرعت ×"+Number(clock.clock.speed).toLocaleString("fa-IR");
    const tick=()=>{const base=new Date(clock.clock.world_time);if(!clock.clock.paused)base.setTime(base.getTime()+(Date.now()-window.__worldClockFetchedAt)*Number(clock.clock.speed));$("worldClock").textContent=new Intl.DateTimeFormat("fa-IR",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(base);$("clockDate").textContent=new Intl.DateTimeFormat("fa-IR",{dateStyle:"full"}).format(base);};
    window.__worldClockFetchedAt=Date.now();tick();clearInterval(window.__worldClockTimer);window.__worldClockTimer=setInterval(tick,1000);
