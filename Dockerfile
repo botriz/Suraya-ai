@@ -12,6 +12,7 @@ COPY routes ./routes
 COPY utils ./utils
 COPY world ./world
 COPY migrations ./migrations
+COPY scripts ./scripts
 COPY public ./public
 
 RUN chown -R node:node /app
