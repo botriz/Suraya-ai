@@ -3,8 +3,60 @@
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(145deg,#070d18,#101a2d);color:#f5f7ff;font:15px/1.9 Vazirmatn,system-ui;display:grid;place-items:center;padding:18px}.panel{width:min(560px,100%);padding:26px;border:1px solid #ffffff20;border-radius:24px;background:#101b2def;box-shadow:0 24px 70px #0007}h1{font-size:25px;margin:0 0 5px}.muted{color:#a8b5c9;font-size:12px;margin:0 0 18px}label{display:block;font-size:12px;margin:12px 0 5px}input{width:100%;padding:13px;border:1px solid #a8c8ec38;border-radius:12px;background:#081321;color:white;font:inherit;direction:ltr;text-align:left}button{margin-top:12px;padding:11px 18px;border:0;border-radius:12px;background:linear-gradient(110deg,#80ead1,#a5c5ff);color:#0a1723;font:700 13px Vazirmatn;cursor:pointer}button:disabled{opacity:.55}#message{font-size:12px;color:#8ee9db;min-height:26px;margin-top:12px}#message.error{color:#ffaaa9}.result{display:none;margin-top:16px;padding:16px;border:1px solid #7ce6d144;border-radius:16px}.line{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #ffffff15;font-size:12px}.line strong{overflow-wrap:anywhere;text-align:left}.status{display:inline-block;padding:3px 10px;border-radius:20px;background:#7ce6d122;color:#8ee9db;font-size:11px}.foot{margin-top:18px;font-size:10px;color:#8495ad}a{color:#8ee9db}</style></head>
 <body><main class="panel"><a href="/" style="font-size:11px">← بازگشت به ثریا</a><h1>پیگیری سفارش</h1><p class="muted">کد محرمانه‌ای را که هنگام ثبت سفارش دریافت کردی وارد کن.</p>
 <form id="trackForm"><label for="token">کد پیگیری محرمانه</label><input id="token" name="token" autocomplete="off" autocapitalize="off" spellcheck="false" minlength="43" maxlength="43" required placeholder="کد ۴۳ نویسه‌ای"><button id="submit" type="submit">نمایش وضعیت سفارش</button></form><div id="message" role="status" aria-live="polite"></div>
-<section id="result" class="result" aria-live="polite"><div class="line"><span>شماره سفارش</span><strong id="orderId"></strong></div><div class="line"><span>خدمت</span><strong id="service"></strong></div><div class="line"><span>وضعیت</span><strong id="status" class="status"></strong></div><div class="line"><span>مبلغ پیشنهادی</span><strong id="amount"></strong></div><div class="line"><span>ثبت سفارش</span><strong id="created"></strong></div><div class="line"><span>آخرین به‌روزرسانی</span><strong id="updated"></strong></div></section>
+<section id="result" class="result" aria-live="polite"><div class="line"><span>شماره سفارش</span><strong id="orderId"></strong></div><div class="line"><span>خدمت</span><strong id="service"></strong></div><div class="line"><span>وضعیت</span><strong id="status" class="status"></strong></div><div class="line"><span>مبلغ پیشنهادی</span><strong id="amount"></strong></div><div class="line"><span>ثبت سفارش</span><strong id="created"></strong></div><div class="line"><span>آخرین به‌روزرسانی</span><strong id="updated"></strong></div><div id="quoteActions" class="actions" hidden><button id="acceptQuote" type="button">تأیید پیشنهاد قیمت</button><button id="declineQuote" class="secondary" type="button">رد پیشنهاد</button></div></section>
 <p class="foot">این کد مانند رمز دسترسی عمل می‌کند؛ آن را با دیگران به اشتراک نگذار. این صفحه فقط وضعیت و مبلغ پیشنهادی را نشان می‌دهد و هیچ پرداختی انجام نمی‌دهد.</p></main>
 <script>
-(()=>{const $=id=>document.getElementById(id);const labels={pending:"در انتظار بررسی",quoted:"پیشنهاد قیمت ارسال شده",accepted:"تأیید شده",in_progress:"در حال انجام",delivered:"تحویل شده",cancelled:"لغو شده"};const date=value=>value?new Intl.DateTimeFormat("fa-IR",{dateStyle:"medium",timeStyle:"short"}).format(new Date(value)):"—";$("trackForm").addEventListener("submit",async e=>{e.preventDefault();const token=$("token").value.trim(),button=$("submit");button.disabled=true;$("message").className="";$("message").textContent="در حال دریافت وضعیت…";$("result").style.display="none";try{const response=await fetch("/api/order/track/"+encodeURIComponent(token),{headers:{Accept:"application/json","Cache-Control":"no-store"}});const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||"پیگیری انجام نشد.");const o=data.order;$("orderId").textContent=o.public_id;$("service").textContent=o.service_title;$("status").textContent=labels[o.status]||o.status;$("amount").textContent=o.quoted_amount==null?"هنوز اعلام نشده":new Intl.NumberFormat("fa-IR").format(Number(o.quoted_amount))+" "+(o.quoted_currency||"");$("created").textContent=date(o.created_at);$("updated").textContent=date(o.updated_at);$("result").style.display="block";$("message").textContent="وضعیت سفارش با موفقیت دریافت شد."}catch(error){$("message").className="error";$("message").textContent=error.message||"ارتباط با سامانه برقرار نشد."}finally{button.disabled=false}})})();
+(()=> {
+ const $=id=>document.getElementById(id);
+ const labels={pending:"در انتظار بررسی",quoted:"پیشنهاد قیمت ارسال شده",accepted:"تأیید شده",in_progress:"در حال انجام",delivered:"تحویل شده",cancelled:"لغو شده"};
+ const date=value=>value?new Intl.DateTimeFormat("fa-IR",{dateStyle:"medium",timeStyle:"short"}).format(new Date(value)):"—";
+ let currentOrder=null;
+ function renderOrder(o){
+  currentOrder=o;
+  $("orderId").textContent=o.public_id;
+  $("service").textContent=o.service_title||"—";
+  $("status").textContent=labels[o.status]||o.status;
+  $("amount").textContent=o.quoted_amount==null?"هنوز اعلام نشده":new Intl.NumberFormat("fa-IR").format(Number(o.quoted_amount))+" "+(o.quoted_currency||"");
+  $("created").textContent=date(o.created_at);
+  $("updated").textContent=date(o.updated_at);
+  $("quoteActions").hidden=!(o.status==="quoted"&&o.quoted_amount!=null&&o.quoted_currency);
+  $("result").style.display="block";
+ }
+ async function respond(action){
+  if(!currentOrder)return;
+  const accepted=action==="accept";
+  const prompt=accepted
+   ?"آیا پیشنهاد قیمت را می‌پذیرید؟ این تأیید به معنی پرداخت نیست و پرداخت در مرحله جداگانه انجام می‌شود."
+   :"آیا از رد پیشنهاد و لغو این سفارش مطمئن هستید؟";
+  if(!window.confirm(prompt))return;
+  const buttons=[$("acceptQuote"),$("declineQuote")];
+  buttons.forEach(button=>button.disabled=true);
+  $("message").className="";
+  $("message").textContent="در حال ثبت پاسخ…";
+  try{
+   const response=await fetch("/api/order/quote/respond",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({token:$("token").value.trim(),action})});
+   const data=await response.json();
+   if(!response.ok||!data.ok)throw new Error(data.error||"ثبت پاسخ انجام نشد.");
+   renderOrder({...currentOrder,...data.order});
+   $("message").textContent=data.message;
+  }catch(error){
+   $("message").className="error";
+   $("message").textContent=error.message||"ارتباط با سامانه برقرار نشد.";
+  }finally{buttons.forEach(button=>button.disabled=false);}
+ }
+ $("acceptQuote").addEventListener("click",()=>respond("accept"));
+ $("declineQuote").addEventListener("click",()=>respond("decline"));
+ $("trackForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const token=$("token").value.trim(),button=$("submit");
+  button.disabled=true;$("message").className="";$("message").textContent="در حال دریافت وضعیت…";$("result").style.display="none";$("quoteActions").hidden=true;
+  try{
+   const response=await fetch("/api/order/track/"+encodeURIComponent(token),{headers:{Accept:"application/json","Cache-Control":"no-store"}});
+   const data=await response.json();
+   if(!response.ok||!data.ok)throw new Error(data.error||"پیگیری انجام نشد.");
+   renderOrder(data.order);$("message").textContent="وضعیت سفارش با موفقیت دریافت شد.";
+  }catch(error){$("message").className="error";$("message").textContent=error.message||"ارتباط با سامانه برقرار نشد."}
+  finally{button.disabled=false}
+ });
+})();
 </script></body></html>
