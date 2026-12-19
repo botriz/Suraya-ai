@@ -6,7 +6,7 @@ const manifest = {
   locale: { default: "azb-Arab", available: ["azb-Arab", "fa-IR", "en"] },
   officialLanguage: { name: "Azerbaijani Turkic", dialect: "Tabrizi", script: "Persian" },
   firstPlannedCity: { name: "Tabriz", status: "foundation" },
-  simulationLayers: ["nature", "time", "geography", "environment", "cities", "heritage", "water", "municipal-districts", "neighborhoods", "entity-hierarchy", "city-systems", "mobility", "public-services", "culture", "economy", "intelligent-entities", "agent-permissions", "simulation-scenarios"],
+  simulationLayers: ["nature", "time", "geography", "environment", "cities", "heritage", "water", "municipal-districts", "neighborhoods", "entity-hierarchy", "city-systems", "mobility", "public-services", "culture", "economy", "intelligent-entities", "agent-permissions", "simulation-scenarios", "citizens", "participation", "reputation"],
   activation: {
     publicReadApi: true, worldExplorer: true, publicRegions: true, publicEntities: true,
     municipalDistricts: true, neighborhoods: true, entityHierarchy: true, entityDetails: true, citySystemsCatalog: true, worldMetrics: true, sourceRegistry: true, dataProvenance: true, unverifiedSourcesNotApproved: true, agentCatalog: true, agentRuntime: false, agentExecution: false, agentWriteAccess: false, agentPrivateDataAccess: false, scenarioCatalog: true, scenarioRuns: false, externalScenarioEffects: false, systemOperations: false, liveCityData: false, neighborhoodCoverage: "districts-01-to-10-curated", geographicReferencePoints: true, geoJsonEntityGeometry: true, municipalBoundaryGeometry: false, simulationClock: true, environmentCatalog: true, visitorAccounts: false,
