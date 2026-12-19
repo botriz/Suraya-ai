@@ -202,6 +202,7 @@ export function createOperatorRouter({ pool, getToken }) {
     if (!pool) return res.status(503).json({ ok: false, error: "پایگاه داده در دسترس نیست." });
     const displayName = typeof req.body?.displayName === "string" ? req.body.displayName.trim() : "";
     const publicAlias = typeof req.body?.publicAlias === "string" ? req.body.publicAlias.trim() : "";
+    const publicProfile = req.body?.publicProfile === true;
     if (!/^[\p{L}\p{N}_ -]{2,40}$/u.test(publicAlias)) return res.status(400).json({ ok: false, error: "نام نمایشی عمومی باید ۲ تا ۴۰ نویسه باشد." });
     if (displayName.length < 2 || displayName.length > 80) return res.status(400).json({ ok: false, error: "نام نمایشی باید ۲ تا ۸۰ نویسه باشد." });
     let client;
@@ -209,15 +210,15 @@ export function createOperatorRouter({ pool, getToken }) {
       client = await pool.connect();
       await client.query("BEGIN");
       const created = await client.query(
-        `INSERT INTO world_citizens(public_id, public_alias, display_name)
-         VALUES ($1,$2,$3)
-         RETURNING public_id, public_alias, display_name, account_status, identity_model, created_at`,
-        [randomUUID(), publicAlias, displayName]
+        `INSERT INTO world_citizens(public_id, public_alias, display_name, public_profile)
+         VALUES ($1,$2,$3,$4)
+         RETURNING public_id, public_alias, display_name, account_status, identity_model, public_profile, created_at`,
+        [randomUUID(), publicAlias, displayName, publicProfile]
       );
       const citizen = created.rows[0];
       const audit = await appendParticipationEvent(client, {
         eventType: "citizen.created", citizenId: (await client.query("SELECT citizen_id FROM world_citizens WHERE public_id=$1", [citizen.public_id])).rows[0].citizen_id,
-        payload: { publicId: citizen.public_id, publicAlias: citizen.public_alias, identityModel: citizen.identity_model }
+        payload: { publicId: citizen.public_id, publicAlias: citizen.public_alias, identityModel: citizen.identity_model, publicProfile: citizen.public_profile }
       });
       await client.query("COMMIT");
       return res.status(201).json({ ok: true, citizen, audit });
@@ -336,6 +337,7 @@ export function createOperatorRouter({ pool, getToken }) {
     const status = req.body?.status;
     const points = req.body?.reputationPoints === undefined ? 0 : Number(req.body.reputationPoints);
     const reviewerNote = typeof req.body?.reviewerNote === "string" ? req.body.reviewerNote.trim() : "";
+    const publicVisibility = status === "verified" && req.body?.publicVisibility === true;
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(publicId)) return res.status(400).json({ ok: false, error: "شناسه مشارکت معتبر نیست." });
     if (!allowedContributionReviews.has(status)) return res.status(400).json({ ok: false, error: "نتیجه بررسی معتبر نیست." });
     if (!Number.isInteger(points) || points < 0 || points > 1000 || (status !== "verified" && points !== 0)) return res.status(400).json({ ok: false, error: "امتیاز فقط برای مشارکت تأییدشده و بین صفر تا هزار مجاز است." });
@@ -347,10 +349,10 @@ export function createOperatorRouter({ pool, getToken }) {
       const updated = await client.query(
         `UPDATE world_contributions
          SET review_status=$2, reputation_points=$3, reviewer_note=$4,
-             reviewed_at=NOW(), updated_at=NOW()
+             public_visibility=$5, reviewed_at=NOW(), updated_at=NOW()
          WHERE public_id=$1
-         RETURNING contribution_id, citizen_id, public_id, review_status, reputation_points, title, evidence_url, source_slug`,
-        [publicId, status, points, reviewerNote || null]
+         RETURNING contribution_id, citizen_id, public_id, review_status, reputation_points, title, evidence_url, source_slug, public_visibility`,
+        [publicId, status, points, reviewerNote || null, publicVisibility]
       );
       if (!updated.rowCount) { await client.query("ROLLBACK"); return res.status(404).json({ ok: false, error: "مشارکت پیدا نشد." }); }
       const item = updated.rows[0];
@@ -360,10 +362,10 @@ export function createOperatorRouter({ pool, getToken }) {
       }
       const audit = await appendParticipationEvent(client, {
         eventType: "contribution.reviewed", citizenId: item.citizen_id, contributionId: item.contribution_id,
-        payload: { publicId, status, reputationPoints: points }
+        payload: { publicId, status, reputationPoints: points, publicVisibility }
       });
       await client.query("COMMIT");
-      return res.json({ ok: true, contribution: { public_id: item.public_id, title: item.title, review_status: item.review_status, reputation_points: item.reputation_points }, audit });
+      return res.json({ ok: true, contribution: { public_id: item.public_id, title: item.title, review_status: item.review_status, reputation_points: item.reputation_points, public_visibility: item.public_visibility }, audit });
     } catch (error) {
       await client.query("ROLLBACK").catch(() => {});
       console.error("World contribution review failed:", error.message);
