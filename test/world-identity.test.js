@@ -51,6 +51,12 @@ const pool = {
           return row && row.purpose === "register" && !row.consumed_at
             ? { rowCount: 1, rows: [row] } : { rowCount: 0, rows: [] };
         }
+        if (sql.includes("SELECT challenge.key_fingerprint,challenge.challenge_hash")) {
+          const row = challenges.get(params[0]); const found = row ? citizens.get(row.key_fingerprint) : null;
+          return row && row.purpose === "resolve" && !row.consumed_at && found
+            ? { rowCount: 1, rows: [{ key_fingerprint: row.key_fingerprint, challenge_hash: row.challenge_hash, citizen_id: found.citizen_id, public_id: found.public_id, public_alias: found.public_alias, identity_model: found.identity_model, public_profile: found.public_profile }] }
+            : { rowCount: 0, rows: [] };
+        }
         if (sql.includes("SELECT challenge.key_fingerprint,citizen.citizen_id,citizen.public_id,citizen.public_key")) {
           const row = challenges.get(params[0]); const found = row ? citizens.get(row.key_fingerprint) : null;
           return row && row.purpose === "contribution" && !row.consumed_at && found
@@ -144,6 +150,19 @@ test("citizen can register a pseudonymous identity with a payload-bound Ed25519 
   assert.equal(body.citizen.public_profile, false);
   assert.equal("public_key" in body.citizen, false);
   assert.match(body.audit.eventHash, /^[a-f0-9]{64}$/);
+});
+
+test("restored key can resolve its pseudonymous citizen record without server-side private key", async () => {
+  const issued = await challenge("resolve");
+  const response = await fetch(baseUrl + "/api/world/v1/identity/resolve", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ challengeId: issued.challengeId, challenge: issued.challenge, signature: signed(issued.challenge, "resolve", {}) })
+  });
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.citizen.identity_model, "self-controlled-key");
+  assert.equal(body.citizen.public_alias, "شهروند-کلیدی");
+  assert.equal("public_key" in body.citizen, false);
 });
 
 test("identity challenge is single-use and cannot be replayed", async () => {
