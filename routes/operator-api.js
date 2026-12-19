@@ -204,8 +204,9 @@ export function createOperatorRouter({ pool, getToken }) {
     const publicAlias = typeof req.body?.publicAlias === "string" ? req.body.publicAlias.trim() : "";
     if (!/^[\p{L}\p{N}_ -]{2,40}$/u.test(publicAlias)) return res.status(400).json({ ok: false, error: "نام نمایشی عمومی باید ۲ تا ۴۰ نویسه باشد." });
     if (displayName.length < 2 || displayName.length > 80) return res.status(400).json({ ok: false, error: "نام نمایشی باید ۲ تا ۸۰ نویسه باشد." });
-    const client = await pool.connect();
+    let client;
     try {
+      client = await pool.connect();
       await client.query("BEGIN");
       const created = await client.query(
         `INSERT INTO world_citizens(public_id, public_alias, display_name)
@@ -225,7 +226,7 @@ export function createOperatorRouter({ pool, getToken }) {
       if (error.code === "23505") return res.status(409).json({ ok: false, error: "این نام نمایشی قبلاً ثبت شده است." });
       console.error("World citizen creation failed:", error.message);
       return res.status(500).json({ ok: false, error: "ثبت شهروند دیجیتال ناموفق بود." });
-    } finally { client.release(); }
+    } finally { client?.release(); }
   });
 
   router.patch("/world/citizens/:publicId/status", async (req, res) => {
@@ -234,8 +235,9 @@ export function createOperatorRouter({ pool, getToken }) {
     const status = req.body?.status;
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(publicId)) return res.status(400).json({ ok: false, error: "شناسه شهروند معتبر نیست." });
     if (!["active","suspended"].includes(status)) return res.status(400).json({ ok: false, error: "وضعیت شهروند معتبر نیست." });
-    const client = await pool.connect();
+    let client;
     try {
+      client = await pool.connect();
       await client.query("BEGIN");
       const updated = await client.query(
         "UPDATE world_citizens SET account_status=$2, updated_at=NOW() WHERE public_id=$1 RETURNING citizen_id, public_id, public_alias, account_status",
@@ -253,7 +255,7 @@ export function createOperatorRouter({ pool, getToken }) {
       await client.query("ROLLBACK").catch(() => {});
       console.error("World citizen status update failed:", error.message);
       return res.status(500).json({ ok: false, error: "تغییر وضعیت شهروند ناموفق بود." });
-    } finally { client.release(); }
+    } finally { client?.release(); }
   });
 
   router.get("/world/contributions", async (req, res) => {
@@ -297,8 +299,9 @@ export function createOperatorRouter({ pool, getToken }) {
       catch { return res.status(400).json({ ok: false, error: "مدرک باید یک نشانی HTTPS معتبر باشد." }); }
     }
     if (sourceSlug && !/^[a-z0-9-]{2,100}$/.test(sourceSlug)) return res.status(400).json({ ok: false, error: "شناسه منبع معتبر نیست." });
-    const client = await pool.connect();
+    let client;
     try {
+      client = await pool.connect();
       await client.query("BEGIN");
       const citizen = await client.query("SELECT citizen_id FROM world_citizens WHERE public_id=$1 AND account_status='active' FOR UPDATE", [citizenPublicId]);
       if (!citizen.rowCount) { await client.query("ROLLBACK"); return res.status(404).json({ ok: false, error: "شهروند فعال پیدا نشد." }); }
@@ -320,7 +323,7 @@ export function createOperatorRouter({ pool, getToken }) {
       await client.query("ROLLBACK").catch(() => {});
       console.error("World contribution submission failed:", error.message);
       return res.status(500).json({ ok: false, error: "ثبت مشارکت ناموفق بود." });
-    } finally { client.release(); }
+    } finally { client?.release(); }
   });
 
   router.patch("/world/contributions/:publicId/review", async (req, res) => {
@@ -333,8 +336,9 @@ export function createOperatorRouter({ pool, getToken }) {
     if (!allowedContributionReviews.has(status)) return res.status(400).json({ ok: false, error: "نتیجه بررسی معتبر نیست." });
     if (!Number.isInteger(points) || points < 0 || points > 1000 || (status !== "verified" && points !== 0)) return res.status(400).json({ ok: false, error: "امتیاز فقط برای مشارکت تأییدشده و بین صفر تا هزار مجاز است." });
     if (reviewerNote.length > 1000) return res.status(400).json({ ok: false, error: "یادداشت بازبین بیش از حد طولانی است." });
-    const client = await pool.connect();
+    let client;
     try {
+      client = await pool.connect();
       await client.query("BEGIN");
       const updated = await client.query(
         `UPDATE world_contributions
@@ -356,7 +360,7 @@ export function createOperatorRouter({ pool, getToken }) {
       await client.query("ROLLBACK").catch(() => {});
       console.error("World contribution review failed:", error.message);
       return res.status(500).json({ ok: false, error: "بازبینی مشارکت ناموفق بود." });
-    } finally { client.release(); }
+    } finally { client?.release(); }
   });
 
   router.get("/world/participation/audit", async (req, res) => {
