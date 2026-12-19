@@ -17,7 +17,7 @@ before(async () => {
       capturedLimit = params[0];
       if (sql.includes("FROM world_data_sources") && sql.includes("WHERE slug=$1")) {
         return params[0] === "openstreetmap"
-          ? { rowCount: 1, rows: [{ slug: "openstreetmap", display_name: "OpenStreetMap و مشارکت‌کنندگان", license_name: "ODbL 1.0", access_status: "public", verification_status: "verified", license_status: "reviewed", geometry_import_allowed: true }] }
+          ? { rowCount: 1, rows: [{ slug: "openstreetmap", display_name: "OpenStreetMap و مشارکت‌کنندگان", license_name: "ODbL 1.0", access_status: "public", verification_status: "verified", license_status: "reviewed", geometry_import_allowed: false }] }
           : { rowCount: 0, rows: [] };
       }
       if (sql.includes("FROM world_data_sources") && sql.includes("GROUP BY verification_status")) {
@@ -29,7 +29,7 @@ before(async () => {
       }
       if (sql.includes("COUNT(*)") && sql.includes("FROM world_data_sources")) return { rowCount: 1, rows: [{ count: 5 }] };
       if (sql.includes("FROM world_data_sources")) {
-        return { rowCount: 5, rows: [{ slug: "openstreetmap", display_name: "OpenStreetMap و مشارکت‌کنندگان", license_name: "ODbL 1.0", access_status: "public", verification_status: "verified", license_status: "reviewed", geometry_import_allowed: true }] };
+        return { rowCount: 5, rows: [{ slug: "openstreetmap", display_name: "OpenStreetMap و مشارکت‌کنندگان", license_name: "ODbL 1.0", access_status: "public", verification_status: "verified", license_status: "reviewed", geometry_import_allowed: false }] };
       }
       if (sql.includes("FROM world_systems") && sql.includes("WHERE slug=$1")) {
         return params[0] === "mobility"
@@ -258,7 +258,7 @@ test("data source detail returns attribution and license metadata", async () => 
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.source.slug, "openstreetmap");
-  assert.equal(body.source.geometry_import_allowed, true);
+  assert.equal(body.source.geometry_import_allowed, false);
 });
 
 test("unknown data source detail returns 404", async () => {
