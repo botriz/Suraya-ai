@@ -14,6 +14,7 @@ import { buildCapabilities } from "./health/capabilities.js";
 import { createAutonomousAgent } from "./ai/autonomous-agent.js";
 import { createAgentRouter } from "./routes/agent-api.js";
 import { createCustomerOrderRouter } from "./routes/customer-order-api.js";
+import { startCitySimulationScheduler } from "./world/city-agent-runtime.js";
 
 dotenv.config();
 
@@ -143,6 +144,8 @@ async function initializeDatabase() {
       await pool.query(worldHomesteads);
       const eastAzerbaijanAtlas = await readFile(path.join(__dirname, "migrations", "018_east_azerbaijan_province_atlas.sql"), "utf8");
       await pool.query(eastAzerbaijanAtlas);
+      const cityResidents = await readFile(path.join(__dirname, "migrations", "019_city_residents_industry_simulation.sql"), "utf8");
+      await pool.query(cityResidents);
       worldDatabaseReady = true;
       console.log("Suraya digital world schema ready");
     } catch (worldError) {
@@ -291,8 +294,10 @@ app.use((_req, res) => {
 });
 
 let stopAutonomousAgent = () => {};
+let stopCitySimulation = () => {};
 await initializeDatabase();
 if (databaseReady) stopAutonomousAgent = await autonomousAgent.start();
+if (worldDatabaseReady) stopCitySimulation = startCitySimulationScheduler({ pool, isReady: () => worldDatabaseReady });
 const server = app.listen(PORT, HOST, () => {
   console.log(`Suraya listening on ${HOST}:${server.address().port}`);
 });
@@ -300,6 +305,7 @@ const server = app.listen(PORT, HOST, () => {
 function shutdown(signal) {
   console.log(signal + " received; closing Suraya services");
   stopAutonomousAgent();
+  stopCitySimulation();
   server.close(async () => {
     try { if (pool) await pool.end(); } catch (error) {
       console.error("Database shutdown failed:", error.message);

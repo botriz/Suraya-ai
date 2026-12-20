@@ -14,7 +14,7 @@
 <div class="loading" id="loading"><div><b>ثریا · شهر زنده</b><p>در حال ساخت جهان سه‌بعدی تبریز…</p><span class="badge">WORLD BUILD 0.18</span></div></div>
 <header class="top">
  <div class="brand glass">ثریا <small>جهان سه‌بعدی · تبریز</small></div>
- <div class="top-actions"><button class="ui-btn" id="onlineBtn">ورود آنلاین</button><button class="ui-btn" id="chatBtn">گفت‌وگو</button><button class="ui-btn" id="mapBtn">نقشه</button><button class="ui-btn" id="questsBtn">مأموریت‌ها</button><button class="ui-btn" id="menuBtn">منو</button></div>
+ <div class="top-actions"><button class="ui-btn" id="onlineBtn">ورود آنلاین</button><button class="ui-btn" id="chatBtn">گفت‌وگو</button><button class="ui-btn" id="mapBtn">نقشه</button><button class="ui-btn" id="questsBtn">مأموریت‌ها</button><button class="ui-btn" id="residentBtn">شهروندان</button><button class="ui-btn" id="menuBtn">منو</button></div>
  <div class="profile glass"><div class="avatar">ش</div><div><b id="playerName">مهمان شهر</b><small id="playerLevel">سطح ۱ · کاوشگر تازه‌وارد</small><small id="onlineCount">بازیکنان آنلاین: ۰</small></div></div>
 </header>
 <section class="hud glass"><div class="hud-title">مأموریت فعال</div><div class="mission-name" id="questName">اولین قدم در شهر</div><div class="mission-desc" id="questText">به میدان مرکزی برو و با راهنمای شهر صحبت کن.</div><div class="xpbar"><i id="questProgress"></i></div><div class="hud-title" id="questCount">۰ از ۳ مرحله</div></section>
@@ -70,6 +70,72 @@ places.forEach(marker);
 // avatar with animated body
 const player=new THREE.Group();const body=new THREE.Group();player.add(body);const skin=new THREE.MeshStandardMaterial({color:0xd49d78}),coat=new THREE.MeshStandardMaterial({color:0x287f85,roughness:.65}),pants=new THREE.MeshStandardMaterial({color:0x243b59}),shoe=new THREE.MeshStandardMaterial({color:0xe0d5c2});cyl(.42,.48,1.1,coat,0,1.25,0,body,12);const head=new THREE.Mesh(new THREE.SphereGeometry(.38,16,12),skin);head.position.y=2.15;body.add(head);const hair=new THREE.Mesh(new THREE.SphereGeometry(.39,16,8,0,Math.PI*2,0,Math.PI*.56),new THREE.MeshStandardMaterial({color:0x25242b}));hair.position.y=2.27;body.add(hair);const legs=[];for(const x of [-.22,.22]){const pivot=new THREE.Group();pivot.position.set(x,.85,0);const leg=cyl(.15,.17,.85,pants,0,-.35,0,pivot,10);box(.34,.18,.52,shoe,0,-.78,.08,pivot);body.add(pivot);legs.push(pivot)}const armL=cyl(.12,.14,.8,coat,-.55,1.35,0,body),armR=cyl(.12,.14,.8,coat,.55,1.35,0,body);player.position.set(0,0,12);scene.add(player);
 const npcs=[];for(let i=0;i<7;i++){const n=new THREE.Group(),h=new THREE.Mesh(new THREE.SphereGeometry(.3,12,10),skin),b=new THREE.Mesh(new THREE.CapsuleGeometry(.25,.65,3,7),new THREE.MeshStandardMaterial({color:[0xb26a52,0x4f78a2,0x9272a8,0x648f72][i%4]}));h.position.y=1.45;b.position.y=.65;n.add(b,h);n.position.set(Math.sin(i*4)*18,0,Math.cos(i*3)*20);scene.add(n);npcs.push({mesh:n,phase:i*1.7,origin:n.position.clone()})}
+const cityResidents=[];
+const residentCenters={"tabriz-municipal-operations":[-12,9],"tabriz-smart-manufacturing-lab":[72,62],"tabriz-logistics-hub":[-78,-58],"tabriz-energy-environment-lab":[-72,62]};
+async function loadCityResidents(){
+ try{
+  const response=await fetch("/api/world/v1/game/residents",{cache:"no-store"}),data=await response.json();
+  if(!response.ok)return;
+  for(let i=0;i<(data.residents||[]).length;i++){
+   const resident=data.residents[i],center=residentCenters[resident.facility_slug]||[0,0],angle=i*2.399963,radius=3+(i%4)*1.8;
+   const group=new THREE.Group(),tone=[0x4f9b89,0x537db4,0xa77b55,0x8c6ba9][i%4];
+   const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.25,.68,3,7),new THREE.MeshStandardMaterial({color:tone,roughness:.72}));
+   torso.position.y=1.02;group.add(torso);
+   const face=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),new THREE.MeshStandardMaterial({color:0xc99170}));
+   face.position.y=1.72;group.add(face);
+   const badgeCanvas=document.createElement("canvas");badgeCanvas.width=320;badgeCanvas.height=72;
+   const badgeCtx=badgeCanvas.getContext("2d");badgeCtx.fillStyle="#071522e8";badgeCtx.fillRect(2,2,316,68);
+   badgeCtx.strokeStyle="#80e8d2";badgeCtx.strokeRect(2,2,316,68);badgeCtx.font="bold 25px sans-serif";
+   badgeCtx.textAlign="center";badgeCtx.fillStyle="#f1ffff";badgeCtx.fillText(String(resident.display_name).slice(0,16),160,46);
+   const badgeTexture=new THREE.CanvasTexture(badgeCanvas);badgeTexture.colorSpace=THREE.SRGBColorSpace;
+   const label=new THREE.Sprite(new THREE.SpriteMaterial({map:badgeTexture,transparent:true,depthTest:false}));
+   label.position.y=2.48;label.scale.set(3.1,.7,1);group.add(label);
+   const origin=new THREE.Vector3(center[0]+Math.cos(angle)*radius,0,center[1]+Math.sin(angle)*radius);
+   group.position.copy(origin);scene.add(group);
+   const npc={mesh:group,phase:i*1.41,origin,radius:1.6};npcs.push(npc);
+   cityResidents.push({data:resident,group,npc});
+  }
+ }catch{}
+}
+function openResidents(){
+ showSheet("شهروندان و صنعت مجازی","");
+ const root=$("sheetContent");root.replaceChildren();
+ const intro=missionElement("p","notice","ساکنان این شهر عامل‌های مجازی‌اند که وظایف شبیه‌سازی‌شده را زیر قواعد سامانهٔ مرکزی انجام می‌دهند؛ آن‌ها انسان واقعی یا نیروی کار کارخانهٔ واقعی نیستند.");root.append(intro);
+ const loading=missionElement("div","notice","در حال دریافت وضعیت شهر…");root.append(loading);
+ Promise.all([
+  fetch("/api/world/v1/game/residents",{cache:"no-store"}).then(r=>r.json()),
+  fetch("/api/world/v1/game/industry",{cache:"no-store"}).then(r=>r.json())
+ ]).then(([people,industry])=>{
+  loading.remove();
+  const summary=missionElement("div","quest", "ساکنان فعال: "+(people.count||0)+" · مراکز مجازی: "+((industry.facilities||[]).length));
+  root.append(summary);
+  for(const facility of industry.facilities||[]){
+   const card=missionElement("article","quest");
+   card.append(missionElement("b","",facility.display_name));
+   card.append(missionElement("small","",facility.resident_count+" شهروند مجازی · "+facility.facility_type+" · "+facility.operating_state));
+   root.append(card);
+  }
+  const heading=missionElement("h3","","شهروندان");
+  heading.style.fontSize="14px";root.append(heading);
+  for(const person of people.residents||[]){
+   const card=missionElement("article","quest");
+   card.append(missionElement("b","",person.display_name+" · "+person.profession));
+   card.append(missionElement("small","",person.facility_name+" · "+(person.current_task||"آمادهٔ انجام وظیفه")));
+   if(person.current_task)card.append(missionElement("small","", "پیشرفت وظیفه: "+person.task_progress+"٪"));
+   root.append(card);
+  }
+  const tasksHeading=missionElement("h3","","چرخهٔ کار مراکز");tasksHeading.style.fontSize="14px";root.append(tasksHeading);
+  for(const task of industry.workOrders||[]){
+   const card=missionElement("article","quest");
+   card.append(missionElement("b","",task.title));
+   card.append(missionElement("small","",task.facility_name+" · "+task.status+" · "+task.progress+"٪"));
+   root.append(card);
+  }
+  root.append(missionElement("p","notice","حالت اجرا: "+(industry.control?.autonomy_mode||"نامشخص")+"؛ هیچ دستگاه، حساب، پول یا خدمت بیرونی تحت کنترل این عامل‌ها نیست."));
+ }).catch(()=>{loading.textContent="وضعیت شهر در دسترس نیست؛ بعداً دوباره تلاش کن."});
+}
+$("residentBtn").onclick=openResidents;
+loadCityResidents();
 const remotePlayers=new Map();
 function createRemoteAvatar(p){
  const group=new THREE.Group(),coatMat=new THREE.MeshStandardMaterial({color:0x9bafff,roughness:.7}),headMat=new THREE.MeshStandardMaterial({color:0xd5a27e});

@@ -119,7 +119,11 @@ test("manifest keeps autonomous execution and payments disabled", async () => {
   assert.equal(body.manifest.activation.autonomousActions, false);
   assert.equal(body.manifest.activation.realPayments, false);
   assert.equal(body.manifest.firstPlannedCity.name, "Tabriz");
-  assert.equal(body.manifest.worldVersion, "0.21.0");
+  assert.equal(body.manifest.worldVersion, "0.22.0");
+  assert.equal(body.manifest.activation.simulatedResidents, true);
+  assert.equal(body.manifest.activation.virtualIndustry, true);
+  assert.equal(body.manifest.activation.citySimulationRuntime, true);
+  assert.equal(body.manifest.activation.realWorldControl, false);
   assert.equal(body.manifest.activation.worldExplorer, true);
   assert.equal(body.manifest.activation.municipalDistricts, true);
   assert.equal(body.manifest.activation.entityDetails, true);
@@ -298,7 +302,7 @@ test("world metrics expose data quality and disabled live operations", async () 
   const response = await fetch(`${baseUrl}/metrics`);
   const body = await response.json();
   assert.equal(response.status, 200);
-  assert.equal(body.worldVersion, "0.21.0");
+  assert.equal(body.worldVersion, "0.22.0");
   assert.equal(body.counts.citySystems, 12);
   assert.equal(body.counts.dataSources, 5);
   assert.equal(body.quality.liveCityDataAvailable, false);
@@ -443,4 +447,21 @@ test("events endpoint fails closed when storage is unavailable", async () => {
   } finally {
     await new Promise((resolve, reject) => isolated.close((error) => error ? reject(error) : resolve()));
   }
+});
+
+
+test("virtual residents and industry APIs are public read-only simulation views", async () => {
+  const residentsResponse = await fetch(`${baseUrl}/game/residents`);
+  const residents = await residentsResponse.json();
+  assert.equal(residentsResponse.status, 200);
+  assert.equal(residents.ok, true);
+  assert.equal(residents.simulationOnly, true);
+  assert.equal(residents.realWorldIdentity, false);
+
+  const industryResponse = await fetch(`${baseUrl}/game/industry`);
+  const industry = await industryResponse.json();
+  assert.equal(industryResponse.status, 200);
+  assert.equal(industry.ok, true);
+  assert.equal(industry.simulationOnly, true);
+  assert.equal(industry.realWorldControl, false);
 });
