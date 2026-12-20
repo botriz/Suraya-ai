@@ -72,7 +72,7 @@ test("3D city renders centrally simulated virtual residents and industry status"
 });
 
 test("mobile game HUD stays compact and opens a character studio",()=>{
- for(const token of ['id="characterBtn"','id="profileBtn"','class="quest-chip','class="resource-chip"','function openCharacterStudio(','const archetypes={wind:','water:','nature:','fire:','level<min','suraya-character-style','human-proportioned stylized hero rig','const armPivots=[]']){
+ for(const token of ['id="characterBtn"','id="profileBtn"','class="quest-chip','class="resource-chip glass"','function openCharacterStudio(','const archetypes={wind:','water:','nature:','fire:','level<min','suraya-character-style','human-proportioned stylized hero rig','const armPivots=[]']){
   assert.ok(html.includes(token),`Missing character studio feature: ${token}`);
  }
  assert.doesNotMatch(html,/<section class="hud glass">/);
