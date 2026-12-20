@@ -3,7 +3,7 @@ import { writeFile } from "node:fs/promises";
 export const EAST_AZERBAIJAN_BBOX = { south: 36.8, west: 44.0, north: 40.0, east: 47.7 };
 export const EAST_AZERBAIJAN_OSM_RELATION_ID = 2232180;
 export const TABRIZ_BBOX = EAST_AZERBAIJAN_BBOX;
-const OVERPASS_ENDPOINT = "https://overpass-api.de/api/interpreter";
+export const OVERPASS_ENDPOINTS = [\n  "https://overpass.kumi.systems/api/interpreter",\n  "https://overpass-api.de/api/interpreter"\n];
 
 export function buildOverpassQuery() {
   return `[out:json][timeout:60];
@@ -130,18 +130,30 @@ export function auditOverpassPayload(payload) {
   };
 }
 
-export async function fetchOverpassAudit({ endpoint = OVERPASS_ENDPOINT, fetchImpl = fetch } = {}) {
-  const response = await fetchImpl(endpoint, {
-    method: "POST",
-    headers: {
-      "content-type": "application/x-www-form-urlencoded;charset=UTF-8",
-      "user-agent": "Suraya-World-Geography-Audit/1.2 (read-only)"
-    },
-    body: new URLSearchParams({ data: buildOverpassQuery() }),
-    signal: AbortSignal.timeout(75000)
-  });
-  if (!response.ok) throw new Error(`Overpass پاسخ HTTP ${response.status} برگرداند.`);
-  return auditOverpassPayload(await response.json());
+export async function fetchOverpassAudit({ endpoint, endpoints = OVERPASS_ENDPOINTS, fetchImpl = fetch } = {}) {
+  const targets = endpoint ? [endpoint] : endpoints;
+  let lastError = null;
+  for (const target of targets) {
+    try {
+      const response = await fetchImpl(target, {
+        method: "POST",
+        headers: {
+          "content-type": "application/x-www-form-urlencoded;charset=UTF-8",
+          "user-agent": "Suraya-World-Geography-Audit/1.3 (read-only)"
+        },
+        body: new URLSearchParams({ data: buildOverpassQuery() }),
+        signal: AbortSignal.timeout(45000)
+      });
+      if (!response.ok) {
+        const detail = typeof response.text === "function" ? (await response.text()).slice(0, 400) : "";
+        throw new Error(`HTTP ${response.status}${detail ? `: ${detail}` : ""}`);
+      }
+      return auditOverpassPayload(await response.json());
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw new Error(`همهٔ سرورهای Overpass ناموفق بودند: ${lastError?.message || "خطای نامشخص"}`);
 }
 
 async function main() {
