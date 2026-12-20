@@ -18,7 +18,7 @@ const manifest = {
     selfControlledIdentity: true, identityProofOfPossession: true, privateKeyServerStorage: false, realWorldIdentityVerification: false, identityRecovery: true, identityRevocation: true,
     participationPublicFeed: true, contributionModeration: true, reputationPoints: true, reputationScoringPolicy: true, humanReviewForReputation: true,
     financialValue: false, virtualLedger: false, realPayments: false,
-    characters: true, cityActivityCatalog: true, reviewedGameProgression: true, gameActivityHumanReview: true, gamePerksVirtualOnly: true, threeDimensionalCity: true, playableCityPrototype: true, realTimeMultiplayer: false, onlinePlayerPresence: true, proximityChat: true, presenceTransport: "http-polling", persistentWorldBuilding: false, liveEconomy: false, autonomousActions: false
+    characters: true, cityActivityCatalog: true, reviewedGameProgression: true, gameActivityHumanReview: true, gamePerksVirtualOnly: true, threeDimensionalCity: true, playableCityPrototype: true, realTimeMultiplayer: false, onlinePlayerPresence: true, cityChat: true, proximityChat: false, presenceTransport: "http-polling", persistentWorldBuilding: false, liveEconomy: false, autonomousActions: false
   }
 };
 
@@ -908,7 +908,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
     let client;
     try{
       client=await pool.connect();await client.query("BEGIN");
-      const match=await client.query("SELECT challenge.challenge_hash,citizen.citizen_id,citizen.key_fingerprint,citizen.account_status FROM world_identity_challenges challenge JOIN world_citizens citizen ON citizen.key_fingerprint=challenge.key_fingerprint WHERE challenge.challenge_id=$1 AND challenge.purpose='game-session' AND challenge.consumed_at IS NULL AND challenge.expires_at>NOW() FOR UPDATE OF challenge,citizen",[challengeId]);
+      const match=await client.query("SELECT challenge.challenge_hash,citizen.citizen_id,citizen.key_fingerprint,citizen.account_status,citizen.public_id,citizen.public_alias,character.character_name,character.archetype,character.level FROM world_identity_challenges challenge JOIN world_citizens citizen ON citizen.key_fingerprint=challenge.key_fingerprint JOIN world_game_characters character ON character.citizen_id=citizen.citizen_id WHERE challenge.challenge_id=$1 AND challenge.purpose='game-session' AND challenge.consumed_at IS NULL AND challenge.expires_at>NOW() FOR UPDATE OF challenge,citizen",[challengeId]);
       if(!match.rowCount||match.rows[0].challenge_hash.trim()!==proof.challengeHash||match.rows[0].account_status!=="active"){
         await client.query("ROLLBACK");return res.status(401).json({ok:false,error:"چالش نشست آنلاین نامعتبر یا منقضی است."});
       }
@@ -925,7 +925,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
       await client.query("UPDATE world_identity_challenges SET consumed_at=NOW() WHERE challenge_id=$1",[challengeId]);
       await appendIdentityAudit(client,"game.online_session_started",citizen.citizen_id,{sessionId:session.rows[0].session_id});
       await client.query("COMMIT");
-      return res.set("Cache-Control","no-store").json({ok:true,sessionToken,expiresAt:session.rows[0].expires_at,note:"نشست آنلاین ۲۴ ساعته است؛ فقط هش توکن در پایگاه داده نگهداری می‌شود."});
+      return res.set("Cache-Control","no-store").json({ok:true,sessionToken,expiresAt:session.rows[0].expires_at,player:{public_id:citizen.public_id,public_alias:citizen.public_alias,character_name:citizen.character_name,archetype:citizen.archetype,level:citizen.level},note:"نشست آنلاین ۲۴ ساعته است؛ فقط هش توکن در پایگاه داده نگهداری می‌شود."});
     }catch(error){if(client)await client.query("ROLLBACK").catch(()=>{});return publicError(res,error,"ساخت نشست آنلاین ناموفق بود.");}
     finally{client?.release();}
   });
