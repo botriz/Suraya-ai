@@ -19,6 +19,8 @@ test("game page requests opt-in before analytics and provides direct feedback", 
   assert.match(page, /insightReject/);
   assert.match(page, /suraya_insights/);
   assert.match(page, /insightFeedbackForm/);
+  assert.match(page, /insightPrivacyDelete/);
+  assert.match(page, /visitor\//);
   assert.match(page, /\/api\/world\/v1\/insights\/events/);
   assert.match(page, /\/api\/world\/v1\/insights\/feedback/);
   assert.match(page, /7776000/);
