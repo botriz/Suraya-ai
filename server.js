@@ -148,6 +148,8 @@ async function initializeDatabase() {
       await pool.query(cityResidents);
       const provincialLife = await readFile(path.join(__dirname, "migrations", "020_provincial_life_travel_network.sql"), "utf8");
       await pool.query(provincialLife);
+      const countySeatReferencePoints = await readFile(path.join(__dirname, "migrations", "021_east_azerbaijan_county_seat_reference_points.sql"), "utf8");
+      await pool.query(countySeatReferencePoints);
       worldDatabaseReady = true;
       console.log("Suraya digital world schema ready");
     } catch (worldError) {

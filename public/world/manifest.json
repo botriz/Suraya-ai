@@ -1,6 +1,6 @@
 {
   "world": "Suraya",
-  "version": "0.23.0",
+  "version": "0.24.0",
   "stage": "provincial-playable-prototype",
   "defaultLocale": "fa-IR",
   "availableLocales": [
@@ -54,6 +54,8 @@
     "provincialTravel": true,
     "virtualResidents": true,
     "virtualIndustry": true,
+    "countySeatReferencePoints": true,
+    "countySeatReferencePointCount": 23,
     "regionalPresence": true,
     "avatars": true,
     "worldLedger": false,
