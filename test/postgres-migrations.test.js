@@ -34,6 +34,7 @@ test("PostgreSQL migrations are repeatable and support order-event persistence",
     const agentMigration = await readFile(new URL("../migrations/004_autonomous_agent.sql", import.meta.url), "utf8");
     const provinceAtlasMigration = await readFile(new URL("../migrations/018_east_azerbaijan_province_atlas.sql", import.meta.url), "utf8");
     const citySimulationMigration = await readFile(new URL("../migrations/019_city_residents_industry_simulation.sql", import.meta.url), "utf8");
+    const worldSystemsMigration = await readFile(new URL("../migrations/008_world_systems_catalog.sql", import.meta.url), "utf8");
     const citizenLedgerMigration = await readFile(new URL("../migrations/012_world_citizen_participation_ledger.sql", import.meta.url), "utf8");
     const identityMigration = await readFile(new URL("../migrations/013_world_self_controlled_identity.sql", import.meta.url), "utf8");
     const identityRevocationMigration = await readFile(new URL("../migrations/014_world_identity_revocation.sql", import.meta.url), "utf8");
@@ -47,6 +48,7 @@ test("PostgreSQL migrations are repeatable and support order-event persistence",
     await client.query(provinceAtlasMigration);
     await client.query(citySimulationMigration);
     await client.query(agentMigration);
+    await client.query(worldSystemsMigration);
     await client.query(citizenLedgerMigration);
     await client.query(identityMigration);
     await client.query(identityRevocationMigration);
