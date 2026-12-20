@@ -67,8 +67,45 @@ for(let i=0;i<34;i++){const x=-105+(i*37)%210,z=-100+((i*61)%200);if(Math.abs(x)
 const places=[{id:"square",name:"میدان مرکزی",desc:"قلب شهر؛ اینجا نقطه آغاز سفر توست.",x:0,z:0,color:0x7debd4,kind:"guide"},{id:"bazaar",name:"بازار بزرگ",desc:"بازار تاریخی؛ مرکز تجارت، گفت‌وگو و کشف داستان‌های شهر.",x:0,z:-25,color:0xffcf78,kind:"market"},{id:"park",name:"پارک ائل‌گلی",desc:"فضای سبز و آرامش شهر؛ نقطه مأموریت محیط‌زیست.",x:-46,z:42,color:0x80e6a8,kind:"park"},{id:"workshop",name:"کارگاه سازندگان",desc:"جایی برای ساخت محله‌ها، سازه‌ها و پروژه‌های گروهی.",x:39,z:28,color:0x9bb8ff,kind:"build"},{id:"observatory",name:"رصدخانه شهر",desc:"اینجا وضعیت و رویدادهای جهان را دنبال کن.",x:-38,z:-37,color:0xc2a5ff,kind:"view"}];
 const interactables=[];function marker(p){const group=new THREE.Group();group.position.set(p.x,0,p.z);const ring=new THREE.Mesh(new THREE.TorusGeometry(2.15,.12,8,36),new THREE.MeshStandardMaterial({color:p.color,emissive:p.color,emissiveIntensity:1.5}));ring.rotation.x=Math.PI/2;ring.position.y=.35;group.add(ring);const orb=new THREE.Mesh(new THREE.OctahedronGeometry(.8),new THREE.MeshStandardMaterial({color:p.color,emissive:p.color,emissiveIntensity:1.8,metalness:.4,roughness:.2}));orb.position.y=3;group.add(orb);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.04,.3,4,8,1,true),new THREE.MeshBasicMaterial({color:p.color,transparent:true,opacity:.24}));beam.position.y=2;group.add(beam);scene.add(group);interactables.push({data:p,group,orb})}
 places.forEach(marker);
-// avatar with animated body
-const player=new THREE.Group();const body=new THREE.Group();player.add(body);const skin=new THREE.MeshStandardMaterial({color:0xd49d78}),coat=new THREE.MeshStandardMaterial({color:0x287f85,roughness:.65}),pants=new THREE.MeshStandardMaterial({color:0x243b59}),shoe=new THREE.MeshStandardMaterial({color:0xe0d5c2});cyl(.42,.48,1.1,coat,0,1.25,0,body,12);const head=new THREE.Mesh(new THREE.SphereGeometry(.38,16,12),skin);head.position.y=2.15;body.add(head);const hair=new THREE.Mesh(new THREE.SphereGeometry(.39,16,8,0,Math.PI*2,0,Math.PI*.56),new THREE.MeshStandardMaterial({color:0x25242b}));hair.position.y=2.27;body.add(hair);const legs=[];for(const x of [-.22,.22]){const pivot=new THREE.Group();pivot.position.set(x,.85,0);const leg=cyl(.15,.17,.85,pants,0,-.35,0,pivot,10);box(.34,.18,.52,shoe,0,-.78,.08,pivot);body.add(pivot);legs.push(pivot)}const armL=cyl(.12,.14,.8,coat,-.55,1.35,0,body),armR=cyl(.12,.14,.8,coat,.55,1.35,0,body);player.position.set(0,0,12);scene.add(player);
+// Human-proportioned player rig with articulated limbs and facial details.
+const player=new THREE.Group(),body=new THREE.Group();player.add(body);
+const playerMaterials={
+ skin:new THREE.MeshStandardMaterial({color:0xc98f6c,roughness:.82}),
+ coat:new THREE.MeshStandardMaterial({color:0x263e58,roughness:.62}),
+ pants:new THREE.MeshStandardMaterial({color:0x26334a,roughness:.82}),
+ shoe:new THREE.MeshStandardMaterial({color:0xe5e2d9,roughness:.7}),
+ hair:new THREE.MeshStandardMaterial({color:0x30313c,roughness:.48}),
+ accent:new THREE.MeshStandardMaterial({color:0x75dfcf,metalness:.18,roughness:.38}),
+ eye:new THREE.MeshStandardMaterial({color:0x182b3b,roughness:.3})
+};
+const capsule=(radius,length,material,parent,x,y,z)=>{const m=new THREE.Mesh(new THREE.CapsuleGeometry(radius,length,5,12),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m};
+const torso=capsule(.34,.62,playerMaterials.coat,body,0,1.42,0);torso.scale.set(1.13,1.08,.72);
+const pelvis=box(.52,.3,.34,playerMaterials.pants,0,.91,0,body);
+const neck=cyl(.105,.12,.19,playerMaterials.skin,0,1.91,0,body,16);
+const head=new THREE.Mesh(new THREE.SphereGeometry(1,24,20),playerMaterials.skin);head.scale.set(.245,.32,.225);head.position.set(0,2.18,0);head.castShadow=true;body.add(head);
+const ears=[];for(const x of [-.245,.245]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.065,12,10),playerMaterials.skin);ear.scale.set(.55,1,.65);ear.position.set(x,2.19,0);body.add(ear);ears.push(ear)}
+const hairCap=new THREE.Mesh(new THREE.SphereGeometry(1,24,16,0,Math.PI*2,0,Math.PI*.56),playerMaterials.hair);hairCap.scale.set(.25,.34,.23);hairCap.position.set(0,2.25,-.018);body.add(hairCap);
+const fringe=mesh(new THREE.BoxGeometry(.31,.09,.13),playerMaterials.hair,body,0,2.39,.12);
+const eyes=[];for(const x of [-.085,.085]){const eye=mesh(new THREE.SphereGeometry(.027,10,8),playerMaterials.eye,body,x,2.2,.205);eyes.push(eye)}
+const nose=mesh(new THREE.SphereGeometry(.035,10,8),playerMaterials.skin,body,0,2.13,.22);nose.scale.set(.75,.85,.8);
+const mouth=mesh(new THREE.BoxGeometry(.07,.012,.012),playerMaterials.eye,body,0,2.075,.211);
+const shoulderGeo=new THREE.SphereGeometry(.15,14,12),armGeo=new THREE.CapsuleGeometry(.085,.42,5,10);
+for(const x of [-.36,.36]){const sh=new THREE.Mesh(shoulderGeo,playerMaterials.coat);sh.position.set(x,1.72,0);body.add(sh)}
+const armL=new THREE.Group(),armR=new THREE.Group();
+for(const [arm,x] of [[armL,-.39],[armR,.39]]){arm.position.set(x,1.68,0);const upper=new THREE.Mesh(armGeo,playerMaterials.coat);upper.position.y=-.25;upper.castShadow=true;arm.add(upper);const fore=capsule(.07,.32,playerMaterials.skin,arm,0,-.62,.015);const hand=mesh(new THREE.SphereGeometry(.085,12,10),playerMaterials.skin,arm,0,-.84,.025);body.add(arm)}
+const legs=[];
+for(const x of [-.145,.145]){
+ const pivot=new THREE.Group();pivot.position.set(x,.86,0);
+ const thigh=capsule(.105,.38,playerMaterials.pants,pivot,0,-.24,0);
+ const shin=capsule(.085,.34,playerMaterials.pants,pivot,0,-.59,.015);
+ const boot=mesh(new THREE.BoxGeometry(.22,.14,.38),playerMaterials.shoe,pivot,0,-.82,.085);
+ const sole=mesh(new THREE.BoxGeometry(.23,.035,.39),playerMaterials.accent,pivot,0,-.895,.085);
+ body.add(pivot);legs.push(pivot);
+}
+const belt=mesh(new THREE.BoxGeometry(.43,.07,.29),playerMaterials.accent,body,0,1.05,.02);
+const collar=mesh(new THREE.ConeGeometry(.15,.24,4),playerMaterials.accent,body,0,1.78,.16);collar.rotation.x=Math.PI;
+const backpack=mesh(new THREE.BoxGeometry(.34,.43,.16),playerMaterials.accent,body,0,1.43,-.23);
+player.position.set(0,0,12);scene.add(player);
 const npcs=[];for(let i=0;i<7;i++){const n=new THREE.Group(),h=new THREE.Mesh(new THREE.SphereGeometry(.3,12,10),skin),b=new THREE.Mesh(new THREE.CapsuleGeometry(.25,.65,3,7),new THREE.MeshStandardMaterial({color:[0xb26a52,0x4f78a2,0x9272a8,0x648f72][i%4]}));h.position.y=1.45;b.position.y=.65;n.add(b,h);n.position.set(Math.sin(i*4)*18,0,Math.cos(i*3)*20);scene.add(n);npcs.push({mesh:n,phase:i*1.7,origin:n.position.clone()})}
 const cityResidents=[];
 const residentCenters={"tabriz-municipal-operations":[-12,9],"tabriz-smart-manufacturing-lab":[72,62],"tabriz-logistics-hub":[-78,-58],"tabriz-energy-environment-lab":[-72,62]};
