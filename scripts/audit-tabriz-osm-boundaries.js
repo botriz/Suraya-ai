@@ -1,18 +1,22 @@
 import { writeFile } from "node:fs/promises";
 
 export const EAST_AZERBAIJAN_BBOX = { south: 36.8, west: 44.0, north: 40.0, east: 47.7 };
+export const EAST_AZERBAIJAN_OSM_RELATION_ID = 2232180;
 export const TABRIZ_BBOX = EAST_AZERBAIJAN_BBOX;
 const OVERPASS_ENDPOINT = "https://overpass-api.de/api/interpreter";
 
 export function buildOverpassQuery() {
-  const { south, west, north, east } = EAST_AZERBAIJAN_BBOX;
-  const bbox = `(${south},${west},${north},${east})`;
-  return `[out:json][timeout:60];(
- relation["boundary"="administrative"]["admin_level"~"^(4|6|8|10)$"]${bbox};
- way["boundary"="administrative"]["admin_level"~"^(4|6|8|10)$"]${bbox};
- relation["place"~"^(county|city|town|district)$"]${bbox};
- way["place"~"^(county|city|town|district)$"]${bbox};
-);out center geom;`;
+  return `[out:json][timeout:60];
+rel(${EAST_AZERBAIJAN_OSM_RELATION_ID});
+map_to_area->.eastAzerbaijan;
+(
+ relation["boundary"="administrative"]["admin_level"~"^(4|5|6|7|8|9|10)$"](area.eastAzerbaijan);
+ way["boundary"="administrative"]["admin_level"~"^(4|5|6|7|8|9|10)$"](area.eastAzerbaijan);
+ relation["place"~"^(county|city|town|district|suburb|village)$"](area.eastAzerbaijan);
+ way["place"~"^(county|city|town|district|suburb|village)$"](area.eastAzerbaijan);
+ node["place"~"^(county|city|town|district|suburb|village)$"](area.eastAzerbaijan);
+);
+out center geom;`;
 }
 
 function normalizeDigits(value) {
@@ -32,9 +36,11 @@ function districtNumber(tags = {}) {
 function candidateType(tags = {}) {
   const level = String(tags.admin_level || "");
   if (level === "4") return "province";
-  if (level === "6" || tags.place === "county") return "county";
-  if (level === "8" || ["city", "town"].includes(tags.place)) return "city";
-  if (level === "10" || tags.place === "district") return "district";
+  if (["5", "6"].includes(level) || tags.place === "county") return "county";
+  if (level === "7" || ["city", "town"].includes(tags.place)) return "city";
+  if (level === "8" || tags.place === "village") return "village";
+  if (["9", "10"].includes(level) || tags.place === "district") return "district";
+  if (tags.place === "suburb") return "suburb";
   return "other";
 }
 
@@ -61,6 +67,8 @@ export function auditOverpassPayload(payload) {
     const number = districtNumber(tags);
     const geometry = geometryStats(element);
     const name = tags["name:fa"] || tags.name || tags.official_name || tags["name:en"] || null;
+    const center = element.center || (Number.isFinite(element.lat) && Number.isFinite(element.lon)
+      ? { lat: element.lat, lon: element.lon } : null);
     return {
       osmType: element.type,
       osmId: element.id,
@@ -72,10 +80,10 @@ export function auditOverpassPayload(payload) {
       adminLevel: tags.admin_level || null,
       boundary: tags.boundary || null,
       place: tags.place || null,
-      center: element.center || null,
+      center,
       geometryReview: element.type === "relation"
         ? (geometry.outerMemberCount > 0 && geometry.outerMembersWithGeometry === geometry.outerMemberCount ? "outer-members-present-review-topology" : "incomplete-or-missing-outer-member-geometry")
-        : (geometry.closedWay ? "closed-way-review-topology" : "open-or-incomplete-way"),
+        : (element.type === "way" && geometry.closedWay ? "closed-way-review-topology" : "node-or-open-way-review"),
       ...geometry
     };
   });
@@ -89,18 +97,27 @@ export function auditOverpassPayload(payload) {
     license: "ODbL 1.0",
     attribution: "© OpenStreetMap contributors",
     bbox: EAST_AZERBAIJAN_BBOX,
-    queryScope: "East Azerbaijan province bounding box; administrative levels 4/6/8/10 and place county/city/town/district; candidate discovery only",
+    scopeBoundary: {
+      osmType: "relation",
+      osmId: EAST_AZERBAIJAN_OSM_RELATION_ID,
+      osmUrl: `https://www.openstreetmap.org/relation/${EAST_AZERBAIJAN_OSM_RELATION_ID}`,
+      method: "Overpass relation-to-area spatial filter",
+      independentlyVerified: false
+    },
+    queryScope: "Candidates spatially filtered inside the OSM East Azerbaijan province relation area; admin levels 4-10 and place county/city/town/district/suburb/village; discovery only",
     totals: {
       osmElements: candidates.length,
       namedCandidates: candidates.filter(item => item.name).length,
       provinceCandidates: count("province"),
       countyCandidates: count("county"),
       cityCandidates: count("city"),
+      villageCandidates: count("village"),
       districtCandidates: count("district"),
+      suburbCandidates: count("suburb"),
       otherCandidates: count("other"),
-      numberedTabrizDistrictCandidates: numberedDistricts.length,
-      distinctTabrizDistrictNumbers: numbers.length,
-      completeTabrizDistrictNumberCoverage: missingDistrictNumbers.length === 0,
+      numberedDistrictCandidates: numberedDistricts.length,
+      distinctDistrictNumbers: numbers.length,
+      completeDistrictNumberCoverage: missingDistrictNumbers.length === 0,
       candidatesWithAnyGeometry: candidates.filter(item => item.geometryNodes > 0).length,
       candidatesWithOuterRelationMembers: candidates.filter(item => item.outerMemberCount > 0).length
     },
@@ -109,7 +126,7 @@ export function auditOverpassPayload(payload) {
     candidates,
     reviewRequired: true,
     importPerformed: false,
-    note: "این گزارش فقط نامزدهای OSM را کشف می‌کند. نام، سطح اداری و هندسه باید با منابع معتبر تطبیق داده شوند؛ وجود مختصات اعضا به‌تنهایی توپولوژی یا صحت مرز را ثابت نمی‌کند."
+    note: "محدودهٔ جست‌وجو از رابطهٔ استانی OSM گرفته شده و خودش نیز باید مستقل بررسی شود. این گزارش فقط نامزدها را کشف می‌کند؛ نام، سطح اداری و هندسه قبل از هرگونه ورود به جهان باید با منابع معتبر تطبیق داده شوند."
   };
 }
 
@@ -118,7 +135,7 @@ export async function fetchOverpassAudit({ endpoint = OVERPASS_ENDPOINT, fetchIm
     method: "POST",
     headers: {
       "content-type": "application/x-www-form-urlencoded;charset=UTF-8",
-      "user-agent": "Suraya-World-Geography-Audit/1.1 (read-only)"
+      "user-agent": "Suraya-World-Geography-Audit/1.2 (read-only)"
     },
     body: new URLSearchParams({ data: buildOverpassQuery() }),
     signal: AbortSignal.timeout(75000)
@@ -130,19 +147,19 @@ export async function fetchOverpassAudit({ endpoint = OVERPASS_ENDPOINT, fetchIm
 async function main() {
   const report = await fetchOverpassAudit();
   const output = process.argv[2] || "east-azerbaijan-osm-geography-audit.json";
-  await writeFile(output, JSON.stringify(report, null, 2) + "\\n", "utf8");
+  await writeFile(output, JSON.stringify(report, null, 2) + "\n", "utf8");
   process.stdout.write(JSON.stringify({
     output,
     totals: report.totals,
     foundDistrictNumbers: report.foundDistrictNumbers,
     missingDistrictNumbers: report.missingDistrictNumbers,
     importPerformed: false
-  }, null, 2) + "\\n");
+  }, null, 2) + "\n");
 }
 
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
   main().catch(error => {
-    process.stderr.write(`OSM geography audit failed: ${error.message}\\n`);
+    process.stderr.write(`OSM geography audit failed: ${error.message}\n`);
     process.exitCode = 1;
   });
 }
