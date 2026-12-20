@@ -31,6 +31,7 @@ test("PostgreSQL migrations are repeatable and support order-event persistence",
     const revenueMigration = await readFile(new URL("../migrations/002_revenue_operations.sql", import.meta.url), "utf8");
     const worldMigration = await readFile(new URL("../migrations/001_world_foundation.sql", import.meta.url), "utf8");
     const agentMigration = await readFile(new URL("../migrations/004_autonomous_agent.sql", import.meta.url), "utf8");
+    const provinceAtlasMigration = await readFile(new URL("../migrations/018_east_azerbaijan_province_atlas.sql", import.meta.url), "utf8");
     const citySimulationMigration = await readFile(new URL("../migrations/019_city_residents_industry_simulation.sql", import.meta.url), "utf8");
     const citizenLedgerMigration = await readFile(new URL("../migrations/012_world_citizen_participation_ledger.sql", import.meta.url), "utf8");
     const identityMigration = await readFile(new URL("../migrations/013_world_self_controlled_identity.sql", import.meta.url), "utf8");
@@ -41,9 +42,8 @@ test("PostgreSQL migrations are repeatable and support order-event persistence",
 
     await client.query(revenueMigration);
     await client.query(worldMigration);
-    await client.query("INSERT INTO world_regions(slug,display_name,region_type,lifecycle_status) VALUES ('east-azerbaijan','آذربایجان شرقی','province','published')");
-    await client.query("INSERT INTO world_regions(slug,display_name,region_type,parent_region_id,lifecycle_status) SELECT seed.slug,seed.name,'county',province.region_id,'published' FROM (VALUES ('tabriz-county','شهرستان تبریز'),('maragheh-county','شهرستان مراغه')) seed(slug,name) CROSS JOIN world_regions province WHERE province.slug='east-azerbaijan'");
-    await client.query("INSERT INTO world_regions(slug,display_name,region_type,parent_region_id,lifecycle_status) SELECT seed.slug,seed.name,'city',county.region_id,'published' FROM (VALUES ('tabriz','تبریز','tabriz-county'),('maragheh','مراغه','maragheh-county')) seed(slug,name,county_slug) JOIN world_regions county ON county.slug=seed.county_slug");
+    await client.query("INSERT INTO world_regions(slug,display_name,region_type,lifecycle_status) VALUES ('tabriz','تبریز','city','published')");
+    await client.query(provinceAtlasMigration);
     await client.query(citySimulationMigration);
     await client.query(agentMigration);
     await client.query(citizenLedgerMigration);
@@ -54,6 +54,7 @@ test("PostgreSQL migrations are repeatable and support order-event persistence",
     await client.query(provincialLifeMigration);
     await client.query(revenueMigration);
     await client.query(worldMigration);
+    await client.query(provinceAtlasMigration);
     await client.query(citySimulationMigration);
     await client.query(agentMigration);
     await client.query(citizenLedgerMigration);
