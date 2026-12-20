@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { Script } from "node:vm";
 
 const page = await readFile(new URL("../public/world/province.html", import.meta.url), "utf8");
 const api = await readFile(new URL("../world/world-api.js", import.meta.url), "utf8");
@@ -58,4 +59,11 @@ test("game clock uses real Tehran time and paid currency is not advertised as ac
   assert.match(api,/customizableTouchAndKeyboardControls: true/);
   assert.match(manifest,/"version": "0\.25\.0"/);
   assert.match(manifest,/"realPayments": false/);
+});
+
+test("province inline module parses as valid JavaScript", () => {
+  const match = page.match(/<script type="module">([\\s\\S]*?)<\\/script>/);
+  assert.ok(match, "province module script exists");
+  const source = match[1].replace(/^import\\s+.*?;\\s*$/gm, "");
+  assert.doesNotThrow(() => new Script(source, { filename: "province.html#module" }));
 });
