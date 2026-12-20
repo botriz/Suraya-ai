@@ -18,7 +18,7 @@ const manifest = {
     selfControlledIdentity: true, identityProofOfPossession: true, privateKeyServerStorage: false, realWorldIdentityVerification: false, identityRecovery: true, identityRevocation: true,
     participationPublicFeed: true, contributionModeration: true, reputationPoints: true, reputationScoringPolicy: true, humanReviewForReputation: true,
     financialValue: false, virtualLedger: false, realPayments: false,
-    characters: true, cityActivityCatalog: true, reviewedGameProgression: true, gameActivityHumanReview: true, gamePerksVirtualOnly: true, threeDimensionalCity: true, playableCityPrototype: true, realTimeMultiplayer: false, onlinePlayerPresence: true, cityChat: true, proximityChat: false, presenceTransport: "http-polling", persistentWorldBuilding: true, personalHomesteads: true, virtualAssetTransferability: false, liveEconomy: false, simulatedResidents: true, virtualIndustry: true, citySimulationRuntime: true, provincialTravel: true, regionalPresence: true, countyServiceHubs: true, virtualResidentCount: 46, realWorldControl: false, autonomousActions: false
+    characters: true, cityActivityCatalog: true, reviewedGameProgression: true, gameActivityHumanReview: true, gamePerksVirtualOnly: true, threeDimensionalCity: true, playableCityPrototype: true, realTimeMultiplayer: false, onlinePlayerPresence: true, cityChat: true, proximityChat: false, presenceTransport: "http-polling", persistentWorldBuilding: true, personalHomesteads: true, virtualAssetTransferability: false, liveEconomy: false, simulatedResidents: true, virtualIndustry: true, citySimulationRuntime: true, provincialTravel: true, regionalPresence: true, countyServiceHubs: true, virtualResidentCount: 138, realWorldControl: false, autonomousActions: false
   }
 };
 
@@ -846,7 +846,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
            ORDER BY work.updated_at DESC LIMIT 1
          ) active ON TRUE
          WHERE resident.status<>'paused' AND ($1::text='' OR resident.home_region_slug=$1)
-         ORDER BY facility.display_name,resident.display_name LIMIT 100`,[region]
+         ORDER BY facility.display_name,resident.display_name LIMIT 250`,[region]
       );
       return res.set("Cache-Control","public, max-age=15").json({
         ok:true,residents:result.rows,count:result.rowCount,
@@ -882,7 +882,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
            LEFT JOIN world_city_residents resident ON resident.resident_id=work.assigned_resident_id
            WHERE ($1::text='' OR facility.region_slug=$1)
            ORDER BY CASE work.status WHEN 'running' THEN 1 WHEN 'queued' THEN 2 WHEN 'completed' THEN 3 ELSE 4 END,
-                    work.priority DESC,work.title LIMIT 100`,[region]
+                    work.priority DESC,work.title LIMIT 250`,[region]
         ),
         pool.query("SELECT enabled,autonomy_mode,tick_interval_seconds,last_tick_at FROM world_city_simulation_control WHERE control_id=1")
       ]);
