@@ -3,8 +3,9 @@ CREATE TABLE IF NOT EXISTS world_sensory_domains (
  domain_code VARCHAR(32) PRIMARY KEY, display_name VARCHAR(80) NOT NULL, sense_family VARCHAR(40) NOT NULL,
  description TEXT NOT NULL, measurement_method TEXT NOT NULL, limitations TEXT NOT NULL,
  status VARCHAR(24) NOT NULL DEFAULT 'research', sort_order INTEGER NOT NULL DEFAULT 0,
- is_public BOOLEAN NOT NULL DEFAULT TRUE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+ is_public BOOLEAN NOT NULL DEFAULT TRUE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+ALTER TABLE world_sensory_domains ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 CREATE TABLE IF NOT EXISTS world_sensory_sites (
  site_id BIGSERIAL PRIMARY KEY, slug VARCHAR(100) UNIQUE NOT NULL, display_name VARCHAR(120) NOT NULL,
  habitat_type VARCHAR(40) NOT NULL, region_slug VARCHAR(120), description TEXT NOT NULL,
