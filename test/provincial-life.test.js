@@ -64,7 +64,7 @@ test("province experience is a playable third-person mobile environment with per
     "/game/residents?region=",
     "/game/industry?region=",
     
-    "schematic-not-a-map",
+    "چیدمان شماتیک",
     "هیچ‌کدام انسان واقعی"
   ]) assert.ok(page.includes(token), "Missing province experience token: " + token);
   assert.match(worldIndex,/province\.html/);
