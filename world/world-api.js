@@ -4,6 +4,7 @@ import { describeWorldTime } from "./world-simulation.js";
 import { listSimulationModels, previewScenario } from "./simulation-engine.js";
 import { reputationPolicySummary } from "./reputation-policy.js";
 import { progressionFor } from "./game-progression.js";
+import { validateCharacterProfile, characterProfileDefaults } from "./character-profile.js";
 
 const manifest = {
   world: "Suraya", apiVersion: "v1", worldVersion: "0.27.0", stage: "expansion",
@@ -1103,6 +1104,72 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
     } catch(error) {
       if(client) await client.query("ROLLBACK").catch(()=>{});
       return publicError(res,error,"ورود به کاراکتر شهر ناموفق بود.");
+    } finally { client?.release(); }
+  });
+
+  router.get("/game/profile", async (req,res) => {
+    if(!ready()) return unavailable(res);
+    try {
+      const session=await resolveGameSession(req);
+      if(!session) return res.status(401).json({ok:false,error:"برای مشاهده پروفایل وارد شهر شوید."});
+      const defaults=characterProfileDefaults(session.character_name);
+      await pool.query(
+        `INSERT INTO world_game_character_profiles(citizen_id,display_name)
+         VALUES($1,$2) ON CONFLICT(citizen_id) DO NOTHING`,[session.citizen_id,defaults.displayName]);
+      const result=await pool.query(
+        `SELECT profile.display_name,profile.biography,profile.avatar_style,profile.body_style,
+                profile.hair_style,profile.hair_color,profile.outfit_style,profile.outfit_color,
+                profile.accent_color,profile.companion_style,profile.banner_style,
+                profile.profile_visibility,profile.profile_preferences,profile.created_at,profile.updated_at,
+                character.character_name,character.archetype,character.city_role,character.level,
+                character.total_xp,character.skill_points,
+                (SELECT COUNT(*)::int FROM world_game_activity_claims claim WHERE claim.citizen_id=character.citizen_id AND claim.review_status='approved') AS completed_missions,
+                (SELECT COUNT(*)::int FROM world_game_activity_claims claim WHERE claim.citizen_id=character.citizen_id AND claim.review_status='pending') AS pending_missions,
+                (SELECT COUNT(*)::int FROM world_game_homestead_buildings building WHERE building.citizen_id=character.citizen_id) AS placed_buildings
+         FROM world_game_character_profiles profile
+         JOIN world_game_characters character ON character.citizen_id=profile.citizen_id
+         WHERE profile.citizen_id=$1 LIMIT 1`,[session.citizen_id]);
+      return res.set("Cache-Control","no-store").json({ok:true,profile:result.rows[0],progress:progressionFor(Number(result.rows[0].total_xp)),
+        privacy:{visibility:result.rows[0].profile_visibility,publicByDefault:false}});
+    } catch(error) { return publicError(res,error,"دریافت پروفایل شهروند ممکن نشد."); }
+  });
+
+  router.patch("/game/profile", identityRateLimit, async (req,res) => {
+    if(!ready()) return unavailable(res);
+    let profile;
+    try { profile=validateCharacterProfile(req.body || {}); }
+    catch(error) { return res.status(400).json({ok:false,error:error.message}); }
+    let client;
+    try {
+      const session=await resolveGameSession(req);
+      if(!session) return res.status(401).json({ok:false,error:"نشست معتبر نیست؛ دوباره وارد شهر شوید."});
+      client=await pool.connect(); await client.query("BEGIN");
+      const updated=await client.query(
+        `INSERT INTO world_game_character_profiles
+          (citizen_id,display_name,biography,avatar_style,body_style,hair_style,hair_color,
+           outfit_style,outfit_color,accent_color,companion_style,banner_style,profile_visibility,profile_preferences,updated_at)
+         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb,NOW())
+         ON CONFLICT(citizen_id) DO UPDATE SET
+          display_name=EXCLUDED.display_name,biography=EXCLUDED.biography,avatar_style=EXCLUDED.avatar_style,
+          body_style=EXCLUDED.body_style,hair_style=EXCLUDED.hair_style,hair_color=EXCLUDED.hair_color,
+          outfit_style=EXCLUDED.outfit_style,outfit_color=EXCLUDED.outfit_color,accent_color=EXCLUDED.accent_color,
+          companion_style=EXCLUDED.companion_style,banner_style=EXCLUDED.banner_style,
+          profile_visibility=EXCLUDED.profile_visibility,profile_preferences=EXCLUDED.profile_preferences,updated_at=NOW()
+         RETURNING display_name,biography,avatar_style,body_style,hair_style,hair_color,outfit_style,
+          outfit_color,accent_color,companion_style,banner_style,profile_visibility,profile_preferences,updated_at`,
+        [session.citizen_id,profile.displayName,profile.biography,profile.avatarStyle,profile.bodyStyle,
+         profile.hairStyle,profile.hairColor,profile.outfitStyle,profile.outfitColor,profile.accentColor,
+         profile.companionStyle,profile.bannerStyle,profile.profileVisibility,JSON.stringify(profile.preferences)]);
+      await client.query("UPDATE world_game_characters SET character_name=$2,updated_at=NOW() WHERE citizen_id=$1",[session.citizen_id,profile.displayName]);
+      await appendIdentityAudit(client,"game.character_profile.updated",session.citizen_id,{
+        avatarStyle:profile.avatarStyle,outfitStyle:profile.outfitStyle,companionStyle:profile.companionStyle,
+        profileVisibility:profile.profileVisibility
+      });
+      await client.query("COMMIT");
+      return res.set("Cache-Control","no-store").json({ok:true,profile:updated.rows[0],note:"ظاهر و تنظیمات پروفایل ذخیره شد؛ تغییرات فقط در جهان مجازی معتبرند."});
+    } catch(error) {
+      if(client) await client.query("ROLLBACK").catch(()=>{});
+      return publicError(res,error,"ذخیره پروفایل شهروند ناموفق بود.");
     } finally { client?.release(); }
   });
 
