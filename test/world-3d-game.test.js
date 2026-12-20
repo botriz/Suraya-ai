@@ -21,11 +21,11 @@ test("3D city page includes keyboard and mobile movement controls", () => {
 });
 
 test("3D city prototype has interactive locations and transparent non-financial collectibles", () => {
-  for (const token of ["میدان مرکزی", "بازار بزرگ", "پارک ائل‌گلی", "کارگاه سازندگان", "رصدخانه شهر", "بدون ارزش مالی یا انتقال", "/world/identity.html", "/world/game.html"]) {
+  for (const token of ["میدان مرکزی", "بازار بزرگ", "پارک ائل‌گلی", "کارگاه سازندگان", "رصدخانه شهر", "بدون ارزش مالی یا انتقال", "/world/identity.html", "/world/game.html", "ورود آنلاین", "گفت‌وگوی شهر", "/api/world/v1/game/presence", "/api/world/v1/game/chat"]) {
     assert.ok(html.includes(token), `Missing world feature: ${token}`);
   }
   assert.match(html, /نقشه یک محیط بازی الهام‌گرفته از تبریز/);
-  assert.match(html, /چندنفره هم‌زمان/);
+  assert.match(html, /بازیکنان با هویت دیجیتال/);
 });
 
 test("3D city inline module has valid JavaScript syntax", () => {
