@@ -89,6 +89,9 @@ FROM world_regions city
 JOIN world_regions county ON county.region_id=city.parent_region_id
 JOIN world_regions province ON province.region_id=county.parent_region_id
 WHERE province.slug='east-azerbaijan' AND city.region_type='city'
+ON CONFLICT(slug) DO UPDATE SET
+ display_name=EXCLUDED.display_name,description=EXCLUDED.description,
+ operating_state='active',metadata=world_city_facilities.metadata||EXCLUDED.metadata,updated_at=NOW();
 
 -- Every county seat also gets a virtual factory and a logistics hub.
 INSERT INTO world_city_facilities(slug,display_name,facility_type,region_slug,description,operating_state,metadata)
