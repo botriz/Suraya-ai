@@ -31,4 +31,6 @@ test("server startup applies province atlas migration and public region API sort
   assert.match(api,/WHEN 'county' THEN 3 WHEN 'city' THEN 4/);
   assert.match(explorer,/county:"شهرستان"/);
   assert.match(explorer,/tabriz-county/);
+  assert.match(explorer,/selectedRegionScope/);
+  assert.match(explorer,/scope.has\(region.parent_slug\)/);
 });
