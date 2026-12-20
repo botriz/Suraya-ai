@@ -31,10 +31,10 @@ test("imports 23 source-referenced OSM settlement points without claiming bounda
 
 test("startup and public manifests expose the county-seat point layer", () => {
   assert.match(server,/021_east_azerbaijan_county_seat_reference_points\.sql/);
-  assert.match(api,/worldVersion: "0\.24\.0"/);
+  assert.match(api,/worldVersion: "0\.25\.0"/);
   assert.match(api,/countySeatReferencePoints: true/);
   assert.match(api,/countySeatReferencePointCount: 23/);
-  assert.match(manifest,/"version": "0\.24\.0"/);
+  assert.match(manifest,/"version": "0\.25\.0"/);
   assert.match(manifest,/"countySeatReferencePoints": true/);
   assert.match(manifest,/"countySeatReferencePointCount": 23/);
 });
