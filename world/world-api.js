@@ -6,7 +6,7 @@ import { reputationPolicySummary } from "./reputation-policy.js";
 import { progressionFor } from "./game-progression.js";
 
 const manifest = {
-  world: "Suraya", apiVersion: "v1", worldVersion: "0.19.0", stage: "expansion",
+  world: "Suraya", apiVersion: "v1", worldVersion: "0.20.0", stage: "expansion",
   locale: { default: "azb-Arab", available: ["azb-Arab", "fa-IR", "en"] },
   officialLanguage: { name: "Azerbaijani Turkic", dialect: "Tabrizi", script: "Persian" },
   firstPlannedCity: { name: "Tabriz", status: "foundation" },
@@ -18,7 +18,7 @@ const manifest = {
     selfControlledIdentity: true, identityProofOfPossession: true, privateKeyServerStorage: false, realWorldIdentityVerification: false, identityRecovery: true, identityRevocation: true,
     participationPublicFeed: true, contributionModeration: true, reputationPoints: true, reputationScoringPolicy: true, humanReviewForReputation: true,
     financialValue: false, virtualLedger: false, realPayments: false,
-    characters: true, cityActivityCatalog: true, reviewedGameProgression: true, gameActivityHumanReview: true, gamePerksVirtualOnly: true, threeDimensionalCity: true, playableCityPrototype: true, realTimeMultiplayer: false, onlinePlayerPresence: true, cityChat: true, proximityChat: false, presenceTransport: "http-polling", persistentWorldBuilding: false, liveEconomy: false, autonomousActions: false
+    characters: true, cityActivityCatalog: true, reviewedGameProgression: true, gameActivityHumanReview: true, gamePerksVirtualOnly: true, threeDimensionalCity: true, playableCityPrototype: true, realTimeMultiplayer: false, onlinePlayerPresence: true, cityChat: true, proximityChat: false, presenceTransport: "http-polling", persistentWorldBuilding: true, personalHomesteads: true, virtualAssetTransferability: false, liveEconomy: false, autonomousActions: false
   }
 };
 
@@ -106,7 +106,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
 
   router.get("/status", (_req, res) => {
     res.set("Cache-Control", "no-store").status(200).json({
-      ok: true, world: "Suraya", apiVersion: "v1", worldVersion: "0.18.0",
+      ok: true, world: "Suraya", apiVersion: "v1", worldVersion: manifest.worldVersion,
       stage: "expansion", storage: ready() ? "ready" : "unavailable",
       writable: false, timestamp: new Date().toISOString()
     });
@@ -780,6 +780,47 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
   });
 
 
+
+  // Personal homesteads are persistent, private, non-transferable game spaces.
+  router.get("/game/homestead", async (req,res) => {
+    if (!ready()) return unavailable(res);
+    try {
+      const session = await resolveGameSession(req);
+      if (!session) return res.status(401).json({ok:false,error:"برای مشاهده فضای شخصی ابتدا وارد شهر شوید."});
+      const [catalog, placed] = await Promise.all([
+        pool.query("SELECT slug,display_name,description,category,unlock_level,sort_order FROM world_game_building_catalog WHERE is_active=TRUE ORDER BY sort_order,display_name"),
+        pool.query("SELECT building_id,asset_slug,slot_no,placed_at FROM world_game_homestead_buildings WHERE citizen_id=$1 ORDER BY slot_no",[session.citizen_id])
+      ]);
+      return res.set("Cache-Control","no-store").json({ok:true,homestead:{owner:session.public_id,slotLimit:5,buildings:placed.rows,catalog:catalog.rows},financialValue:false,transferability:false});
+    } catch(error) { return publicError(res,error,"دریافت فضای شخصی شهروند ممکن نشد."); }
+  });
+
+  router.post("/game/homestead/place", identityRateLimit, async (req,res) => {
+    if (!ready()) return unavailable(res);
+    const assetSlug=typeof req.body?.assetSlug==="string"?req.body.assetSlug.trim().toLowerCase():"";
+    const slotNo=Number(req.body?.slotNo);
+    if (!/^[a-z0-9-]{2,60}$/.test(assetSlug) || !Number.isInteger(slotNo) || slotNo<1 || slotNo>5)
+      return res.status(400).json({ok:false,error:"نوع سازه یا جایگاه انتخاب‌شده معتبر نیست."});
+    let client;
+    try {
+      client=await pool.connect(); await client.query("BEGIN");
+      const session=await resolveGameSession(req);
+      if(!session){await client.query("ROLLBACK");return res.status(401).json({ok:false,error:"نشست معتبر نیست؛ دوباره وارد شهر شوید."});}
+      const catalog=await client.query("SELECT slug,display_name,unlock_level FROM world_game_building_catalog WHERE slug=$1 AND is_active=TRUE",[assetSlug]);
+      if(!catalog.rowCount){await client.query("ROLLBACK");return res.status(404).json({ok:false,error:"این سازه در فهرست جهان وجود ندارد."});}
+      const level=await client.query("SELECT level FROM world_game_characters WHERE citizen_id=$1 FOR UPDATE",[session.citizen_id]);
+      if(!level.rowCount || level.rows[0].level<catalog.rows[0].unlock_level){await client.query("ROLLBACK");return res.status(403).json({ok:false,error:"برای بازکردن این سازه باید سطح کاراکتر بالاتر برود."});}
+      const inserted=await client.query("INSERT INTO world_game_homestead_buildings(citizen_id,asset_slug,slot_no) VALUES($1,$2,$3) ON CONFLICT DO NOTHING RETURNING building_id,asset_slug,slot_no,placed_at",[session.citizen_id,assetSlug,slotNo]);
+      if(!inserted.rowCount){await client.query("ROLLBACK");return res.status(409).json({ok:false,error:"این جایگاه قبلاً استفاده شده است یا سازه تکراری است."});}
+      await appendIdentityAudit(client,"game.homestead.building_placed",session.citizen_id,{assetSlug,slotNo,financialValue:false,transferable:false});
+      await client.query("COMMIT");
+      return res.status(201).set("Cache-Control","no-store").json({ok:true,building:inserted.rows[0],note:"سازه در فضای شخصی شما ذخیره شد؛ این دارایی فقط مجازی و غیرقابل انتقال است."});
+    } catch(error) {
+      if(client) await client.query("ROLLBACK").catch(()=>{});
+      return publicError(res,error,"ساخت سازه در فضای شخصی ناموفق بود.");
+    } finally { client?.release(); }
+  });
+
   router.get("/game/status",async(_req,res)=>{
     if(!ready()) return unavailable(res);
     try{
@@ -1028,7 +1069,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
       const scenarioCount = scenarios.rows.reduce((sum, row) => sum + row.count, 0);
       const geo = geography.rows[0] || {};
       return res.set("Cache-Control", "no-store").json({
-        ok: true, worldVersion: "0.16.0", generatedAt: new Date().toISOString(),
+        ok: true, worldVersion: manifest.worldVersion, generatedAt: new Date().toISOString(),
         counts: { regions: regions.rows[0]?.count || 0, entities: entityCount,
           publicEvents: events.rows[0]?.count || 0, citySystems: systemCount, dataSources: sourceCount, agentBlueprints: agentCount, scenarioTemplates: scenarioCount },
         entityTypes: entities.rows, systemStates: systems.rows, sourceStates: sources.rows, agentStates: agents.rows, scenarioStates: scenarios.rows,
