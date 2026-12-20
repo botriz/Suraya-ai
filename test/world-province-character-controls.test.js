@@ -62,8 +62,8 @@ test("game clock uses real Tehran time and paid currency is not advertised as ac
 });
 
 test("province inline module parses as valid JavaScript", () => {
-  const match = page.match(/<script type="module">([\\s\\S]*?)<\\/script>/);
+  const match = page.match(/<script type="module">([\s\S]*?)<\/script>/);
   assert.ok(match, "province module script exists");
-  const source = match[1].replace(/^import\\s+.*?;\\s*$/gm, "");
+  const source = match[1].replace(/^import\s+.*?;\s*$/gm, "");
   assert.doesNotThrow(() => new Script(source, { filename: "province.html#module" }));
 });
