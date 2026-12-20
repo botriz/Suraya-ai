@@ -39,12 +39,20 @@ function districtNumber(tags = {}) {
 
 function candidateType(tags = {}) {
   const level = String(tags.admin_level || "");
+  const place = String(tags.place || "").toLowerCase();
+  const name = [tags["name:fa"], tags.name, tags["name:en"], tags.official_name].filter(Boolean).join(" ");
+  if (place === "province") return "province";
+  if (place === "county") return "county";
+  if (["city", "town"].includes(place)) return "city";
+  if (place === "village") return "village";
+  if (["suburb", "neighbourhood", "neighborhood"].includes(place)) return "neighborhood";
+  if (place === "district") return ["9", "10"].includes(level) ? "neighborhood" : "subcounty";
   if (level === "4") return "province";
-  if (["5", "6"].includes(level) || tags.place === "county") return "county";
-  if (level === "7" || ["city", "town"].includes(tags.place)) return "city";
-  if (level === "8" || tags.place === "village") return "village";
-  if (["9", "10"].includes(level) || tags.place === "district") return "district";
-  if (tags.place === "suburb") return "suburb";
+  if (level === "5") return "county";
+  if (level === "6") return "subcounty";
+  if (level === "7" && /دهستان|rural\s+district/i.test(name)) return "rural_district";
+  if (level === "8") return "village";
+  if (["9", "10"].includes(level)) return "neighborhood";
   return "other";
 }
 
@@ -91,10 +99,11 @@ export function auditOverpassPayload(payload) {
       ...geometry
     };
   });
-  const numberedDistricts = candidates.filter(item => item.candidateType === "district" && item.districtNumber !== null);
+  const numberedDistricts = candidates.filter(item => item.candidateType === "neighborhood" && item.districtNumber !== null);
   const numbers = [...new Set(numberedDistricts.map(item => item.districtNumber))].sort((a,b)=>a-b);
   const missingDistrictNumbers = Array.from({length:10},(_,i)=>i+1).filter(number=>!numbers.includes(number));
   const count = type => candidates.filter(item => item.candidateType === type).length;
+  const namedCount = type => candidates.filter(item => item.candidateType === type && item.name).length;
   return {
     generatedAt: new Date().toISOString(),
     source: "OpenStreetMap contributors via Overpass API",
@@ -112,16 +121,18 @@ export function auditOverpassPayload(payload) {
     totals: {
       osmElements: candidates.length,
       namedCandidates: candidates.filter(item => item.name).length,
-      provinceCandidates: count("province"),
-      countyCandidates: count("county"),
-      cityCandidates: count("city"),
-      villageCandidates: count("village"),
-      districtCandidates: count("district"),
-      suburbCandidates: count("suburb"),
-      otherCandidates: count("other"),
-      numberedDistrictCandidates: numberedDistricts.length,
+      provinceCandidates: namedCount("province"),
+      countyCandidates: namedCount("county"),
+      subcountyCandidates: namedCount("subcounty"),
+      cityCandidates: namedCount("city"),
+      ruralDistrictCandidates: namedCount("rural_district"),
+      villageCandidates: namedCount("village"),
+      neighborhoodCandidates: namedCount("neighborhood"),
+      otherCandidates: namedCount("other"),
+      unnamedAdministrativeElements: candidates.filter(item => !item.name).length,
+      numberedNeighborhoodCandidates: numberedDistricts.length,
       distinctDistrictNumbers: numbers.length,
-      completeDistrictNumberCoverage: missingDistrictNumbers.length === 0,
+      completeMunicipalDistrictNumberCoverage: missingDistrictNumbers.length === 0,
       candidatesWithAnyGeometry: candidates.filter(item => item.geometryNodes > 0).length,
       candidatesWithOuterRelationMembers: candidates.filter(item => item.outerMemberCount > 0).length
     },

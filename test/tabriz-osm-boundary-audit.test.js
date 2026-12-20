@@ -23,20 +23,22 @@ test("classifies province, county, city, village, district and suburb candidates
     { type: "relation", id: 15, tags: { name: "روستای نمونه", place: "village", admin_level: "8" }, members: [] },
     { type: "relation", id: 14, tags: { name: "شهرداری منطقه ۱ تبریز", boundary: "administrative", admin_level: "9" }, members: [{ role: "outer", geometry: [{lat:38.0,lon:46.2},{lat:38.1,lon:46.3}] }] },
     { type: "way", id: 22, tags: { "name:en": "Tabriz Municipal District 2", boundary: "administrative", admin_level: "10" }, nodes: [1,2,3,1], geometry: [{lat:38.0,lon:46.2}] },
-    { type: "relation", id: 33, tags: { name: "ناحیه ۱۰ تبریز", place: "district" }, members: [] },
+    { type: "relation", id: 33, tags: { name: "ناحیه ۱۰ تبریز", place: "district", admin_level: "9" }, members: [] },
     { type: "node", id: 55, lat: 38.0, lon: 46.0, tags: { name: "محله نمونه", place: "suburb" } },
+    { type: "relation", id: 56, tags: { name: "بخش مرکزی", place: "district", admin_level: "6" }, members: [] },
+    { type: "node", id: 57, lat: 38.07, lon: 46.29, tags: { name: "تبریز", place: "city", admin_level: "4" } },
     { type: "relation", id: 44, tags: { name: "نامشخص" }, members: [] }
   ]});
   assert.equal(report.totals.provinceCandidates, 1);
   assert.equal(report.totals.countyCandidates, 1);
-  assert.equal(report.totals.cityCandidates, 1);
+  assert.equal(report.totals.cityCandidates, 2);
   assert.equal(report.totals.villageCandidates, 1);
-  assert.equal(report.totals.districtCandidates, 3);
-  assert.equal(report.totals.suburbCandidates, 1);
+  assert.equal(report.totals.neighborhoodCandidates, 4);
+  assert.equal(report.totals.subcountyCandidates, 1);
   assert.deepEqual(report.foundDistrictNumbers, [1,2,10]);
   assert.deepEqual(report.missingDistrictNumbers, [3,4,5,6,7,8,9]);
-  assert.equal(report.totals.completeDistrictNumberCoverage, false);
-  assert.equal(report.candidates.length, 9);
+  assert.equal(report.totals.completeMunicipalDistrictNumberCoverage, false);
+  assert.equal(report.candidates.length, 11);
   assert.equal(report.importPerformed, false);
   assert.equal(report.candidates[0].geometryNodes, 2);
   assert.equal(report.candidates[0].osmUrl, "https://www.openstreetmap.org/relation/11");
@@ -44,6 +46,8 @@ test("classifies province, county, city, village, district and suburb candidates
   assert.equal(report.candidates[4].geometryReview, "outer-members-present-review-topology");
   assert.equal(report.candidates[5].geometryReview, "closed-way-review-topology");
   assert.deepEqual(report.candidates[7].center, {lat:38.0,lon:46.0});
+  assert.equal(report.candidates[8].candidateType, "subcounty");
+  assert.equal(report.candidates[9].candidateType, "city");
 });
 
 test("tries the remaining public Overpass endpoints when the primary network request fails", async () => {
