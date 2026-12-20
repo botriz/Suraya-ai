@@ -90,19 +90,19 @@ SELECT seed.slug,seed.name,seed.role,seed.profession,'tabriz',facility.facility_
        jsonb_build_object('decisionModel','bounded-rule-v1','workStyle',seed.work_style,'shift',seed.shift),
        jsonb_build_object('virtualResident',true,'humanIdentity',false,'externalAccess',false,'simulationVersion','0.22.0')
 FROM (VALUES
- ('resident-municipal-dispatcher','آرمان','municipal-dispatcher','municipal','dispatcher','day'),
- ('resident-city-maintenance','رها','maintenance-technician','municipal','maintenance','day'),
- ('resident-green-services','نیما','green-space-specialist','municipal','environment','day'),
- ('resident-factory-operator','سارا','manufacturing-operator','manufacturing','operator','day'),
- ('resident-quality-engineer','کیان','quality-engineer','manufacturing','quality','day'),
- ('resident-factory-maintainer','یلدا','industrial-maintenance','manufacturing','maintenance','night'),
- ('resident-logistics-planner','مانی','logistics-planner','logistics','planner','day'),
- ('resident-warehouse-coordinator','آوا','warehouse-coordinator','logistics','coordinator','night'),
- ('resident-energy-analyst','باران','energy-analyst','environment','analyst','day'),
- ('resident-waste-specialist','هومن','waste-management','environment','environment','day'),
- ('resident-safety-inspector','دریا','safety-inspector','municipal','safety','day'),
- ('resident-data-steward','سام','world-data-steward','municipal','research','day')
-) AS seed(slug,name,role,facility,work_style,shift)
+ ('resident-municipal-dispatcher','آرمان','municipal-dispatcher','هماهنگ‌کننده خدمات شهری','municipal','dispatcher','day'),
+ ('resident-city-maintenance','رها','maintenance-technician','تکنسین نگهداری شهر','municipal','maintenance','day'),
+ ('resident-green-services','نیما','green-space-specialist','متخصص فضای سبز','municipal','environment','day'),
+ ('resident-factory-operator','سارا','manufacturing-operator','اپراتور تولید هوشمند','manufacturing','operator','day'),
+ ('resident-quality-engineer','کیان','quality-engineer','مهندس کنترل کیفیت','manufacturing','quality','day'),
+ ('resident-factory-maintainer','یلدا','industrial-maintenance','تکنسین نگهداری صنعتی','manufacturing','maintenance','night'),
+ ('resident-logistics-planner','مانی','logistics-planner','برنامه‌ریز لجستیک','logistics','planner','day'),
+ ('resident-warehouse-coordinator','آوا','warehouse-coordinator','هماهنگ‌کننده انبار','logistics','coordinator','night'),
+ ('resident-energy-analyst','باران','energy-analyst','تحلیل‌گر انرژی','environment','analyst','day'),
+ ('resident-waste-specialist','هومن','waste-management','متخصص مدیریت پسماند','environment','environment','day'),
+ ('resident-safety-inspector','دریا','safety-inspector','بازرس ایمنی','municipal','safety','day'),
+ ('resident-data-steward','سام','world-data-steward','مسئول کیفیت داده‌های جهان','municipal','research','day')
+) AS seed(slug,name,role,profession,facility,work_style,shift)
 JOIN world_city_facilities facility ON facility.slug=CASE seed.facility
  WHEN 'municipal' THEN 'tabriz-municipal-operations'
  WHEN 'manufacturing' THEN 'tabriz-smart-manufacturing-lab'
