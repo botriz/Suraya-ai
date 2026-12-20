@@ -153,11 +153,12 @@ WHERE province.slug='east-azerbaijan' AND city.region_type='city'
 ON CONFLICT(slug) DO NOTHING;
 
 INSERT INTO world_city_agent_events(event_type,payload)
-VALUES('world.province.virtual-service-network.enabled',
+SELECT 'world.province.virtual-service-network.enabled',
  jsonb_build_object('worldVersion','0.23.0','province','east-azerbaijan',
    'countySeatHubs',23,'virtualResidents',46,'virtualTravelNetwork',true,
-   'physicalRoadGeometry',false,'realMunicipalControl',false))
-ON CONFLICT DO NOTHING;
+   'physicalRoadGeometry',false,'realMunicipalControl',false)
+WHERE NOT EXISTS (SELECT 1 FROM world_city_agent_events WHERE event_type='world.province.virtual-service-network.enabled'
+  AND payload->>'worldVersion'='0.23.0');
 
 INSERT INTO world_events(event_type,schema_version,visibility,actor_type,idempotency_key,payload)
 VALUES('world.province.life-network.enabled',1,'public','system','world.province.life-network.v0.23.0',
