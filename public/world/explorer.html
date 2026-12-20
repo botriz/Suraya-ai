@@ -64,7 +64,8 @@ footer{padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
 (()=> {
  const $=id=>document.getElementById(id);
  const api="/api/world/v1";
- let allEntities=[],selectedRegion="tabriz",selectedType="",selectedParent="",geographicMap=null,geoLayer=null,geoMarkers=new Map(),geoShapes=new Map();
+ let allEntities=[],allRegions=[],selectedRegion="tabriz",selectedType="",selectedParent="",geographicMap=null,geoLayer=null,geoMarkers=new Map(),geoShapes=new Map();
+ const selectedRegionScope=()=>{if(!selectedRegion)return null;const scope=new Set([selectedRegion]);let changed=true;while(changed){changed=false;for(const region of allRegions){if(region.parent_slug&&scope.has(region.parent_slug)&&!scope.has(region.slug)){scope.add(region.slug);changed=true;}}}return scope;};
  const labels={city_hub:"هسته شهری",landmark:"میراث فرهنگی",nature:"طبیعت",water:"آب",district:"منطقه شهرداری",neighborhood:"محله",portal:"درگاه",habitat:"زیستگاه",building:"ساختمان"};
  const icons={city_hub:"🏙️",landmark:"🏛️",nature:"🌿",water:"💧",district:"🧭",neighborhood:"⌂",portal:"✧",habitat:"🦋",building:"🏢"};
  const faDate=value=>new Intl.DateTimeFormat("fa-IR",{dateStyle:"medium",timeStyle:"short"}).format(new Date(value));
@@ -110,9 +111,10 @@ footer{padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
   if(!initializeGeographicMap())return;
   geoLayer.clearLayers();geoMarkers.clear();geoShapes.clear();
   let located=0,geometryCount=0;
+  const regionScope=selectedRegionScope();
   const visible=allEntities.filter(entity=>
    (!selectedType||entity.entity_type===selectedType)&&
-   (!selectedRegion||entity.region_slug===selectedRegion)&&
+   (!regionScope||regionScope.has(entity.region_slug))&&
    (!selectedParent||entity.parent_slug===selectedParent)
   );
   visible.forEach(entity=>{
@@ -148,7 +150,8 @@ footer{padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
   setTimeout(()=>geographicMap.invalidateSize(),100);
  }
  function renderEntities(){
-  const filtered=allEntities.filter(e=>(!selectedType||e.entity_type===selectedType)&&(!selectedRegion||e.region_slug===selectedRegion)&&(!selectedParent||e.parent_slug===selectedParent));
+  const regionScope=selectedRegionScope();
+  const filtered=allEntities.filter(e=>(!selectedType||e.entity_type===selectedType)&&(!regionScope||regionScope.has(e.region_slug))&&(!selectedParent||e.parent_slug===selectedParent));
   $("entities").replaceChildren();$("entityCountLabel").textContent=new Intl.NumberFormat("fa-IR").format(filtered.length)+" مورد";
   if(!filtered.length){$("entities").textContent="برای این فیلتر مورد منتشرشده‌ای وجود ندارد.";return;}
   filtered.forEach(entity=>{
@@ -161,13 +164,16 @@ footer{padding:24px 0;text-align:center;color:var(--muted);font-size:10px}
   });
  }
  function renderRegions(regions){
+  allRegions=regions;
   const host=$("regions");host.replaceChildren();
-  const order=["iran","east-azerbaijan","tabriz","urmia-lake"];
-  regions.sort((a,b)=>order.indexOf(a.slug)-order.indexOf(b.slug));
+  const priority={iran:0,"east-azerbaijan":1,"tabriz-county":2,tabriz:3,"urmia-lake":4};
+  const bySlug=new Map(regions.map(region=>[region.slug,region]));
+  const depth=region=>{let n=0,parent=region.parent_slug,seen=new Set();while(parent&&bySlug.has(parent)&&!seen.has(parent)){seen.add(parent);n++;parent=bySlug.get(parent).parent_slug;}return n;};
+  regions.sort((a,b)=>depth(a)-depth(b)||(priority[a.slug]??10)-(priority[b.slug]??10)||a.display_name.localeCompare(b.display_name,"fa"));
   regions.forEach(region=>{
    const button=document.createElement("button");button.type="button";button.className="region"+(region.slug===selectedRegion?" active":"");
    const name=document.createElement("span");name.textContent=region.display_name;
-   const kind=document.createElement("small");kind.textContent=({country:"کشور",province:"استان",city:"شهر",natural_area:"منطقه طبیعی"})[region.region_type]||region.region_type;
+   const kind=document.createElement("small");kind.textContent=({country:"کشور",province:"استان",county:"شهرستان",city:"شهر",natural_area:"منطقه طبیعی"})[region.region_type]||region.region_type;button.style.marginRight=(Math.min(depth(region),3)*12)+"px";
    button.append(name,kind);button.addEventListener("click",()=>{selectedRegion=region.slug;selectedParent="";document.querySelectorAll(".region").forEach(x=>x.classList.remove("active"));button.classList.add("active");$("selectedRegion").textContent=region.display_name;renderGeographicMarkers();renderEntities();});
    host.append(button);
   });

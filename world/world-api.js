@@ -6,14 +6,14 @@ import { reputationPolicySummary } from "./reputation-policy.js";
 import { progressionFor } from "./game-progression.js";
 
 const manifest = {
-  world: "Suraya", apiVersion: "v1", worldVersion: "0.20.0", stage: "expansion",
+  world: "Suraya", apiVersion: "v1", worldVersion: "0.21.0", stage: "expansion",
   locale: { default: "azb-Arab", available: ["azb-Arab", "fa-IR", "en"] },
   officialLanguage: { name: "Azerbaijani Turkic", dialect: "Tabrizi", script: "Persian" },
   firstPlannedCity: { name: "Tabriz", status: "foundation" },
-  simulationLayers: ["nature", "time", "geography", "environment", "cities", "heritage", "water", "municipal-districts", "neighborhoods", "entity-hierarchy", "city-systems", "mobility", "public-services", "culture", "economy", "intelligent-entities", "agent-permissions", "simulation-scenarios", "simulation-engine", "citizens", "participation", "reputation", "self-controlled-identity", "identity-revocation", "city-life", "characters", "city-activities", "game-progression", "three-dimensional-city", "third-person-exploration", "mobile-game-controls", "online-player-presence", "city-chat"],
+  simulationLayers: ["nature", "time", "geography", "environment", "cities", "heritage", "water", "municipal-districts", "neighborhoods", "counties", "county-seats", "province-atlas", "entity-hierarchy", "city-systems", "mobility", "public-services", "culture", "economy", "intelligent-entities", "agent-permissions", "simulation-scenarios", "simulation-engine", "citizens", "participation", "reputation", "self-controlled-identity", "identity-revocation", "city-life", "characters", "city-activities", "game-progression", "three-dimensional-city", "third-person-exploration", "mobile-game-controls", "online-player-presence", "city-chat"],
   activation: {
     publicReadApi: true, worldExplorer: true, publicRegions: true, publicEntities: true,
-    municipalDistricts: true, neighborhoods: true, entityHierarchy: true, entityDetails: true, citySystemsCatalog: true, worldMetrics: true, sourceRegistry: true, dataProvenance: true, unverifiedSourcesNotApproved: true, agentCatalog: true, agentRuntime: false, agentExecution: false, agentWriteAccess: false, agentPrivateDataAccess: false, scenarioCatalog: true, scenarioPreviewEngine: true, scenarioRuns: false, liveSimulationData: false, externalScenarioEffects: false, systemOperations: false, liveCityData: false, neighborhoodCoverage: "districts-01-to-10-curated", geographicReferencePoints: true, geoJsonEntityGeometry: true, municipalBoundaryGeometry: false, simulationClock: true, environmentCatalog: true, visitorAccounts: false,
+    municipalDistricts: true, neighborhoods: true, entityHierarchy: true, entityDetails: true, citySystemsCatalog: true, worldMetrics: true, sourceRegistry: true, dataProvenance: true, unverifiedSourcesNotApproved: true, agentCatalog: true, agentRuntime: false, agentExecution: false, agentWriteAccess: false, agentPrivateDataAccess: false, scenarioCatalog: true, scenarioPreviewEngine: true, scenarioRuns: false, liveSimulationData: false, externalScenarioEffects: false, systemOperations: false, liveCityData: false, neighborhoodCoverage: "districts-01-to-10-curated", provinceCountyCoverage: "east-azerbaijan-23-curated-initial", provinceCountyGeometry: false, geographicReferencePoints: true, geoJsonEntityGeometry: true, municipalBoundaryGeometry: false, simulationClock: true, environmentCatalog: true, visitorAccounts: false,
     citizenRegistry: true, citizenPseudonymousProfiles: true, citizenSelfRegistration: true,
     selfControlledIdentity: true, identityProofOfPossession: true, privateKeyServerStorage: false, realWorldIdentityVerification: false, identityRecovery: true, identityRevocation: true,
     participationPublicFeed: true, contributionModeration: true, reputationPoints: true, reputationScoringPolicy: true, humanReviewForReputation: true,
@@ -121,7 +121,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
                 parent.slug AS parent_slug, parent.display_name AS parent_name, child.metadata, child.updated_at
          FROM world_regions child LEFT JOIN world_regions parent ON parent.region_id=child.parent_region_id
          WHERE child.lifecycle_status='published'
-         ORDER BY CASE child.region_type WHEN 'country' THEN 1 WHEN 'province' THEN 2 WHEN 'city' THEN 3 ELSE 4 END, child.display_name`
+         ORDER BY CASE child.region_type WHEN 'country' THEN 1 WHEN 'province' THEN 2 WHEN 'county' THEN 3 WHEN 'city' THEN 4 ELSE 5 END, child.display_name`
       );
       return res.set("Cache-Control", "public, max-age=60").json({ ok: true, regions: result.rows });
     } catch (error) { return publicError(res, error, "دریافت مناطق جهان ممکن نشد."); }
