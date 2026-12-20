@@ -4,7 +4,8 @@ export const EAST_AZERBAIJAN_BBOX = { south: 36.8, west: 44.0, north: 40.0, east
 export const EAST_AZERBAIJAN_OSM_RELATION_ID = 2232180;
 export const TABRIZ_BBOX = EAST_AZERBAIJAN_BBOX;
 export const OVERPASS_ENDPOINTS = [
-  "https://overpass.kumi.systems/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter",
+  "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
   "https://overpass-api.de/api/interpreter"
 ];
 
