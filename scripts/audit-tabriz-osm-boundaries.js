@@ -25,7 +25,7 @@ function districtNumber(tags = {}) {
     tags.name, tags["name:fa"], tags["name:en"], tags.official_name, tags["official_name:fa"],
     tags.ref, tags["ref:fa"], tags.description
   ].filter(Boolean).join(" "));
-  const match = text.match(/(?:منطقه|ناحیه|district|zone|municipal\s+district)\s*[-#:]?\s*(10|[1-9])\\b/i);
+  const match = text.match(/(?:منطقه|ناحیه|district|zone|municipal\s+district)\s*[-#:]?\s*(10|[1-9])\b/i);
   return match ? Number(match[1]) : null;
 }
 
