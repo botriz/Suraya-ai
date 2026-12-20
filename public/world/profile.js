@@ -1,0 +1,219 @@
+import * as THREE from "three";
+
+const $ = id => document.getElementById(id);
+const encoder = new TextEncoder();
+let sessionToken = sessionStorage.getItem("surayaGameSessionToken") || null;
+let currentProfile = null;
+let renderer = null, scene = null, camera = null, avatarRoot = null, companionRoot = null;
+let profileDirty = false;
+const defaults = {
+ displayName:"شهروند ثریا",biography:"",avatarStyle:"traveler",bodyStyle:"athletic",hairStyle:"short",
+ hairColor:"#d7dce7",outfitStyle:"explorer",outfitColor:"#172b43",accentColor:"#77e6d1",
+ companionStyle:"none",bannerStyle:"aurora",profileVisibility:"private",
+ preferences:{showAchievements:true,showActivity:false,showBusiness:false,reducedMotion:false,soundEffects:false}
+};
+const b64 = b => { let s=""; for(const x of new Uint8Array(b)) s+=String.fromCharCode(x); return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,""); };
+const un64 = s => { const x=s.replace(/-/g,"+").replace(/_/g,"/"); return Uint8Array.from(atob(x+"=".repeat((4-x.length%4)%4)),c=>c.charCodeAt(0)); };
+function status(id,message,error=false){const el=$(id);if(!el)return;el.textContent=message;el.classList.toggle("error",error);}
+function openVaultDb(){return new Promise((resolve,reject)=>{const r=indexedDB.open("suraya-identity-vault",1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
+async function readVault(){const db=await openVaultDb();return new Promise((resolve,reject)=>{const tx=db.transaction("keys","readonly"),r=tx.objectStore("keys").get("primary");r.onsuccess=()=>{db.close();resolve(r.result||null)};r.onerror=()=>{db.close();reject(r.error)};});}
+async function unlockVault(vault,password){
+ if(!vault)throw Error("خزانهٔ هویت در این مرورگر پیدا نشد؛ ابتدا هویت بسازید یا پشتیبان را بازیابی کنید.");
+ if(password.length<10)throw Error("رمز خزانه باید حداقل ۱۰ نویسه باشد.");
+ const base=await crypto.subtle.importKey("raw",encoder.encode(password),"PBKDF2",false,["deriveKey"]);
+ const aes=await crypto.subtle.deriveKey({name:"PBKDF2",salt:un64(vault.salt),iterations:vault.iterations,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);
+ const pkcs8=await crypto.subtle.decrypt({name:"AES-GCM",iv:un64(vault.iv)},aes,un64(vault.ciphertext));
+ const privateKey=await crypto.subtle.importKey("pkcs8",pkcs8,{name:"Ed25519"},false,["sign"]);
+ const pub=await crypto.subtle.importKey("spki",un64(vault.publicKey),{name:"Ed25519"},true,["verify"]);
+ const probe=encoder.encode("Suraya identity vault key-pair check"),sig=await crypto.subtle.sign({name:"Ed25519"},privateKey,probe);
+ if(!await crypto.subtle.verify({name:"Ed25519"},pub,sig,probe))throw Error("کلیدهای خزانه با هم سازگار نیستند.");
+ return {privateKey,vault};
+}
+async function proofMessage(challenge,purpose,payload){
+ const canonical=JSON.stringify({protocol:"SURAYA-ID-V1",purpose,payload});
+ const digest=await crypto.subtle.digest("SHA-256",encoder.encode(canonical));
+ const prefix=encoder.encode("SURAYA-ID-V1\\0"),out=new Uint8Array(prefix.length+challenge.length+digest.byteLength);
+ out.set(prefix);out.set(challenge,prefix.length);out.set(new Uint8Array(digest),prefix.length+challenge.length);return out;
+}
+async function signedProof(privateKey,vault,purpose,payload){
+ const r=await fetch("/api/world/v1/identity/challenge",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({publicKey:vault.publicKey,purpose})});
+ const challenge=await r.json();if(!r.ok)throw Error(challenge.error||"گرفتن چالش هویت ناموفق بود.");
+ const message=await proofMessage(un64(challenge.challenge),purpose,payload);
+ const signature=await crypto.subtle.sign({name:"Ed25519"},privateKey,message);
+ return {challengeId:challenge.challengeId,challenge:challenge.challenge,signature:b64(signature)};
+}
+async function post(path,body){
+ const headers={"Content-Type":"application/json"};if(sessionToken)headers.Authorization="Bearer "+sessionToken;
+ const r=await fetch("/api/world/v1"+path,{method:"POST",headers,body:JSON.stringify(body)}),v=await r.json();
+ if(!r.ok)throw Error(v.error||"درخواست ناموفق بود.");return v;
+}
+async function get(path){
+ const headers={};if(sessionToken)headers.Authorization="Bearer "+sessionToken;
+ const r=await fetch("/api/world/v1"+path,{headers}),v=await r.json();if(!r.ok)throw Error(v.error||"دریافت اطلاعات ناموفق بود.");return v;
+}
+async function establishSession(password){
+ const vault=await readVault(),{privateKey}=await unlockVault(vault,password);
+ const proof=await signedProof(privateKey,vault,"game-session",{});
+ const result=await post("/game/session",proof);
+ sessionToken=result.sessionToken;sessionStorage.setItem("surayaGameSessionToken",sessionToken);
+ return result;
+}
+const fields=["displayName","biography","avatarStyle","bodyStyle","hairStyle","hairColor","outfitStyle","outfitColor","accentColor","companionStyle","bannerStyle","profileVisibility"];
+function readForm(){
+ const value={};for(const key of fields)value[key]=$(key).value;
+ value.preferences={showAchievements:$("showAchievements").checked,showActivity:$("showActivity").checked,showBusiness:$("showBusiness").checked,reducedMotion:$("reducedMotion").checked,soundEffects:$("soundEffects").checked};
+ return value;
+}
+function fillForm(p){
+ for(const key of fields)if($(key))$(key).value=p[key]??defaults[key];
+ const prefs=p.profile_preferences||p.preferences||defaults.preferences;
+ for(const key of Object.keys(defaults.preferences))$(key).checked=Boolean(prefs[key]??defaults.preferences[key]);
+}
+function paintProfile(p){
+ currentProfile=p;fillForm(p);
+ const name=p.display_name||p.displayName||"شهروند ثریا";
+ $("heroName").textContent=name;$("heroBio").textContent=p.biography||"شهروند جهان ثریا · در حال ساخت مسیر زندگی دیجیتال";
+ $("heroLevel").textContent="سطح "+(p.level||1);$("heroRole").textContent=p.city_role||"شهروند";$("heroId").textContent="شناسه "+(p.public_id||"مستعار");
+ $("statLevel").textContent=p.level??"—";$("statXp").textContent=p.total_xp??"—";$("statMissions").textContent=p.completed_missions??0;$("statBuilds").textContent=p.placed_buildings??0;
+ $("summaryPending").textContent=p.pending_missions??0;$("summaryBuilds").textContent=p.placed_buildings??0;$("summaryRole").textContent=p.city_role||"شهروند";
+ const prog=p.progress||{};const current=Number(prog.currentLevelXp||0),next=Number(prog.nextLevelXp||0);
+ $("progressText").textContent="سطح "+(p.level||1)+" · "+(p.total_xp||0)+" امتیاز تجربهٔ تأییدشده";
+ $("progressBar").style.width=Math.max(0,Math.min(100,current/Math.max(1,current+next)*100))+"%";
+ $("progressNext").textContent="تا سطح بعد: "+next+" XP · آستانهٔ بعدی: "+(prog.nextLevelAt??"—");
+ const achievements=$("achievements");achievements.replaceChildren();
+ const level=Number(p.level||1);
+ const items=[
+  {level:1,title:"ورود به جهان",desc:"ساخت هویت و آغاز مسیر شهروندی"},
+  {level:3,title:"شهروند فعال",desc:"رسیدن به سطح ۳"},
+  {level:5,title:"متخصص نوپا",desc:"رسیدن به سطح ۵"},
+  {level:10,title:"سازندهٔ جهان",desc:"رسیدن به سطح ۱۰"},
+  {level:20,title:"استاد شهر",desc:"رسیدن به سطح ۲۰"}
+ ];
+ for(const item of items){const card=document.createElement("div");card.className="mini-card"+(level<item.level?" locked":"");const b=document.createElement("b");b.textContent=(level>=item.level?"✦ ":"🔒 ")+item.title;const s=document.createElement("small");s.textContent=item.desc+(level<item.level?" · قفل تا سطح "+item.level:" · باز شده");card.append(b,s);achievements.append(card);}
+ updateAvatar(p);
+}
+function setBanner(style){
+ const hero=document.querySelector(".hero");
+ const gradients={
+  aurora:"linear-gradient(112deg,#0d2132ef,#142b3de8 50%,#263454e8)",
+  "tabriz-night":"linear-gradient(112deg,#10192f,#26345c 55%,#5a4771)",
+  mountain:"linear-gradient(112deg,#102a2b,#24535a 55%,#384c5c)",
+  copper:"linear-gradient(112deg,#2c1b19,#61402b 55%,#293246)",
+  royal:"linear-gradient(112deg,#17152d,#39305f 55%,#68456b)"
+ };
+ hero.style.background=gradients[style]||gradients.aurora;
+}
+function makeMaterial(color,roughness=.65,metalness=0){return new THREE.MeshStandardMaterial({color,roughness,metalness});}
+function mesh(geometry,material,parent,x,y,z){const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
+function buildAvatar(p){
+ if(!scene)return;
+ if(avatarRoot)scene.remove(avatarRoot);
+ if(companionRoot){scene.remove(companionRoot);companionRoot=null;}
+ avatarRoot=new THREE.Group();scene.add(avatarRoot);
+ const skin=makeMaterial(0xd5a47f,.78),hair=makeMaterial(p.hairColor||"#d7dce7",.42),cloth=makeMaterial(p.outfitColor||"#172b43",.62),accent=makeMaterial(p.accentColor||"#77e6d1",.32,.25),dark=makeMaterial(0x101827,.65),eye=makeMaterial(0x162b39,.35);
+ const scale=p.bodyStyle==="slim"?.88:p.bodyStyle==="strong"?1.14:p.bodyStyle==="average"?.98:1;
+ const torso=mesh(new THREE.CapsuleGeometry(.36*scale,.72*scale,5,10),cloth,avatarRoot,0,1.42,0);torso.scale.set(1,.95,0.68);
+ mesh(new THREE.SphereGeometry(.19,18,14),skin,avatarRoot,0,2.08,0);
+ const neck=mesh(new THREE.CylinderGeometry(.09,.1,.16,12),skin,avatarRoot,0,1.99,0);
+ const face=mesh(new THREE.SphereGeometry(.185,24,18),skin,avatarRoot,0,2.27,0);face.scale.set(.84,1.08,.88);
+ mesh(new THREE.SphereGeometry(.195,18,10,0,Math.PI*2,0,Math.PI*.48),hair,avatarRoot,0,2.32,-.015);
+ if(p.hairStyle==="long"||p.hairStyle==="tied"){
+  const h=mesh(new THREE.CapsuleGeometry(.065,.34,4,8),hair,avatarRoot,.14,2.12,-.06);h.rotation.z=-.1;
+ }else if(p.hairStyle==="curly"){
+  for(let i=0;i<5;i++)mesh(new THREE.SphereGeometry(.07,10,8),hair,avatarRoot,(i-2)*.07,2.42,-.01);
+ }else if(p.hairStyle==="shaved"){hair.color.set(0x4d5360);}
+ for(const x of [-.072,.072])mesh(new THREE.SphereGeometry(.018,8,6),eye,avatarRoot,x,2.29,.155);
+ mesh(new THREE.CapsuleGeometry(.045,.15,4,8),skin,avatarRoot,0,2.19,.17);
+ const armGeo=new THREE.CapsuleGeometry(.085,.55,4,8),legGeo=new THREE.CapsuleGeometry(.105,.62,4,8);
+ for(const side of [-1,1]){
+  const arm=mesh(armGeo,cloth,avatarRoot,side*.34,1.48,0);arm.rotation.z=side*-.12;
+  mesh(new THREE.SphereGeometry(.075,10,8),skin,avatarRoot,side*.37,1.12,.01);
+  const leg=mesh(legGeo,dark,avatarRoot,side*.14,.55,0);leg.rotation.z=side*.02;
+  mesh(new THREE.BoxGeometry(.2,.1,.34),accent,avatarRoot,side*.14,.12,.08);
+  const shoulder=mesh(new THREE.SphereGeometry(.12,12,10),accent,avatarRoot,side*.32,1.78,0);shoulder.scale.set(1,.65,1);
+ }
+ mesh(new THREE.BoxGeometry(.39,.07,.07),accent,avatarRoot,0,1.7,.24);
+ if(p.avatarStyle==="guardian"){
+  const cape=mesh(new THREE.ConeGeometry(.34,.75,4),accent,avatarRoot,0,1.2,-.25);cape.rotation.x=Math.PI;
+ } else if(p.avatarStyle==="engineer"){
+  mesh(new THREE.BoxGeometry(.28,.11,.08),accent,avatarRoot,0,1.48,.24);
+ } else if(p.avatarStyle==="scholar"){
+  mesh(new THREE.CylinderGeometry(.19,.21,.08,18),accent,avatarRoot,0,2.48,0);
+ }
+ avatarRoot.position.y=-.12;
+ if(p.companionStyle!=="none"){
+  companionRoot=new THREE.Group();scene.add(companionRoot);companionRoot.position.set(.9,.35,.15);
+  const bodyColor=p.companionStyle==="fox"?0xd77b3f:p.companionStyle==="owl"?0x9a8b76:p.companionStyle==="cat"?0x778a9a:p.companionStyle==="hawk"?0x7d8d9c:0x57c9ca;
+  const cm=makeMaterial(bodyColor,.55),white=makeMaterial(0xf4eee2,.6);
+  mesh(new THREE.SphereGeometry(.22,16,12),cm,companionRoot,0,.2,0);
+  mesh(new THREE.SphereGeometry(.14,16,12),cm,companionRoot,0,.48,0);
+  for(const x of [-.1,.1])mesh(new THREE.ConeGeometry(.07,.18,8),cm,companionRoot,x,.62,0);
+  mesh(new THREE.SphereGeometry(.025,8,8),white,companionRoot,-.05,.5,.12);
+  mesh(new THREE.SphereGeometry(.025,8,8),white,companionRoot,.05,.5,.12);
+ }
+ setBanner(p.bannerStyle||"aurora");
+}
+function initAvatar(){
+ const canvas=$("avatarStage");
+ try{
+  scene=new THREE.Scene();scene.background=new THREE.Color(0x162b40);scene.fog=new THREE.Fog(0x162b40,7,18);
+  camera=new THREE.PerspectiveCamera(32,1,.1,50);camera.position.set(0,2.4,6.8);camera.lookAt(0,1.25,0);
+  renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:"low-power"});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.35));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;
+  scene.add(new THREE.HemisphereLight(0xc9f4ff,0x263044,2.2));
+  const key=new THREE.DirectionalLight(0xffe6c6,3);key.position.set(-3,6,5);scene.add(key);
+  const rim=new THREE.DirectionalLight(0x74d9ff,2);rim.position.set(3,3,-4);scene.add(rim);
+  const floor=mesh(new THREE.CylinderGeometry(1.35,1.5,.12,48),makeMaterial(0x243b51,.45,.45),scene,0,-.02,0);
+  const ring=mesh(new THREE.TorusGeometry(1.22,.018,8,64),makeMaterial(0x80e8d3,.25,.7),scene,0,.05,0);ring.rotation.x=Math.PI/2;
+  buildAvatar(defaults);
+  const resize=()=>{const w=canvas.clientWidth||300,h=canvas.clientHeight||260;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
+  new ResizeObserver(resize).observe(canvas);resize();
+  const clock=new THREE.Clock();
+  const animate=()=>{requestAnimationFrame(animate);const t=clock.getElapsedTime();if(avatarRoot){avatarRoot.rotation.y=Math.sin(t*.25)*.16;avatarRoot.position.y=-.12+Math.sin(t*1.6)*.025;}if(companionRoot){companionRoot.position.y=.35+Math.sin(t*2)*.05;companionRoot.rotation.y=Math.sin(t*.7)*.25;}renderer.render(scene,camera);};
+  animate();
+ }catch(error){const ctx=canvas.getContext("2d");if(ctx){ctx.fillStyle="#13283c";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#b8f5e8";ctx.font="14px sans-serif";ctx.fillText("پیش‌نمایش سه‌بعدی در این دستگاه در دسترس نیست",12,40);}}
+}
+function updateAvatar(p){if(!scene)initAvatar();if(scene)buildAvatar(p);}
+function markDirty(){profileDirty=true;}
+for(const id of [...fields,"showAchievements","showActivity","showBusiness","reducedMotion","soundEffects"]){$(id)?.addEventListener("change",()=>{markDirty();if(fields.includes(id)){const p=readForm();updateAvatar(p);$("heroName").textContent=p.displayName;$("heroBio").textContent=p.biography;}});}
+async function loadProfile(){
+ const data=await get("/game/profile");paintProfile(data.profile);
+ $("loginGate").style.display="none";status("loginStatus","پروفایل بارگذاری شد.");
+}
+$("loginBtn").addEventListener("click",async()=>{
+ const button=$("loginBtn");button.disabled=true;status("loginStatus","در حال بازکردن خزانه و ایجاد نشست امن…");
+ try{await establishSession($("vaultPassword").value);await loadProfile();}
+ catch(error){status("loginStatus",error.message,true);}
+ finally{button.disabled=false;}
+});
+async function saveProfile(){
+ const button=$("saveProfile");button.disabled=true;status("profileStatus","در حال ذخیرهٔ تغییرات…");
+ try{const result=await fetch("/api/world/v1/game/profile",{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify(readForm())});
+ const value=await result.json();if(!result.ok)throw Error(value.error||"ذخیرهٔ پروفایل ناموفق بود.");
+ profileDirty=false;status("profileStatus","تغییرات پروفایل ذخیره شد.");await loadProfile();
+ }catch(error){status("profileStatus",error.message,true);}finally{button.disabled=false;}
+}
+$("saveProfile").addEventListener("click",saveProfile);
+$("savePrivacy").addEventListener("click",saveProfile);
+document.querySelectorAll(".navitem").forEach(button=>button.addEventListener("click",()=>{
+ document.querySelectorAll(".navitem").forEach(x=>x.classList.toggle("active",x===button));
+ document.querySelectorAll(".section").forEach(x=>x.classList.toggle("active",x.id==="tab-"+button.dataset.tab));
+}));
+function readConsent(){
+ const match=document.cookie.split("; ").find(x=>x.startsWith("suraya_privacy="));
+ if(!match)return {analytics:false,personalization:false,updatedAt:null};
+ try{return JSON.parse(decodeURIComponent(match.slice("suraya_privacy=".length)));}catch{return {analytics:false,personalization:false};}
+}
+function saveConsent(analytics,personalization){
+ const value={essential:true,analytics:Boolean(analytics),personalization:Boolean(personalization),updatedAt:new Date().toISOString()};
+ document.cookie="suraya_privacy="+encodeURIComponent(JSON.stringify(value))+"; Path=/; Max-Age=31536000; SameSite=Lax; Secure";
+ $("analyticsConsent").checked=value.analytics;$("personalizationConsent").checked=value.personalization;
+ status("consentStatus","انتخاب حریم خصوصی ذخیره شد؛ هر زمان قابل تغییر است.");
+}
+const consent=readConsent();$("analyticsConsent").checked=consent.analytics;$("personalizationConsent").checked=consent.personalization;
+$("saveConsent").addEventListener("click",()=>saveConsent($("analyticsConsent").checked,$("personalizationConsent").checked));
+$("rejectOptional").addEventListener("click",()=>saveConsent(false,false));
+initAvatar();
+if(sessionToken){loadProfile().catch(error=>{sessionToken=null;sessionStorage.removeItem("surayaGameSessionToken");$("loginGate").style.display="grid";status("loginStatus","نشست قبلی معتبر نیست؛ دوباره وارد شوید. "+error.message,true);});}
+else{$("loginGate").style.display="grid";}
+window.addEventListener("beforeunload",event=>{if(profileDirty){event.preventDefault();event.returnValue="";}});
