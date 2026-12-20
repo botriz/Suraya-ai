@@ -69,9 +69,19 @@ function fillForm(p){
  const prefs=p.profile_preferences||p.preferences||defaults.preferences;
  for(const key of Object.keys(defaults.preferences))$(key).checked=Boolean(prefs[key]??defaults.preferences[key]);
 }
-function paintProfile(p){
- currentProfile=p;fillForm(p);
- const name=p.display_name||p.displayName||"شهروند ثریا";
+function normalizeProfile(p){
+ return {...p,displayName:p.display_name??p.displayName??defaults.displayName,
+  biography:p.biography??"",avatarStyle:p.avatar_style??p.avatarStyle??defaults.avatarStyle,
+  bodyStyle:p.body_style??p.bodyStyle??defaults.bodyStyle,hairStyle:p.hair_style??p.hairStyle??defaults.hairStyle,
+  hairColor:p.hair_color??p.hairColor??defaults.hairColor,outfitStyle:p.outfit_style??p.outfitStyle??defaults.outfitStyle,
+  outfitColor:p.outfit_color??p.outfitColor??defaults.outfitColor,accentColor:p.accent_color??p.accentColor??defaults.accentColor,
+  companionStyle:p.companion_style??p.companionStyle??defaults.companionStyle,bannerStyle:p.banner_style??p.bannerStyle??defaults.bannerStyle,
+  profileVisibility:p.profile_visibility??p.profileVisibility??"private",
+  preferences:p.profile_preferences??p.preferences??defaults.preferences};
+}
+function paintProfile(raw){
+ const p=normalizeProfile(raw);currentProfile=p;fillForm(p);
+ const name=p.displayName||"شهروند ثریا";
  $("heroName").textContent=name;$("heroBio").textContent=p.biography||"شهروند جهان ثریا · در حال ساخت مسیر زندگی دیجیتال";
  $("heroLevel").textContent="سطح "+(p.level||1);$("heroRole").textContent=p.city_role||"شهروند";$("heroId").textContent="شناسه "+(p.public_id||"مستعار");
  $("statLevel").textContent=p.level??"—";$("statXp").textContent=p.total_xp??"—";$("statMissions").textContent=p.completed_missions??0;$("statBuilds").textContent=p.placed_buildings??0;
