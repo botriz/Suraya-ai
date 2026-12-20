@@ -6,7 +6,7 @@ import { reputationPolicySummary } from "./reputation-policy.js";
 import { progressionFor } from "./game-progression.js";
 
 const manifest = {
-  world: "Suraya", apiVersion: "v1", worldVersion: "0.26.0", stage: "expansion",
+  world: "Suraya", apiVersion: "v1", worldVersion: "0.27.0", stage: "expansion",
   locale: { default: "azb-Arab", available: ["azb-Arab", "fa-IR", "en"] },
   officialLanguage: { name: "Azerbaijani Turkic", dialect: "Tabrizi", script: "Persian" },
   firstPlannedCity: { name: "Tabriz", status: "foundation" },
