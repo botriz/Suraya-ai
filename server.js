@@ -17,6 +17,7 @@ import { createCustomerOrderRouter } from "./routes/customer-order-api.js";
 import { startCitySimulationScheduler } from "./world/city-agent-runtime.js";
 import { createGameInsightsRouter } from "./world/game-insights-api.js";
 import { createResourceRouter } from "./world/resource-api.js";
+import { listMaterialDefinitions } from "./world/resource-protocol.js";
 
 dotenv.config();
 
@@ -158,6 +159,19 @@ async function initializeDatabase() {
       await pool.query(gameInsights);
       const usefulWorkProtocol = await readFile(path.join(__dirname, "migrations", "024_world_useful_work_resource_protocol.sql"), "utf8");
       await pool.query(usefulWorkProtocol);
+      for (const material of listMaterialDefinitions()) {
+        const { code, name, family, algorithmVersion, specificationHash, ...specification } = material;
+        await pool.query(
+          `INSERT INTO world_material_definitions
+            (material_code, display_name, material_family, specification, specification_hash, algorithm_version)
+           VALUES ($1,$2,$3,$4::jsonb,$5,$6)
+           ON CONFLICT (material_code) DO UPDATE SET
+             display_name=EXCLUDED.display_name, material_family=EXCLUDED.material_family,
+             specification=EXCLUDED.specification, specification_hash=EXCLUDED.specification_hash,
+             algorithm_version=EXCLUDED.algorithm_version, updated_at=NOW()`,
+          [code, name, family, JSON.stringify(specification), specificationHash, algorithmVersion]
+        );
+      }
       worldDatabaseReady = true;
       console.log("Suraya digital world schema ready");
     } catch (worldError) {
