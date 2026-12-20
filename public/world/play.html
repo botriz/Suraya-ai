@@ -56,11 +56,27 @@ function building(x,z,w,d,h,kind=0){
 const buildings=[];
 for(let z=-68;z<=68;z+=28){for(let x=-70;x<=70;x+=28){if((Math.abs(x)<20&&Math.abs(z)<18)||(x<-22&&x>-70&&z>20&&z<65)||(x>22&&x<60&&z>10&&z<50)||(x<-20&&x>-55&&z<-20&&z>-55))continue;const w=11+(Math.abs(x+z)%4),d=10+(Math.abs(x-z)%5),h=9+((Math.abs(x*3+z*2))%4)*3;buildings.push(building(x,z,w,d,h,(Math.abs(x+z))%6))}}
 for(let i=-3;i<=3;i++){if(i===0)continue;box(8,.12,155,mats.road,i*28,.03,0);box(155,.12,8,mats.road,0,.04,i*28);box(8,.18,155,mats.walk,i*28+5,.08,0);box(155,.18,8,mats.walk,0,.08,i*28+5)}
+// Street furniture, warm lanterns and a distinctive civic square.
+const lampMat=new THREE.MeshStandardMaterial({color:0xe9c77f,emissive:0xf0b95c,emissiveIntensity:1.05,metalness:.55,roughness:.3});
+const lampDark=new THREE.MeshStandardMaterial({color:0x263b4b,metalness:.65,roughness:.35});
+for(const [x,z] of [[-13,-20],[13,-20],[-22,0],[22,0],[-13,20],[13,20],[-55,18],[-37,18],[37,18],[55,18],[-55,-18],[-37,-18],[37,-18],[55,-18]]){
+ const post=new THREE.Group();post.position.set(x,0,z);
+ cyl(.07,.1,4.2,lampDark,0,2.1,0,post,10);
+ const arm=box(.7,.07,.07,lampDark,.28,4.05,0,post);
+ cyl(.22,.24,.14,lampMat,.58,3.98,0,post,14);
+ const glow=new THREE.PointLight(0xffd18a,.5,9);glow.position.set(.58,3.8,0);post.add(glow);scene.add(post);
+}
+for(const [x,z,rot] of [[-17,-14,0],[17,-14,0],[-17,14,0],[17,14,0]]){
+ const bench=new THREE.Group();bench.position.set(x,.35,z);bench.rotation.y=rot;
+ box(2.2,.13,.55,mats.dark,0,.5,0,bench);box(2.2,.65,.12,mats.brick,0,.88,-.2,bench);
+ for(const side of [-.8,.8])box(.12,.48,.12,mats.gold,side,.23,0,bench);
+ scene.add(bench);
+}
 // Central civic plaza and Tabriz-inspired bazaar hall
 box(36,.28,32,new THREE.MeshStandardMaterial({color:0xb6b8ad}),0,.16,0);
 for(let x=-15;x<=15;x+=5)for(let z=-12;z<=12;z+=5){if(Math.abs(x)<4&&Math.abs(z)<4)continue;const tile=box(4.7,.06,4.7,new THREE.MeshStandardMaterial({color:(x+z)%2?0xc6c1ad:0xa9b3b0}),x,.34,z);tile.receiveShadow=true}
 const hall=new THREE.Group();hall.position.set(0,0,-12);box(22,7,12,mats.brick,0,3.5,0,hall);const roof=new THREE.Mesh(new THREE.CylinderGeometry(0,8,4,4),mats.gold);roof.rotation.y=Math.PI/4;roof.position.set(0,9,0);hall.add(roof);for(let x of [-7,-3.5,0,3.5,7]){box(1.1,5,.9,mats.white,x,2.5,6.1,hall);box(1.5,.4,1.2,mats.gold,x,5.1,6.1,hall)}box(8,.4,.5,mats.gold,0,7,6.2,hall);scene.add(hall);
-// Park, pond, trees and mountain silhouettes
+// Monumental fountain and patterned plaza details.\nconst fountain=new THREE.Group();fountain.position.set(0,.35,3);\ncyl(5.2,5.7,.42,mats.white,0,.18,0,fountain,48);\ncyl(4.65,4.65,.12,new THREE.MeshStandardMaterial({color:0x3f9eb0,metalness:.38,roughness:.18,transparent:true,opacity:.88}),0,.43,0,fountain,48);\ncyl(.55,.8,1.15,mats.gold,0,1,0,fountain,24);\nconst fountainTop=new THREE.Mesh(new THREE.SphereGeometry(.55,20,16),new THREE.MeshStandardMaterial({color:0x8ceee5,emissive:0x1b8d9b,emissiveIntensity:.7,metalness:.4,roughness:.2}));fountainTop.position.y=1.8;fountain.add(fountainTop);\nfor(let i=0;i<8;i++){const a=i*Math.PI/4;const jet=new THREE.Mesh(new THREE.CylinderGeometry(.025,.055,1.1,8),new THREE.MeshStandardMaterial({color:0x8ceee5,transparent:true,opacity:.7}));jet.position.set(Math.cos(a)*2.5,1.05,Math.sin(a)*2.5);jet.rotation.z=Math.cos(a)*-.25;jet.rotation.x=Math.sin(a)*.25;fountain.add(jet)}scene.add(fountain);\n// Tabriz-inspired arched gateway, decorative tiled columns and market stalls.\nconst gate=new THREE.Group();gate.position.set(0,0,-31);\nfor(const x of [-8,8]){box(1.1,7,1.1,mats.brick,x,3.5,0,gate);box(1.5,.32,1.5,mats.gold,x,7.05,0,gate);}\nbox(17,.7,1.15,mats.brick,0,7,0,gate);\nconst arch=new THREE.Mesh(new THREE.TorusGeometry(7.5,.48,10,40,Math.PI),mats.gold);arch.position.set(0,6.65,.1);gate.add(arch);\nfor(let i=0;i<5;i++){const tile=box(2.1,.08,.08,new THREE.MeshStandardMaterial({color:[0x3b8290,0xcca55e,0x497e79][i%3],metalness:.25}),-4+i*2,5.6,.62,gate);}\nscene.add(gate);\nfor(let i=0;i<6;i++){const stall=new THREE.Group();stall.position.set(-14+i*5.5,0,-26);box(4,.18,3,mats.brick,0,1.7,0,stall);box(4,.18,3,mats.gold,0,3.2,0,stall);for(const x of [-1.7,1.7])cyl(.07,.07,3,mats.white,x,1.5,0,stall,8);const canopy=box(4,.16,3,new THREE.MeshStandardMaterial({color:[0x477f83,0x9a624b,0x596a92][i%3]}),0,3.35,0,stall);scene.add(stall)}\n// Park, pond, trees and mountain silhouettes
 box(42,.2,35,mats.grass,-46,.14,42);const pond=new THREE.Mesh(new THREE.CircleGeometry(8,40),new THREE.MeshStandardMaterial({color:0x4da6b6,metalness:.3,roughness:.2,transparent:true,opacity:.88}));pond.rotation.x=-Math.PI/2;pond.position.set(-47,.28,42);scene.add(pond);for(let i=0;i<38;i++){const a=i*2.399,r=12+(i%5)*2;tree(-46+Math.cos(a)*r,42+Math.sin(a)*r,.75+(i%4)*.1)}
 for(let i=0;i<34;i++){const x=-105+(i*37)%210,z=-100+((i*61)%200);if(Math.abs(x)<78&&Math.abs(z)<78)continue;const m=new THREE.Mesh(new THREE.ConeGeometry(22+(i%5)*5,35+(i%4)*12,5),new THREE.MeshStandardMaterial({color:i%2?0x718d9a:0x80999d,roughness:1}));m.position.set(x,16,z);scene.add(m)}
 // City gateways and interactive places
