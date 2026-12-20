@@ -64,7 +64,7 @@ test("3D city renders centrally simulated virtual residents and industry status"
     '/api/world/v1/game/residents',
     '/api/world/v1/game/industry',
     'شهروندان',
-    'شهروندان مجازی',
+    'عامل‌های مجازی',
     'هیچ دستگاه، حساب، پول یا خدمت بیرونی'
   ]) {
     assert.ok(html.includes(token), `Missing resident simulation feature: ${token}`);
