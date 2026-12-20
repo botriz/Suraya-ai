@@ -6,11 +6,11 @@ import { reputationPolicySummary } from "./reputation-policy.js";
 import { progressionFor } from "./game-progression.js";
 
 const manifest = {
-  world: "Suraya", apiVersion: "v1", worldVersion: "0.22.0", stage: "expansion",
+  world: "Suraya", apiVersion: "v1", worldVersion: "0.23.0", stage: "expansion",
   locale: { default: "azb-Arab", available: ["azb-Arab", "fa-IR", "en"] },
   officialLanguage: { name: "Azerbaijani Turkic", dialect: "Tabrizi", script: "Persian" },
   firstPlannedCity: { name: "Tabriz", status: "foundation" },
-  simulationLayers: ["nature", "time", "geography", "environment", "cities", "heritage", "water", "municipal-districts", "neighborhoods", "counties", "county-seats", "province-atlas", "entity-hierarchy", "city-systems", "mobility", "public-services", "culture", "economy", "intelligent-entities", "agent-permissions", "simulation-scenarios", "simulation-engine", "citizens", "participation", "reputation", "self-controlled-identity", "identity-revocation", "city-life", "characters", "city-activities", "game-progression", "simulated-residents", "virtual-industry", "central-city-simulation", "three-dimensional-city", "third-person-exploration", "mobile-game-controls", "online-player-presence", "city-chat"],
+  simulationLayers: ["nature", "time", "geography", "environment", "cities", "heritage", "water", "municipal-districts", "neighborhoods", "counties", "county-seats", "province-atlas", "entity-hierarchy", "city-systems", "mobility", "public-services", "culture", "economy", "intelligent-entities", "agent-permissions", "simulation-scenarios", "simulation-engine", "citizens", "participation", "reputation", "self-controlled-identity", "identity-revocation", "city-life", "characters", "city-activities", "game-progression", "simulated-residents", "virtual-industry", "central-city-simulation", "provincial-travel", "regional-presence", "county-service-hubs", "regional-citizens", "three-dimensional-city", "third-person-exploration", "mobile-game-controls", "online-player-presence", "city-chat"],
   activation: {
     publicReadApi: true, worldExplorer: true, publicRegions: true, publicEntities: true,
     municipalDistricts: true, neighborhoods: true, entityHierarchy: true, entityDetails: true, citySystemsCatalog: true, worldMetrics: true, sourceRegistry: true, dataProvenance: true, unverifiedSourcesNotApproved: true, agentCatalog: true, agentRuntime: false, agentExecution: false, agentWriteAccess: false, agentPrivateDataAccess: false, scenarioCatalog: true, scenarioPreviewEngine: true, scenarioRuns: false, liveSimulationData: false, externalScenarioEffects: false, systemOperations: false, liveCityData: false, neighborhoodCoverage: "districts-01-to-10-curated", provinceCountyCoverage: "east-azerbaijan-23-curated-initial", provinceCountyGeometry: false, geographicReferencePoints: true, geoJsonEntityGeometry: true, municipalBoundaryGeometry: false, simulationClock: true, environmentCatalog: true, visitorAccounts: false,
@@ -18,7 +18,7 @@ const manifest = {
     selfControlledIdentity: true, identityProofOfPossession: true, privateKeyServerStorage: false, realWorldIdentityVerification: false, identityRecovery: true, identityRevocation: true,
     participationPublicFeed: true, contributionModeration: true, reputationPoints: true, reputationScoringPolicy: true, humanReviewForReputation: true,
     financialValue: false, virtualLedger: false, realPayments: false,
-    characters: true, cityActivityCatalog: true, reviewedGameProgression: true, gameActivityHumanReview: true, gamePerksVirtualOnly: true, threeDimensionalCity: true, playableCityPrototype: true, realTimeMultiplayer: false, onlinePlayerPresence: true, cityChat: true, proximityChat: false, presenceTransport: "http-polling", persistentWorldBuilding: true, personalHomesteads: true, virtualAssetTransferability: false, liveEconomy: false, simulatedResidents: true, virtualIndustry: true, citySimulationRuntime: true, realWorldControl: false, autonomousActions: false
+    characters: true, cityActivityCatalog: true, reviewedGameProgression: true, gameActivityHumanReview: true, gamePerksVirtualOnly: true, threeDimensionalCity: true, playableCityPrototype: true, realTimeMultiplayer: false, onlinePlayerPresence: true, cityChat: true, proximityChat: false, presenceTransport: "http-polling", persistentWorldBuilding: true, personalHomesteads: true, virtualAssetTransferability: false, liveEconomy: false, simulatedResidents: true, virtualIndustry: true, citySimulationRuntime: true, provincialTravel: true, regionalPresence: true, countyServiceHubs: true, virtualResidentCount: 138, realWorldControl: false, autonomousActions: false
   }
 };
 
@@ -782,12 +782,58 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
 
 
   // Public read models for virtual residents and simulated city operations.
-  router.get("/game/residents", async (_req,res) => {
+
+  router.get("/game/journey", async (req,res) => {
+    if(!ready()) return unavailable(res);
+    try{
+      const session=await resolveGameSession(req);
+      if(!session)return res.status(401).json({ok:false,error:"برای سفر استانی ابتدا وارد شهر آنلاین شوید."});
+      await pool.query("INSERT INTO world_game_travel_state(citizen_id,current_region_slug) VALUES($1,'tabriz') ON CONFLICT(citizen_id) DO NOTHING",[session.citizen_id]);
+      const [state,destinations]=await Promise.all([
+        pool.query("SELECT current.slug,current.display_name,current.region_type,county.slug AS county_slug,county.display_name AS county_name,travel.local_x,travel.local_z,travel.heading,travel.travel_count,travel.last_travel_at FROM world_game_travel_state travel JOIN world_regions current ON current.slug=travel.current_region_slug LEFT JOIN world_regions county ON county.region_id=current.parent_region_id WHERE travel.citizen_id=$1 LIMIT 1",[session.citizen_id]),
+        pool.query("SELECT city.slug,city.display_name,county.slug AS county_slug,county.display_name AS county_name,COUNT(DISTINCT resident.resident_id)::int AS virtual_residents,COUNT(DISTINCT facility.facility_id)::int AS service_hubs FROM world_regions city JOIN world_regions county ON county.region_id=city.parent_region_id JOIN world_regions province ON province.region_id=county.parent_region_id LEFT JOIN world_city_residents resident ON resident.home_region_slug=city.slug AND resident.status='active' LEFT JOIN world_city_facilities facility ON facility.region_slug=city.slug AND facility.operating_state='active' WHERE province.slug='east-azerbaijan' AND city.region_type='city' AND city.lifecycle_status='published' GROUP BY city.slug,city.display_name,county.slug,county.display_name ORDER BY city.display_name")
+      ]);
+      if(!state.rowCount)return res.status(409).json({ok:false,error:"موقعیت فعلی کاراکتر پیدا نشد."});
+      return res.set("Cache-Control","no-store").json({ok:true,currentRegion:state.rows[0],destinations:destinations.rows,network:{type:"virtual-hub-network",hub:"tabriz",physicalRoadGeometry:false,measuredDistances:false,estimatedTravelTimes:false,geospatialAccuracy:"schematic-not-a-map",note:"اتصال‌ها مسیرهای بازی هستند؛ مسیر جاده‌ای، فاصله یا زمان واقعی را نشان نمی‌دهند."}});
+    }catch(error){return publicError(res,error,"دریافت وضعیت سفر استانی ممکن نشد.");}
+  });
+
+  router.post("/game/journey/travel",identityRateLimit,async(req,res)=>{
+    if(!ready())return unavailable(res);
+    const destinationSlug=typeof req.body?.destinationSlug==="string"?req.body.destinationSlug.trim().toLowerCase():"";
+    if(!/^[a-z0-9-]{2,100}$/.test(destinationSlug))return res.status(400).json({ok:false,error:"مقصد سفر معتبر نیست."});
+    let client;
+    try{
+      const session=await resolveGameSession(req);
+      if(!session)return res.status(401).json({ok:false,error:"نشست آنلاین معتبر نیست."});
+      client=await pool.connect();await client.query("BEGIN");
+      await client.query("INSERT INTO world_game_travel_state(citizen_id,current_region_slug) VALUES($1,'tabriz') ON CONFLICT(citizen_id) DO NOTHING",[session.citizen_id]);
+      const current=await client.query("SELECT current_region_slug FROM world_game_travel_state WHERE citizen_id=$1 FOR UPDATE",[session.citizen_id]);
+      const target=await client.query("SELECT city.slug,city.display_name,county.slug AS county_slug,county.display_name AS county_name FROM world_regions city JOIN world_regions county ON county.region_id=city.parent_region_id JOIN world_regions province ON province.region_id=county.parent_region_id WHERE city.slug=$1 AND city.region_type='city' AND city.lifecycle_status='published' AND county.region_type='county' AND province.slug='east-azerbaijan' LIMIT 1",[destinationSlug]);
+      if(!target.rowCount){await client.query("ROLLBACK");return res.status(404).json({ok:false,error:"مقصد در شبکهٔ شهرهای استان ثبت نشده است."});}
+      const fromSlug=current.rows[0].current_region_slug;
+      if(fromSlug===destinationSlug){await client.query("ROLLBACK");return res.status(409).json({ok:false,error:"کاراکتر هم‌اکنون در همین منطقه است."});}
+      const routePath=fromSlug==="tabriz"?["tabriz",destinationSlug]:destinationSlug==="tabriz"?[fromSlug,"tabriz"]:[fromSlug,"tabriz",destinationSlug];
+      const routeCheck=await client.query("SELECT COUNT(*)::int AS links FROM world_game_travel_routes WHERE (origin_region_slug=$1 AND destination_region_slug='tabriz') OR (origin_region_slug='tabriz' AND destination_region_slug=$1)",[fromSlug]);
+      const targetCheck=destinationSlug==="tabriz"?{rows:[{links:1}]}:await client.query("SELECT COUNT(*)::int AS links FROM world_game_travel_routes WHERE origin_region_slug='tabriz' AND destination_region_slug=$1",[destinationSlug]);
+      if((fromSlug!=="tabriz"&&Number(routeCheck.rows[0]?.links)<1)||(destinationSlug!=="tabriz"&&Number(targetCheck.rows[0]?.links)<1)){await client.query("ROLLBACK");return res.status(409).json({ok:false,error:"اتصال مجازی این مسیر هنوز آماده نیست."});}
+      const updated=await client.query("UPDATE world_game_travel_state SET current_region_slug=$2,local_x=0,local_z=12,heading=0,travel_count=travel_count+1,last_travel_at=NOW(),updated_at=NOW() WHERE citizen_id=$1 RETURNING current_region_slug,travel_count,last_travel_at",[session.citizen_id,destinationSlug]);
+      await client.query("UPDATE world_game_presence SET region_slug=$2,position_x=0,position_z=12,heading=0,last_seen_at=NOW() WHERE citizen_id=$1",[session.citizen_id,destinationSlug]);
+      const event=await client.query("INSERT INTO world_game_travel_events(citizen_id,from_region_slug,to_region_slug,route_mode,route_path,route_type) VALUES($1,$2,$3,'virtual-transit',$4::jsonb,'virtual-hub-network') RETURNING travel_event_id,created_at",[session.citizen_id,fromSlug,destinationSlug,JSON.stringify(routePath)]);
+      await client.query("COMMIT");
+      return res.set("Cache-Control","no-store").json({ok:true,currentRegion:{slug:target.rows[0].slug,name:target.rows[0].display_name,countySlug:target.rows[0].county_slug,countyName:target.rows[0].county_name},travel:{...event.rows[0],fromRegion:fromSlug,toRegion:destinationSlug,routePath,mode:"virtual-transit",physicalDistanceKm:null,estimatedMinutes:null,geospatialAccuracy:"schematic-not-a-map"},state:updated.rows[0],note:"سفر در شبکهٔ مجازی ثبت شد؛ این عملیات جابه‌جایی واقعی یا مسیر جاده‌ای نیست."});
+    }catch(error){if(client)await client.query("ROLLBACK").catch(()=>{});return publicError(res,error,"سفر مجازی انجام نشد.");}
+    finally{client?.release();}
+  });
+
+  router.get("/game/residents", async (req,res) => {
     if (!ready()) return unavailable(res);
+    const region=typeof req.query.region==="string"?req.query.region.trim().toLowerCase():"";
+    if(region&&!/^[a-z0-9-]{2,100}$/.test(region))return res.status(400).json({ok:false,error:"منطقهٔ شهروندان معتبر نیست."});
     try {
       const result = await pool.query(
         `SELECT resident.slug,resident.display_name,resident.resident_role,resident.profession,
-                resident.status,region.display_name AS home_region,
+                resident.status,resident.capabilities,resident.daily_schedule,region.display_name AS home_region,
                 facility.slug AS facility_slug,facility.display_name AS facility_name,
                 active.slug AS work_order_slug,active.title AS current_task,
                 active.progress AS task_progress
@@ -799,8 +845,8 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
            WHERE work.assigned_resident_id=resident.resident_id AND work.status='running'
            ORDER BY work.updated_at DESC LIMIT 1
          ) active ON TRUE
-         WHERE resident.status<>'paused'
-         ORDER BY facility.display_name,resident.display_name LIMIT 100`
+         WHERE resident.status<>'paused' AND ($1::text='' OR resident.home_region_slug=$1)
+         ORDER BY facility.display_name,resident.display_name LIMIT 250`,[region]
       );
       return res.set("Cache-Control","public, max-age=15").json({
         ok:true,residents:result.rows,count:result.rowCount,
@@ -810,8 +856,10 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
     } catch(error) { return publicError(res,error,"دریافت شهروندان مجازی ممکن نشد."); }
   });
 
-  router.get("/game/industry", async (_req,res) => {
+  router.get("/game/industry", async (req,res) => {
     if (!ready()) return unavailable(res);
+    const region=typeof req.query.region==="string"?req.query.region.trim().toLowerCase():"";
+    if(region&&!/^[a-z0-9-]{2,100}$/.test(region))return res.status(400).json({ok:false,error:"منطقهٔ صنعت معتبر نیست."});
     try {
       const [facilities,orders,control] = await Promise.all([
         pool.query(
@@ -821,8 +869,9 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
            FROM world_city_facilities facility
            JOIN world_regions region ON region.slug=facility.region_slug
            LEFT JOIN world_city_residents resident ON resident.facility_id=facility.facility_id AND resident.status='active'
+           WHERE ($1::text='' OR facility.region_slug=$1)
            GROUP BY facility.facility_id,region.display_name
-           ORDER BY facility.facility_type,facility.display_name`
+           ORDER BY facility.facility_type,facility.display_name`,[region]
         ),
         pool.query(
           `SELECT work.slug,work.title,work.task_type,work.required_role,work.priority,
@@ -831,8 +880,9 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
            FROM world_city_work_orders work
            JOIN world_city_facilities facility ON facility.facility_id=work.facility_id
            LEFT JOIN world_city_residents resident ON resident.resident_id=work.assigned_resident_id
+           WHERE ($1::text='' OR facility.region_slug=$1)
            ORDER BY CASE work.status WHEN 'running' THEN 1 WHEN 'queued' THEN 2 WHEN 'completed' THEN 3 ELSE 4 END,
-                    work.priority DESC,work.title LIMIT 100`
+                    work.priority DESC,work.title LIMIT 250`,[region]
         ),
         pool.query("SELECT enabled,autonomy_mode,tick_interval_seconds,last_tick_at FROM world_city_simulation_control WHERE control_id=1")
       ]);
@@ -1062,12 +1112,17 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
   router.post("/game/presence", async (req,res) => {
     if(!ready()) return unavailable(res);
     const x=Number(req.body?.x),z=Number(req.body?.z),heading=Number(req.body?.heading);
-    if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(heading)||x < -120||x > 120||z < -120||z > 120||heading < -6.284||heading > 6.284)
-      return res.status(400).json({ok:false,error:"موقعیت کاراکتر خارج از محدوده شهر است."});
+    const regionSlug=typeof req.body?.regionSlug==="string"?req.body.regionSlug.trim().toLowerCase():"tabriz";
+    if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(heading)||x < -120||x > 120||z < -120||z > 120||heading < -6.284||heading > 6.284||!/^[a-z0-9-]{2,100}$/.test(regionSlug))
+      return res.status(400).json({ok:false,error:"موقعیت کاراکتر یا منطقه معتبر نیست."});
     try{
       const session=await resolveGameSession(req);
       if(!session)return res.status(401).json({ok:false,error:"برای حضور آنلاین ابتدا وارد حساب شهروندی شوید."});
-      await pool.query("INSERT INTO world_game_presence(citizen_id,session_id,position_x,position_z,heading,last_seen_at) VALUES($1,$2,$3,$4,$5,NOW()) ON CONFLICT(citizen_id) DO UPDATE SET session_id=EXCLUDED.session_id,position_x=EXCLUDED.position_x,position_z=EXCLUDED.position_z,heading=EXCLUDED.heading,last_seen_at=NOW()",[session.citizen_id,session.session_id,x,z,heading]);
+      await pool.query("INSERT INTO world_game_travel_state(citizen_id,current_region_slug) VALUES($1,'tabriz') ON CONFLICT(citizen_id) DO NOTHING",[session.citizen_id]);
+      const current=await pool.query("SELECT current_region_slug FROM world_game_travel_state WHERE citizen_id=$1",[session.citizen_id]);
+      if(current.rows[0]?.current_region_slug!==regionSlug)return res.status(409).json({ok:false,error:"منطقهٔ ارسالی با موقعیت ذخیره‌شدهٔ کاراکتر یکسان نیست."});
+      await pool.query("INSERT INTO world_game_presence(citizen_id,session_id,region_slug,position_x,position_z,heading,last_seen_at) VALUES($1,$2,$3,$4,$5,$6,NOW()) ON CONFLICT(citizen_id) DO UPDATE SET session_id=EXCLUDED.session_id,region_slug=EXCLUDED.region_slug,position_x=EXCLUDED.position_x,position_z=EXCLUDED.position_z,heading=EXCLUDED.heading,last_seen_at=NOW()",[session.citizen_id,session.session_id,regionSlug,x,z,heading]);
+      await pool.query("UPDATE world_game_travel_state SET local_x=$2,local_z=$3,heading=$4,updated_at=NOW() WHERE citizen_id=$1",[session.citizen_id,x,z,heading]);
       await pool.query("UPDATE world_game_sessions SET last_seen_at=NOW() WHERE session_id=$1",[session.session_id]);
       return res.set("Cache-Control","no-store").json({ok:true,updated:true});
     }catch(error){return publicError(res,error,"ثبت موقعیت بازی ممکن نشد.");}
@@ -1078,8 +1133,10 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
     if(!allowGameRead(req,res))return;
     try{
       await pool.query("DELETE FROM world_game_presence WHERE last_seen_at<NOW()-INTERVAL '90 seconds'");
-      const result=await pool.query("SELECT citizen.public_id,citizen.public_alias,character.character_name,character.archetype,character.level,presence.position_x,presence.position_z,presence.heading,presence.last_seen_at FROM world_game_presence presence JOIN world_game_sessions session ON session.session_id=presence.session_id JOIN world_citizens citizen ON citizen.citizen_id=presence.citizen_id JOIN world_game_characters character ON character.citizen_id=citizen.citizen_id WHERE presence.last_seen_at>NOW()-INTERVAL '45 seconds' AND session.revoked_at IS NULL AND session.expires_at>NOW() AND citizen.account_status='active' ORDER BY presence.last_seen_at DESC LIMIT 40");
-      return res.set("Cache-Control","no-store").json({ok:true,players:result.rows,count:result.rowCount,transport:"http-polling",presenceTtlSeconds:45});
+      const regionSlug=typeof req.query.region==="string"?req.query.region.trim().toLowerCase():"tabriz";
+      if(!/^[a-z0-9-]{2,100}$/.test(regionSlug))return res.status(400).json({ok:false,error:"منطقهٔ حضور معتبر نیست."});
+      const result=await pool.query("SELECT citizen.public_id,citizen.public_alias,character.character_name,character.archetype,character.level,presence.region_slug,presence.position_x,presence.position_z,presence.heading,presence.last_seen_at FROM world_game_presence presence JOIN world_game_sessions session ON session.session_id=presence.session_id JOIN world_citizens citizen ON citizen.citizen_id=presence.citizen_id JOIN world_game_characters character ON character.citizen_id=citizen.citizen_id WHERE presence.region_slug=$1 AND presence.last_seen_at>NOW()-INTERVAL '45 seconds' AND session.revoked_at IS NULL AND session.expires_at>NOW() AND citizen.account_status='active' ORDER BY presence.last_seen_at DESC LIMIT 40",[regionSlug]);
+      return res.set("Cache-Control","no-store").json({ok:true,players:result.rows,count:result.rowCount,regionSlug,transport:"http-polling",presenceTtlSeconds:45});
     }catch(error){return publicError(res,error,"دریافت بازیکنان آنلاین ممکن نشد.");}
   });
 
@@ -1095,7 +1152,9 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
       if(window.count>=5)return res.status(429).json({ok:false,error:"برای جلوگیری از هرزپیام، کمی آهسته‌تر پیام بدهید."});
       window.count++;gameChatWindows.set(session.citizen_id,window);
       if(gameChatWindows.size>5000)for(const [id,value] of gameChatWindows)if(now-value.start>60000)gameChatWindows.delete(id);
-      const result=await pool.query("INSERT INTO world_game_chat(citizen_id,body) VALUES($1,$2) RETURNING message_id,body,created_at",[session.citizen_id,body]);
+      const location=await pool.query("SELECT current_region_slug FROM world_game_travel_state WHERE citizen_id=$1",[session.citizen_id]);
+      const regionSlug=location.rows[0]?.current_region_slug||"tabriz";
+      const result=await pool.query("INSERT INTO world_game_chat(citizen_id,region_slug,body) VALUES($1,$2,$3) RETURNING message_id,region_slug,body,created_at",[session.citizen_id,regionSlug,body]);
       return res.status(201).json({ok:true,message:{...result.rows[0],public_alias:session.public_alias,character_name:session.character_name}});
     }catch(error){return publicError(res,error,"ارسال پیام شهر ناموفق بود.");}
   });
@@ -1106,8 +1165,10 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
     const sinceRaw=typeof req.query.since==="string"?req.query.since:"";
     const parsed=sinceRaw?Date.parse(sinceRaw):Date.now()-15*60*1000;
     const since=Number.isFinite(parsed)?new Date(parsed).toISOString():new Date(Date.now()-15*60*1000).toISOString();
+    const regionSlug=typeof req.query.region==="string"?req.query.region.trim().toLowerCase():"tabriz";
+    if(!/^[a-z0-9-]{2,100}$/.test(regionSlug))return res.status(400).json({ok:false,error:"منطقهٔ گفت‌وگو معتبر نیست."});
     try{
-      const result=await pool.query("SELECT chat.message_id,chat.body,chat.created_at,citizen.public_alias,character.character_name FROM world_game_chat chat JOIN world_citizens citizen ON citizen.citizen_id=chat.citizen_id JOIN world_game_characters character ON character.citizen_id=chat.citizen_id WHERE chat.created_at>$1::timestamptz ORDER BY chat.created_at ASC LIMIT 50",[since]);
+      const result=await pool.query("SELECT chat.message_id,chat.region_slug,chat.body,chat.created_at,citizen.public_alias,character.character_name FROM world_game_chat chat JOIN world_citizens citizen ON citizen.citizen_id=chat.citizen_id JOIN world_game_characters character ON character.citizen_id=chat.citizen_id WHERE chat.region_slug=$2 AND chat.created_at>$1::timestamptz ORDER BY chat.created_at ASC LIMIT 50",[since,regionSlug]);
       return res.set("Cache-Control","no-store").json({ok:true,messages:result.rows});
     }catch(error){return publicError(res,error,"دریافت گفت‌وگوی شهر ممکن نشد.");}
   });

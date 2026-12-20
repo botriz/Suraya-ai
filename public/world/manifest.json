@@ -1,8 +1,8 @@
 {
   "world": "Suraya",
-  "version": "0.1.0",
-  "stage": "foundation",
-  "defaultLocale": "azb-Arab",
+  "version": "0.23.0",
+  "stage": "provincial-playable-prototype",
+  "defaultLocale": "fa-IR",
   "availableLocales": [
     "fa-IR",
     "en"
@@ -24,7 +24,11 @@
     "environment_rules",
     "cities",
     "citizens",
-    "characters"
+    "characters",
+    "provincial_travel",
+    "regional_citizens",
+    "virtual_industry",
+    "central_simulation"
   ],
   "audiences": [
     {
@@ -45,8 +49,13 @@
     }
   ],
   "features": {
-    "registration": false,
-    "avatars": false,
+    "registration": true,
+    "playable3D": true,
+    "provincialTravel": true,
+    "virtualResidents": true,
+    "virtualIndustry": true,
+    "regionalPresence": true,
+    "avatars": true,
     "worldLedger": false,
     "realPayments": false,
     "autonomousCharacters": false,
