@@ -6,7 +6,7 @@ import { reputationPolicySummary } from "./reputation-policy.js";
 import { progressionFor } from "./game-progression.js";
 
 const manifest = {
-  world: "Suraya", apiVersion: "v1", worldVersion: "0.24.0", stage: "expansion",
+  world: "Suraya", apiVersion: "v1", worldVersion: "0.25.0", stage: "expansion",
   locale: { default: "azb-Arab", available: ["azb-Arab", "fa-IR", "en"] },
   officialLanguage: { name: "Azerbaijani Turkic", dialect: "Tabrizi", script: "Persian" },
   firstPlannedCity: { name: "Tabriz", status: "foundation" },
@@ -18,7 +18,7 @@ const manifest = {
     selfControlledIdentity: true, identityProofOfPossession: true, privateKeyServerStorage: false, realWorldIdentityVerification: false, identityRecovery: true, identityRevocation: true,
     participationPublicFeed: true, contributionModeration: true, reputationPoints: true, reputationScoringPolicy: true, humanReviewForReputation: true,
     financialValue: false, virtualLedger: false, realPayments: false,
-    characters: true, cityActivityCatalog: true, reviewedGameProgression: true, gameActivityHumanReview: true, gamePerksVirtualOnly: true, threeDimensionalCity: true, playableCityPrototype: true, realTimeMultiplayer: false, onlinePlayerPresence: true, cityChat: true, proximityChat: false, presenceTransport: "http-polling", persistentWorldBuilding: true, personalHomesteads: true, virtualAssetTransferability: false, liveEconomy: false, simulatedResidents: true, virtualIndustry: true, citySimulationRuntime: true, provincialTravel: true, regionalPresence: true, countyServiceHubs: true, virtualResidentCount: 138, realWorldControl: false, autonomousActions: false
+    characters: true, cityActivityCatalog: true, reviewedGameProgression: true, gameActivityHumanReview: true, gamePerksVirtualOnly: true, threeDimensionalCity: true, playableCityPrototype: true, humanProportionedAvatarRig: true, articulatedCharacterActions: ["walk","run","jump","sit","lie","sleep","climb","wave","cheer"], customizableTouchAndKeyboardControls: true, immersiveFullScreen: true, realTimeTehranClock: true, playerLifeHub: true, missionSubmissionFromLifeHub: true, persistentHomesteadCatalog: true, realTimeMultiplayer: false, onlinePlayerPresence: true, cityChat: true, proximityChat: false, presenceTransport: "http-polling", persistentWorldBuilding: true, personalHomesteads: true, virtualAssetTransferability: false, liveEconomy: false, simulatedResidents: true, virtualIndustry: true, citySimulationRuntime: true, provincialTravel: true, regionalPresence: true, countyServiceHubs: true, virtualResidentCount: 138, realWorldControl: false, autonomousActions: false
   }
 };
 
