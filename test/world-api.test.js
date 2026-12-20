@@ -119,7 +119,7 @@ test("manifest keeps autonomous execution and payments disabled", async () => {
   assert.equal(body.manifest.activation.autonomousActions, false);
   assert.equal(body.manifest.activation.realPayments, false);
   assert.equal(body.manifest.firstPlannedCity.name, "Tabriz");
-  assert.equal(body.manifest.worldVersion, "0.17.0");
+  assert.equal(body.manifest.worldVersion, "0.18.0");
   assert.equal(body.manifest.activation.worldExplorer, true);
   assert.equal(body.manifest.activation.municipalDistricts, true);
   assert.equal(body.manifest.activation.entityDetails, true);
@@ -163,7 +163,7 @@ test("manifest keeps autonomous execution and payments disabled", async () => {
   assert.equal(body.manifest.activation.cityActivityCatalog, true);
   assert.equal(body.manifest.activation.reviewedGameProgression, true);
   assert.equal(body.manifest.activation.gameActivityHumanReview, true);
-  assert.equal(body.manifest.activation.gamePerksVirtualOnly, true);
+  assert.equal(body.manifest.activation.gamePerksVirtualOnly, true);\n  assert.equal(body.manifest.activation.threeDimensionalCity, true);\n  assert.equal(body.manifest.activation.playableCityPrototype, true);\n  assert.equal(body.manifest.activation.realTimeMultiplayer, false);\n  assert.equal(body.manifest.activation.liveEconomy, false);
   assert.equal(body.manifest.activation.liveSimulationData, false);
   assert.equal(body.manifest.activation.externalScenarioEffects, false);
 });
