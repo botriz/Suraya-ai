@@ -26,4 +26,5 @@ test("game profile exposes persistent personal building interface", () => {
  assert.match(page,/startGameSession\(\)/);
  assert.match(page,/loadHomestead\(\)/);
  assert.match(page,/Bearer /);
+ assert.match(page,/buildingSlot.*addEventListener\("change"/);
 });
