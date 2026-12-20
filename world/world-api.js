@@ -6,11 +6,11 @@ import { reputationPolicySummary } from "./reputation-policy.js";
 import { progressionFor } from "./game-progression.js";
 
 const manifest = {
-  world: "Suraya", apiVersion: "v1", worldVersion: "0.25.0", stage: "expansion",
+  world: "Suraya", apiVersion: "v1", worldVersion: "0.26.0", stage: "expansion",
   locale: { default: "azb-Arab", available: ["azb-Arab", "fa-IR", "en"] },
   officialLanguage: { name: "Azerbaijani Turkic", dialect: "Tabrizi", script: "Persian" },
   firstPlannedCity: { name: "Tabriz", status: "foundation" },
-  simulationLayers: ["nature", "time", "geography", "environment", "cities", "heritage", "water", "municipal-districts", "neighborhoods", "counties", "county-seats", "province-atlas", "entity-hierarchy", "city-systems", "mobility", "public-services", "culture", "economy", "intelligent-entities", "agent-permissions", "simulation-scenarios", "simulation-engine", "citizens", "participation", "reputation", "self-controlled-identity", "identity-revocation", "city-life", "characters", "city-activities", "game-progression", "simulated-residents", "virtual-industry", "central-city-simulation", "provincial-travel", "regional-presence", "county-service-hubs", "regional-citizens", "three-dimensional-city", "third-person-exploration", "mobile-game-controls", "online-player-presence", "city-chat"],
+  simulationLayers: ["nature", "time", "geography", "environment", "cities", "heritage", "water", "municipal-districts", "neighborhoods", "counties", "county-seats", "province-atlas", "entity-hierarchy", "city-systems", "mobility", "public-services", "culture", "economy", "intelligent-entities", "agent-permissions", "simulation-scenarios", "simulation-engine", "citizens", "participation", "reputation", "self-controlled-identity", "identity-revocation", "city-life", "characters", "city-activities", "game-progression", "real-time-crafting", "tool-inventory", "virtual-businesses", "simulated-residents", "virtual-industry", "central-city-simulation", "provincial-travel", "regional-presence", "county-service-hubs", "regional-citizens", "three-dimensional-city", "third-person-exploration", "mobile-game-controls", "online-player-presence", "city-chat"],
   activation: {
     publicReadApi: true, worldExplorer: true, publicRegions: true, publicEntities: true,
     municipalDistricts: true, neighborhoods: true, entityHierarchy: true, entityDetails: true, citySystemsCatalog: true, worldMetrics: true, sourceRegistry: true, dataProvenance: true, unverifiedSourcesNotApproved: true, agentCatalog: true, agentRuntime: false, agentExecution: false, agentWriteAccess: false, agentPrivateDataAccess: false, scenarioCatalog: true, scenarioPreviewEngine: true, scenarioRuns: false, liveSimulationData: false, externalScenarioEffects: false, systemOperations: false, liveCityData: false, neighborhoodCoverage: "districts-01-to-10-curated", provinceCountyCoverage: "east-azerbaijan-23-curated-initial", provinceCountyGeometry: false, geographicReferencePoints: true, countySeatReferencePoints: true, countySeatReferencePointCount: 23, geoJsonEntityGeometry: true, municipalBoundaryGeometry: false, simulationClock: true, environmentCatalog: true, visitorAccounts: false,
@@ -18,7 +18,7 @@ const manifest = {
     selfControlledIdentity: true, identityProofOfPossession: true, privateKeyServerStorage: false, realWorldIdentityVerification: false, identityRecovery: true, identityRevocation: true,
     participationPublicFeed: true, contributionModeration: true, reputationPoints: true, reputationScoringPolicy: true, humanReviewForReputation: true,
     financialValue: false, virtualLedger: false, realPayments: false,
-    characters: true, cityActivityCatalog: true, reviewedGameProgression: true, gameActivityHumanReview: true, gamePerksVirtualOnly: true, threeDimensionalCity: true, playableCityPrototype: true, humanProportionedAvatarRig: true, articulatedCharacterActions: ["walk","run","jump","sit","lie","sleep","climb","wave","cheer"], customizableTouchAndKeyboardControls: true, immersiveFullScreen: true, realTimeTehranClock: true, playerLifeHub: true, missionSubmissionFromLifeHub: true, persistentHomesteadCatalog: true, realTimeMultiplayer: false, onlinePlayerPresence: true, cityChat: true, proximityChat: false, presenceTransport: "http-polling", persistentWorldBuilding: true, personalHomesteads: true, virtualAssetTransferability: false, liveEconomy: false, simulatedResidents: true, virtualIndustry: true, citySimulationRuntime: true, provincialTravel: true, regionalPresence: true, countyServiceHubs: true, virtualResidentCount: 138, realWorldControl: false, autonomousActions: false
+    characters: true, cityActivityCatalog: true, reviewedGameProgression: true, gameActivityHumanReview: true, gamePerksVirtualOnly: true, threeDimensionalCity: true, playableCityPrototype: true, humanProportionedAvatarRig: true, articulatedCharacterActions: ["walk","run","jump","sit","lie","sleep","climb","wave","cheer"], customizableTouchAndKeyboardControls: true, immersiveFullScreen: true, realTimeTehranClock: true, playerLifeHub: true, missionSubmissionFromLifeHub: true, persistentHomesteadCatalog: true, realTimeMultiplayer: false, onlinePlayerPresence: true, cityChat: true, proximityChat: false, presenceTransport: "http-polling", persistentWorldBuilding: true, personalHomesteads: true, realTimeWorkshopCrafting: true, persistentToolInventory: true, virtualBusinessCreation: true, virtualBusinessRevenue: false, paidTimeAcceleration: false, virtualAssetTransferability: false, liveEconomy: false, simulatedResidents: true, virtualIndustry: true, citySimulationRuntime: true, provincialTravel: true, regionalPresence: true, countyServiceHubs: true, virtualResidentCount: 138, realWorldControl: false, autonomousActions: false
   }
 };
 
@@ -936,6 +936,114 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
       if(client) await client.query("ROLLBACK").catch(()=>{});
       return publicError(res,error,"ساخت سازه در فضای شخصی ناموفق بود.");
     } finally { client?.release(); }
+  });
+
+  async function settleWorkshopJobs(client,citizenId){
+    const due=await client.query(
+      `UPDATE world_game_crafting_jobs SET status='completed',completed_at=NOW()
+       WHERE citizen_id=$1 AND status='crafting' AND completes_at<=NOW()
+       RETURNING job_id,tool_slug`,[citizenId]);
+    for(const job of due.rows){
+      await client.query(
+        `INSERT INTO world_game_inventory(citizen_id,tool_slug,quantity,source_job_id)
+         VALUES($1,$2,1,$3) ON CONFLICT(citizen_id,tool_slug) DO NOTHING`,
+        [citizenId,job.tool_slug,job.job_id]);
+    }
+    return due.rows.length;
+  }
+
+  router.get("/game/workshop",async(req,res)=>{
+    if(!ready())return unavailable(res);
+    let client;
+    try{
+      const session=await resolveGameSession(req);
+      if(!session)return res.status(401).json({ok:false,error:"برای ورود به کارگاه ابتدا وارد جهان شو."});
+      client=await pool.connect();await client.query("BEGIN");
+      const completed=await settleWorkshopJobs(client,session.citizen_id);
+      const [catalog,inventory,jobs,character,clock]=await Promise.all([
+        client.query("SELECT slug,display_name,description,category,unlock_level,craft_duration_seconds,sort_order FROM world_game_tool_catalog WHERE is_active=TRUE ORDER BY sort_order,display_name"),
+        client.query("SELECT inventory.tool_slug,inventory.quantity,inventory.acquired_at,catalog.display_name,catalog.description,catalog.category FROM world_game_inventory inventory JOIN world_game_tool_catalog catalog ON catalog.slug=inventory.tool_slug WHERE inventory.citizen_id=$1 ORDER BY catalog.sort_order",[session.citizen_id]),
+        client.query("SELECT job.job_id,job.tool_slug,catalog.display_name,job.status,job.started_at,job.completes_at,job.completed_at,GREATEST(0,CEIL(EXTRACT(EPOCH FROM (job.completes_at-NOW()))))::int AS seconds_remaining FROM world_game_crafting_jobs job JOIN world_game_tool_catalog catalog ON catalog.slug=job.tool_slug WHERE job.citizen_id=$1 ORDER BY job.created_at DESC LIMIT 30",[session.citizen_id]),
+        client.query("SELECT level,total_xp,skill_points FROM world_game_characters WHERE citizen_id=$1",[session.citizen_id]),
+        client.query("SELECT NOW() AS server_now")
+      ]);
+      await client.query("COMMIT");
+      return res.set("Cache-Control","no-store").json({ok:true,catalog:catalog.rows,inventory:inventory.rows,jobs:jobs.rows,character:character.rows[0]||null,serverNow:clock.rows[0].server_now,completedJobs:completed,clockRate:"1-to-1-wall-clock",financialValue:false,paidAcceleration:false});
+    }catch(error){if(client)await client.query("ROLLBACK").catch(()=>{});return publicError(res,error,"دریافت وضعیت کارگاه ناموفق بود.");}
+    finally{client?.release();}
+  });
+
+  router.post("/game/workshop/craft",identityRateLimit,async(req,res)=>{
+    if(!ready())return unavailable(res);
+    const toolSlug=typeof req.body?.toolSlug==="string"?req.body.toolSlug.trim().toLowerCase():"";
+    if(!/^[a-z0-9-]{2,60}$/.test(toolSlug))return res.status(400).json({ok:false,error:"ابزار انتخاب‌شده معتبر نیست."});
+    let client;
+    try{
+      client=await pool.connect();await client.query("BEGIN");
+      const session=await resolveGameSession(req);
+      if(!session){await client.query("ROLLBACK");return res.status(401).json({ok:false,error:"نشست معتبر نیست؛ دوباره وارد جهان شو."});}
+      await settleWorkshopJobs(client,session.citizen_id);
+      const [tool,character,owned,active]=await Promise.all([
+        client.query("SELECT slug,display_name,unlock_level,craft_duration_seconds FROM world_game_tool_catalog WHERE slug=$1 AND is_active=TRUE FOR SHARE",[toolSlug]),
+        client.query("SELECT level FROM world_game_characters WHERE citizen_id=$1 FOR UPDATE",[session.citizen_id]),
+        client.query("SELECT inventory_id FROM world_game_inventory WHERE citizen_id=$1 AND tool_slug=$2",[session.citizen_id,toolSlug]),
+        client.query("SELECT job_id FROM world_game_crafting_jobs WHERE citizen_id=$1 AND tool_slug=$2 AND status='crafting' LIMIT 1",[session.citizen_id,toolSlug])
+      ]);
+      if(!tool.rowCount){await client.query("ROLLBACK");return res.status(404).json({ok:false,error:"این ابزار در فهرست کارگاه وجود ندارد."});}
+      if(!character.rowCount||Number(character.rows[0].level)<Number(tool.rows[0].unlock_level)){await client.query("ROLLBACK");return res.status(403).json({ok:false,error:"برای ساخت این ابزار باید سطح کاراکتر بالاتر برود."});}
+      if(owned.rowCount){await client.query("ROLLBACK");return res.status(409).json({ok:false,error:"این ابزار قبلاً در انبار شما ثبت شده است."});}
+      if(active.rowCount){await client.query("ROLLBACK");return res.status(409).json({ok:false,error:"ساخت این ابزار از قبل در جریان است."});}
+      const job=await client.query(
+        `INSERT INTO world_game_crafting_jobs(job_id,citizen_id,tool_slug,completes_at)
+         VALUES($1,$2,$3,NOW()+make_interval(secs=>$4::double precision))
+         RETURNING job_id,tool_slug,status,started_at,completes_at`,
+        [randomUUID(),session.citizen_id,toolSlug,Number(tool.rows[0].craft_duration_seconds)]);
+      await appendIdentityAudit(client,"game.workshop.crafting_started",session.citizen_id,{toolSlug,durationSeconds:Number(tool.rows[0].craft_duration_seconds),financialValue:false});
+      await client.query("COMMIT");
+      return res.status(201).set("Cache-Control","no-store").json({ok:true,job:job.rows[0],displayName:tool.rows[0].display_name,clockRate:"1-to-1-wall-clock",note:"زمان ساخت با ساعت واقعی جهان پیش می‌رود؛ پرداخت یا شتاب‌دهی مالی فعال نیست."});
+    }catch(error){if(client)await client.query("ROLLBACK").catch(()=>{});return publicError(res,error,"شروع ساخت ابزار ناموفق بود.");}
+    finally{client?.release();}
+  });
+
+  router.get("/game/businesses",async(req,res)=>{
+    if(!ready())return unavailable(res);
+    try{
+      const session=await resolveGameSession(req);
+      if(!session)return res.status(401).json({ok:false,error:"برای مشاهده کسب‌وکار ابتدا وارد جهان شو."});
+      const [business,inventory]=await Promise.all([
+        pool.query("SELECT business_id,business_name,business_type,status,created_at,updated_at,metadata FROM world_game_businesses WHERE citizen_id=$1 LIMIT 1",[session.citizen_id]),
+        pool.query("SELECT tool_slug,quantity FROM world_game_inventory WHERE citizen_id=$1",[session.citizen_id])
+      ]);
+      return res.set("Cache-Control","no-store").json({ok:true,business:business.rows[0]||null,inventory:inventory.rows,simulationOnly:true,realWorldRevenue:false,financialValue:false});
+    }catch(error){return publicError(res,error,"دریافت کسب‌وکار مجازی ناموفق بود.");}
+  });
+
+  router.post("/game/businesses",identityRateLimit,async(req,res)=>{
+    if(!ready())return unavailable(res);
+    const businessName=typeof req.body?.businessName==="string"?req.body.businessName.trim():"";
+    const businessType=typeof req.body?.businessType==="string"?req.body.businessType.trim().toLowerCase():"";
+    const requiredTools={retail:"retail-kiosk",workshop:"workbench",delivery:"delivery-cart",creative:"digital-camera",production:"small-production-machine"};
+    const requiredLevels={retail:7,workshop:4,delivery:5,creative:3,production:9};
+    if(businessName.length<2||businessName.length>80||/[<>]/.test(businessName)||!Object.hasOwn(requiredTools,businessType))
+      return res.status(400).json({ok:false,error:"نام یا نوع کسب‌وکار معتبر نیست."});
+    let client;
+    try{
+      client=await pool.connect();await client.query("BEGIN");
+      const session=await resolveGameSession(req);
+      if(!session){await client.query("ROLLBACK");return res.status(401).json({ok:false,error:"نشست معتبر نیست؛ دوباره وارد جهان شو."});}
+      const character=await client.query("SELECT level FROM world_game_characters WHERE citizen_id=$1 FOR UPDATE",[session.citizen_id]);
+      if(!character.rowCount||Number(character.rows[0].level)<requiredLevels[businessType]){await client.query("ROLLBACK");return res.status(403).json({ok:false,error:"سطح کاراکتر برای راه‌اندازی این نوع کسب‌وکار کافی نیست."});}
+      const tool=await client.query("SELECT quantity FROM world_game_inventory WHERE citizen_id=$1 AND tool_slug=$2",[session.citizen_id,requiredTools[businessType]]);
+      if(!tool.rowCount||Number(tool.rows[0].quantity)<1){await client.query("ROLLBACK");return res.status(403).json({ok:false,error:"ابزار لازم را ابتدا در کارگاه بساز و دریافت کن."});}
+      const inserted=await client.query(
+        `INSERT INTO world_game_businesses(business_id,citizen_id,business_name,business_type)
+         VALUES($1,$2,$3,$4) RETURNING business_id,business_name,business_type,status,created_at`,
+        [randomUUID(),session.citizen_id,businessName,businessType]);
+      await appendIdentityAudit(client,"game.business.created",session.citizen_id,{businessType,requiredTool:requiredTools[businessType],financialValue:false,realWorldRevenue:false});
+      await client.query("COMMIT");
+      return res.status(201).set("Cache-Control","no-store").json({ok:true,business:inserted.rows[0],simulationOnly:true,realWorldRevenue:false,financialValue:false,note:"کسب‌وکار در محیط آموزشی مجازی ساخته شد؛ درآمد واقعی یا پرداخت به آن متصل نیست."});
+    }catch(error){if(client)await client.query("ROLLBACK").catch(()=>{});if(error?.code==="23505")return res.status(409).json({ok:false,error:"برای هر شهروند فعلاً فقط یک کسب‌وکار مجازی قابل ثبت است."});return publicError(res,error,"راه‌اندازی کسب‌وکار مجازی ناموفق بود.");}
+    finally{client?.release();}
   });
 
   router.get("/game/status",async(_req,res)=>{
