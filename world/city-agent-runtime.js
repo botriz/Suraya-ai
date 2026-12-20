@@ -47,7 +47,7 @@ export async function tickCitySimulation(pool) {
       const progress = Math.min(100,Number(order.progress)+10);
       const done = progress >= 100;
       await client.query(
-        "UPDATE world_city_work_orders SET progress=$2,status=$3,completed_at=CASE WHEN $3='completed' THEN NOW() ELSE completed_at END,updated_at=NOW() WHERE work_order_id=$1",
+        "UPDATE world_city_work_orders SET progress=$2,status=$3::varchar,completed_at=CASE WHEN $3::varchar='completed' THEN NOW() ELSE completed_at END,updated_at=NOW() WHERE work_order_id=$1",
         [order.work_order_id,progress,done?"completed":"running"]
       );
       if (done) {
