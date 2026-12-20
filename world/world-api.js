@@ -1106,12 +1106,17 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
   router.post("/game/presence", async (req,res) => {
     if(!ready()) return unavailable(res);
     const x=Number(req.body?.x),z=Number(req.body?.z),heading=Number(req.body?.heading);
-    if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(heading)||x < -120||x > 120||z < -120||z > 120||heading < -6.284||heading > 6.284)
-      return res.status(400).json({ok:false,error:"موقعیت کاراکتر خارج از محدوده شهر است."});
+    const regionSlug=typeof req.body?.regionSlug==="string"?req.body.regionSlug.trim().toLowerCase():"tabriz";
+    if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(heading)||x < -120||x > 120||z < -120||z > 120||heading < -6.284||heading > 6.284||!/^[a-z0-9-]{2,100}$/.test(regionSlug))
+      return res.status(400).json({ok:false,error:"موقعیت کاراکتر یا منطقه معتبر نیست."});
     try{
       const session=await resolveGameSession(req);
       if(!session)return res.status(401).json({ok:false,error:"برای حضور آنلاین ابتدا وارد حساب شهروندی شوید."});
-      await pool.query("INSERT INTO world_game_presence(citizen_id,session_id,position_x,position_z,heading,last_seen_at) VALUES($1,$2,$3,$4,$5,NOW()) ON CONFLICT(citizen_id) DO UPDATE SET session_id=EXCLUDED.session_id,position_x=EXCLUDED.position_x,position_z=EXCLUDED.position_z,heading=EXCLUDED.heading,last_seen_at=NOW()",[session.citizen_id,session.session_id,x,z,heading]);
+      await pool.query("INSERT INTO world_game_travel_state(citizen_id,current_region_slug) VALUES($1,'tabriz') ON CONFLICT(citizen_id) DO NOTHING",[session.citizen_id]);
+      const current=await pool.query("SELECT current_region_slug FROM world_game_travel_state WHERE citizen_id=$1",[session.citizen_id]);
+      if(current.rows[0]?.current_region_slug!==regionSlug)return res.status(409).json({ok:false,error:"منطقهٔ ارسالی با موقعیت ذخیره‌شدهٔ کاراکتر یکسان نیست."});
+      await pool.query("INSERT INTO world_game_presence(citizen_id,session_id,region_slug,position_x,position_z,heading,last_seen_at) VALUES($1,$2,$3,$4,$5,$6,NOW()) ON CONFLICT(citizen_id) DO UPDATE SET session_id=EXCLUDED.session_id,region_slug=EXCLUDED.region_slug,position_x=EXCLUDED.position_x,position_z=EXCLUDED.position_z,heading=EXCLUDED.heading,last_seen_at=NOW()",[session.citizen_id,session.session_id,regionSlug,x,z,heading]);
+      await pool.query("UPDATE world_game_travel_state SET local_x=$2,local_z=$3,heading=$4,updated_at=NOW() WHERE citizen_id=$1",[session.citizen_id,x,z,heading]);
       await pool.query("UPDATE world_game_sessions SET last_seen_at=NOW() WHERE session_id=$1",[session.session_id]);
       return res.set("Cache-Control","no-store").json({ok:true,updated:true});
     }catch(error){return publicError(res,error,"ثبت موقعیت بازی ممکن نشد.");}
@@ -1122,8 +1127,10 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
     if(!allowGameRead(req,res))return;
     try{
       await pool.query("DELETE FROM world_game_presence WHERE last_seen_at<NOW()-INTERVAL '90 seconds'");
-      const result=await pool.query("SELECT citizen.public_id,citizen.public_alias,character.character_name,character.archetype,character.level,presence.position_x,presence.position_z,presence.heading,presence.last_seen_at FROM world_game_presence presence JOIN world_game_sessions session ON session.session_id=presence.session_id JOIN world_citizens citizen ON citizen.citizen_id=presence.citizen_id JOIN world_game_characters character ON character.citizen_id=citizen.citizen_id WHERE presence.last_seen_at>NOW()-INTERVAL '45 seconds' AND session.revoked_at IS NULL AND session.expires_at>NOW() AND citizen.account_status='active' ORDER BY presence.last_seen_at DESC LIMIT 40");
-      return res.set("Cache-Control","no-store").json({ok:true,players:result.rows,count:result.rowCount,transport:"http-polling",presenceTtlSeconds:45});
+      const regionSlug=typeof req.query.region==="string"?req.query.region.trim().toLowerCase():"tabriz";
+      if(!/^[a-z0-9-]{2,100}$/.test(regionSlug))return res.status(400).json({ok:false,error:"منطقهٔ حضور معتبر نیست."});
+      const result=await pool.query("SELECT citizen.public_id,citizen.public_alias,character.character_name,character.archetype,character.level,presence.region_slug,presence.position_x,presence.position_z,presence.heading,presence.last_seen_at FROM world_game_presence presence JOIN world_game_sessions session ON session.session_id=presence.session_id JOIN world_citizens citizen ON citizen.citizen_id=presence.citizen_id JOIN world_game_characters character ON character.citizen_id=citizen.citizen_id WHERE presence.region_slug=$1 AND presence.last_seen_at>NOW()-INTERVAL '45 seconds' AND session.revoked_at IS NULL AND session.expires_at>NOW() AND citizen.account_status='active' ORDER BY presence.last_seen_at DESC LIMIT 40",[regionSlug]);
+      return res.set("Cache-Control","no-store").json({ok:true,players:result.rows,count:result.rowCount,regionSlug,transport:"http-polling",presenceTtlSeconds:45});
     }catch(error){return publicError(res,error,"دریافت بازیکنان آنلاین ممکن نشد.");}
   });
 
@@ -1139,7 +1146,9 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
       if(window.count>=5)return res.status(429).json({ok:false,error:"برای جلوگیری از هرزپیام، کمی آهسته‌تر پیام بدهید."});
       window.count++;gameChatWindows.set(session.citizen_id,window);
       if(gameChatWindows.size>5000)for(const [id,value] of gameChatWindows)if(now-value.start>60000)gameChatWindows.delete(id);
-      const result=await pool.query("INSERT INTO world_game_chat(citizen_id,body) VALUES($1,$2) RETURNING message_id,body,created_at",[session.citizen_id,body]);
+      const location=await pool.query("SELECT current_region_slug FROM world_game_travel_state WHERE citizen_id=$1",[session.citizen_id]);
+      const regionSlug=location.rows[0]?.current_region_slug||"tabriz";
+      const result=await pool.query("INSERT INTO world_game_chat(citizen_id,region_slug,body) VALUES($1,$2,$3) RETURNING message_id,region_slug,body,created_at",[session.citizen_id,regionSlug,body]);
       return res.status(201).json({ok:true,message:{...result.rows[0],public_alias:session.public_alias,character_name:session.character_name}});
     }catch(error){return publicError(res,error,"ارسال پیام شهر ناموفق بود.");}
   });
@@ -1150,8 +1159,10 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
     const sinceRaw=typeof req.query.since==="string"?req.query.since:"";
     const parsed=sinceRaw?Date.parse(sinceRaw):Date.now()-15*60*1000;
     const since=Number.isFinite(parsed)?new Date(parsed).toISOString():new Date(Date.now()-15*60*1000).toISOString();
+    const regionSlug=typeof req.query.region==="string"?req.query.region.trim().toLowerCase():"tabriz";
+    if(!/^[a-z0-9-]{2,100}$/.test(regionSlug))return res.status(400).json({ok:false,error:"منطقهٔ گفت‌وگو معتبر نیست."});
     try{
-      const result=await pool.query("SELECT chat.message_id,chat.body,chat.created_at,citizen.public_alias,character.character_name FROM world_game_chat chat JOIN world_citizens citizen ON citizen.citizen_id=chat.citizen_id JOIN world_game_characters character ON character.citizen_id=chat.citizen_id WHERE chat.created_at>$1::timestamptz ORDER BY chat.created_at ASC LIMIT 50",[since]);
+      const result=await pool.query("SELECT chat.message_id,chat.region_slug,chat.body,chat.created_at,citizen.public_alias,character.character_name FROM world_game_chat chat JOIN world_citizens citizen ON citizen.citizen_id=chat.citizen_id JOIN world_game_characters character ON character.citizen_id=chat.citizen_id WHERE chat.region_slug=$2 AND chat.created_at>$1::timestamptz ORDER BY chat.created_at ASC LIMIT 50",[since,regionSlug]);
       return res.set("Cache-Control","no-store").json({ok:true,messages:result.rows});
     }catch(error){return publicError(res,error,"دریافت گفت‌وگوی شهر ممکن نشد.");}
   });
