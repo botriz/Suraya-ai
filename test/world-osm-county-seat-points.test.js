@@ -34,7 +34,7 @@ test("startup and public manifests expose the county-seat point layer", () => {
   assert.match(api,/worldVersion: "0\.25\.0"/);
   assert.match(api,/countySeatReferencePoints: true/);
   assert.match(api,/countySeatReferencePointCount: 23/);
-  assert.match(manifest,/"version": "0\.24\.0"/);
+  assert.match(manifest,/"version": "0\.25\.0"/);
   assert.match(manifest,/"countySeatReferencePoints": true/);
   assert.match(manifest,/"countySeatReferencePointCount": 23/);
 });
