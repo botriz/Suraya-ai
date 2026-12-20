@@ -6,6 +6,7 @@ import pg from "pg";
 import { readFile } from "node:fs/promises";
 import { createOrderTrackingToken, hashOrderTrackingToken } from "./utils/order-tracking.js";
 import { createWorldRouter } from "./world/world-api.js";
+import { createSensoryRouter } from "./world/sensory-api.js";
 import { createHealthRouter } from "./health/health-router.js";
 import { createOperatorRouter } from "./routes/operator-api.js";
 import { createCreatorRouter } from "./routes/creator-api.js";
@@ -162,6 +163,8 @@ async function initializeDatabase() {
       await pool.query(usefulWorkProtocol);
       const characterProfileStudio = await readFile(path.join(__dirname, "migrations", "025_world_character_profile_studio.sql"), "utf8");
       await pool.query(characterProfileStudio);
+      const sensoryNatureFoundation = await readFile(path.join(__dirname, "migrations", "026_world_sensory_nature_foundation.sql"), "utf8");
+      await pool.query(sensoryNatureFoundation);
       for (const material of listMaterialDefinitions()) {
         const { code, name, family, algorithmVersion, specificationHash, ...specification } = material;
         await pool.query(
@@ -234,6 +237,7 @@ app.get("/api/capabilities", (_req, res) => {
 app.use("/api/world/v1", createWorldRouter({ pool, isDatabaseReady: () => worldDatabaseReady, rateLimit }));
 app.use("/api/world/v1/insights", createGameInsightsRouter({ pool, isDatabaseReady: () => worldDatabaseReady }));
 app.use("/api/world/v1/resources", createResourceRouter({ isDatabaseReady: () => worldDatabaseReady }));
+app.use("/api/world/v1/sensory", createSensoryRouter({ pool, isDatabaseReady: () => worldDatabaseReady }));
 app.use("/api/operator/v1", createOperatorRouter({ pool, getToken: () => process.env.SURAYA_OPERATOR_TOKEN }));
 app.use("/api/order", createCustomerOrderRouter({ pool, isDatabaseReady: () => databaseReady }));
 app.use("/api/creator/v1", createCreatorRouter({ engine: contentEngine, rateLimit }));
