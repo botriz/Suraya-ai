@@ -86,6 +86,8 @@ npm run check
 - [مستندات API جهان دیجیتال](docs/digital-world-api-v1.md)
 - [نقشه راه جهان دیجیتال](docs/digital-world-roadmap.md)
 - [مالکیت پروژه](OWNERSHIP.md)
+- [معماری هسته مستقل و انتقال میزبانی](docs/portable-core-and-infrastructure-independence.md)
+- [نقشه راه کیف پول و بلاک‌چین اختصاصی](docs/wallet-and-independent-blockchain-roadmap.md)
 
 
 ## Legacy setup scripts
