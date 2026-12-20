@@ -1,15 +1,17 @@
 import { writeFile } from "node:fs/promises";
 
-export const TABRIZ_BBOX = { south: 37.95, west: 46.15, north: 38.18, east: 46.48 };
+export const EAST_AZERBAIJAN_BBOX = { south: 36.8, west: 44.0, north: 40.0, east: 47.7 };
+export const TABRIZ_BBOX = EAST_AZERBAIJAN_BBOX;
 const OVERPASS_ENDPOINT = "https://overpass-api.de/api/interpreter";
 
 export function buildOverpassQuery() {
-  const { south, west, north, east } = TABRIZ_BBOX;
+  const { south, west, north, east } = EAST_AZERBAIJAN_BBOX;
+  const bbox = `(${south},${west},${north},${east})`;
   return `[out:json][timeout:60];(
- relation["boundary"="administrative"](${south},${west},${north},${east});
- relation["place"="district"](${south},${west},${north},${east});
- way["boundary"="administrative"](${south},${west},${north},${east});
- way["place"="district"](${south},${west},${north},${east});
+ relation["boundary"="administrative"]["admin_level"~"^(4|6|8|10)$"]${bbox};
+ way["boundary"="administrative"]["admin_level"~"^(4|6|8|10)$"]${bbox};
+ relation["place"~"^(county|city|town|district)$"]${bbox};
+ way["place"~"^(county|city|town|district)$"]${bbox};
 );out center geom;`;
 }
 
@@ -23,8 +25,17 @@ function districtNumber(tags = {}) {
     tags.name, tags["name:fa"], tags["name:en"], tags.official_name, tags["official_name:fa"],
     tags.ref, tags["ref:fa"], tags.description
   ].filter(Boolean).join(" "));
-  const match = text.match(/(?:منطقه|ناحیه|district|zone|municipal\s+district)\s*[-#:]?\s*(10|[1-9])\b/i);
+  const match = text.match(/(?:منطقه|ناحیه|district|zone|municipal\\s+district)\\s*[-#:]?\\s*(10|[1-9])\\b/i);
   return match ? Number(match[1]) : null;
+}
+
+function candidateType(tags = {}) {
+  const level = String(tags.admin_level || "");
+  if (level === "4") return "province";
+  if (level === "6" || tags.place === "county") return "county";
+  if (level === "8" || ["city", "town"].includes(tags.place)) return "city";
+  if (level === "10" || tags.place === "district") return "district";
+  return "other";
 }
 
 function geometryStats(element) {
@@ -45,15 +56,16 @@ function geometryStats(element) {
 
 export function auditOverpassPayload(payload) {
   if (!payload || !Array.isArray(payload.elements)) throw new Error("پاسخ Overpass ساختار معتبر ندارد.");
-  const all = payload.elements.map(element => {
+  const candidates = payload.elements.map(element => {
     const tags = element.tags || {};
     const number = districtNumber(tags);
     const geometry = geometryStats(element);
-    const name = tags["name:fa"] || tags.name || tags.official_name || null;
+    const name = tags["name:fa"] || tags.name || tags.official_name || tags["name:en"] || null;
     return {
       osmType: element.type,
       osmId: element.id,
       osmUrl: element.type && element.id ? `https://www.openstreetmap.org/${encodeURIComponent(element.type)}/${encodeURIComponent(element.id)}` : null,
+      candidateType: candidateType(tags),
       districtNumber: number,
       name,
       nameEn: tags["name:en"] || null,
@@ -67,21 +79,28 @@ export function auditOverpassPayload(payload) {
       ...geometry
     };
   });
-  const candidates = all.filter(item => item.districtNumber !== null);
-  const numbers = [...new Set(candidates.map(item => item.districtNumber))].sort((a,b)=>a-b);
+  const numberedDistricts = candidates.filter(item => item.candidateType === "district" && item.districtNumber !== null);
+  const numbers = [...new Set(numberedDistricts.map(item => item.districtNumber))].sort((a,b)=>a-b);
   const missingDistrictNumbers = Array.from({length:10},(_,i)=>i+1).filter(number=>!numbers.includes(number));
+  const count = type => candidates.filter(item => item.candidateType === type).length;
   return {
     generatedAt: new Date().toISOString(),
     source: "OpenStreetMap contributors via Overpass API",
     license: "ODbL 1.0",
     attribution: "© OpenStreetMap contributors",
-    bbox: TABRIZ_BBOX,
-    queryScope: "administrative boundary and place=district relations/ways; candidate discovery only",
+    bbox: EAST_AZERBAIJAN_BBOX,
+    queryScope: "East Azerbaijan province bounding box; administrative levels 4/6/8/10 and place county/city/town/district; candidate discovery only",
     totals: {
-      osmElements: all.length,
-      candidatesWithExplicitDistrictNumber: candidates.length,
-      distinctDistrictNumbers: numbers.length,
-      completeNumberCoverage: missingDistrictNumbers.length === 0,
+      osmElements: candidates.length,
+      namedCandidates: candidates.filter(item => item.name).length,
+      provinceCandidates: count("province"),
+      countyCandidates: count("county"),
+      cityCandidates: count("city"),
+      districtCandidates: count("district"),
+      otherCandidates: count("other"),
+      numberedTabrizDistrictCandidates: numberedDistricts.length,
+      distinctTabrizDistrictNumbers: numbers.length,
+      completeTabrizDistrictNumberCoverage: missingDistrictNumbers.length === 0,
       candidatesWithAnyGeometry: candidates.filter(item => item.geometryNodes > 0).length,
       candidatesWithOuterRelationMembers: candidates.filter(item => item.outerMemberCount > 0).length
     },
@@ -90,7 +109,7 @@ export function auditOverpassPayload(payload) {
     candidates,
     reviewRequired: true,
     importPerformed: false,
-    note: "پیوند هر نامزد به صفحه OSM اضافه شده است. وجود مختصات اعضا به‌تنهایی توپولوژی حلقه، تطبیق شماره منطقه یا اعتبار مرز شهرداری را ثابت نمی‌کند."
+    note: "این گزارش فقط نامزدهای OSM را کشف می‌کند. نام، سطح اداری و هندسه باید با منابع معتبر تطبیق داده شوند؛ وجود مختصات اعضا به‌تنهایی توپولوژی یا صحت مرز را ثابت نمی‌کند."
   };
 }
 
@@ -99,7 +118,7 @@ export async function fetchOverpassAudit({ endpoint = OVERPASS_ENDPOINT, fetchIm
     method: "POST",
     headers: {
       "content-type": "application/x-www-form-urlencoded;charset=UTF-8",
-      "user-agent": "Suraya-World-Geography-Audit/1.0 (read-only)"
+      "user-agent": "Suraya-World-Geography-Audit/1.1 (read-only)"
     },
     body: new URLSearchParams({ data: buildOverpassQuery() }),
     signal: AbortSignal.timeout(75000)
@@ -110,7 +129,7 @@ export async function fetchOverpassAudit({ endpoint = OVERPASS_ENDPOINT, fetchIm
 
 async function main() {
   const report = await fetchOverpassAudit();
-  const output = process.argv[2] || "tabriz-osm-boundary-audit.json";
+  const output = process.argv[2] || "east-azerbaijan-osm-geography-audit.json";
   await writeFile(output, JSON.stringify(report, null, 2) + "\\n", "utf8");
   process.stdout.write(JSON.stringify({
     output,
@@ -123,7 +142,7 @@ async function main() {
 
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
   main().catch(error => {
-    process.stderr.write(`OSM boundary audit failed: ${error.message}\\n`);
+    process.stderr.write(`OSM geography audit failed: ${error.message}\\n`);
     process.exitCode = 1;
   });
 }
