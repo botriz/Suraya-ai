@@ -6,11 +6,11 @@ import { reputationPolicySummary } from "./reputation-policy.js";
 import { progressionFor } from "./game-progression.js";
 
 const manifest = {
-  world: "Suraya", apiVersion: "v1", worldVersion: "0.21.0", stage: "expansion",
+  world: "Suraya", apiVersion: "v1", worldVersion: "0.22.0", stage: "expansion",
   locale: { default: "azb-Arab", available: ["azb-Arab", "fa-IR", "en"] },
   officialLanguage: { name: "Azerbaijani Turkic", dialect: "Tabrizi", script: "Persian" },
   firstPlannedCity: { name: "Tabriz", status: "foundation" },
-  simulationLayers: ["nature", "time", "geography", "environment", "cities", "heritage", "water", "municipal-districts", "neighborhoods", "counties", "county-seats", "province-atlas", "entity-hierarchy", "city-systems", "mobility", "public-services", "culture", "economy", "intelligent-entities", "agent-permissions", "simulation-scenarios", "simulation-engine", "citizens", "participation", "reputation", "self-controlled-identity", "identity-revocation", "city-life", "characters", "city-activities", "game-progression", "three-dimensional-city", "third-person-exploration", "mobile-game-controls", "online-player-presence", "city-chat"],
+  simulationLayers: ["nature", "time", "geography", "environment", "cities", "heritage", "water", "municipal-districts", "neighborhoods", "counties", "county-seats", "province-atlas", "entity-hierarchy", "city-systems", "mobility", "public-services", "culture", "economy", "intelligent-entities", "agent-permissions", "simulation-scenarios", "simulation-engine", "citizens", "participation", "reputation", "self-controlled-identity", "identity-revocation", "city-life", "characters", "city-activities", "game-progression", "simulated-residents", "virtual-industry", "central-city-simulation", "three-dimensional-city", "third-person-exploration", "mobile-game-controls", "online-player-presence", "city-chat"],
   activation: {
     publicReadApi: true, worldExplorer: true, publicRegions: true, publicEntities: true,
     municipalDistricts: true, neighborhoods: true, entityHierarchy: true, entityDetails: true, citySystemsCatalog: true, worldMetrics: true, sourceRegistry: true, dataProvenance: true, unverifiedSourcesNotApproved: true, agentCatalog: true, agentRuntime: false, agentExecution: false, agentWriteAccess: false, agentPrivateDataAccess: false, scenarioCatalog: true, scenarioPreviewEngine: true, scenarioRuns: false, liveSimulationData: false, externalScenarioEffects: false, systemOperations: false, liveCityData: false, neighborhoodCoverage: "districts-01-to-10-curated", provinceCountyCoverage: "east-azerbaijan-23-curated-initial", provinceCountyGeometry: false, geographicReferencePoints: true, geoJsonEntityGeometry: true, municipalBoundaryGeometry: false, simulationClock: true, environmentCatalog: true, visitorAccounts: false,
@@ -18,7 +18,7 @@ const manifest = {
     selfControlledIdentity: true, identityProofOfPossession: true, privateKeyServerStorage: false, realWorldIdentityVerification: false, identityRecovery: true, identityRevocation: true,
     participationPublicFeed: true, contributionModeration: true, reputationPoints: true, reputationScoringPolicy: true, humanReviewForReputation: true,
     financialValue: false, virtualLedger: false, realPayments: false,
-    characters: true, cityActivityCatalog: true, reviewedGameProgression: true, gameActivityHumanReview: true, gamePerksVirtualOnly: true, threeDimensionalCity: true, playableCityPrototype: true, realTimeMultiplayer: false, onlinePlayerPresence: true, cityChat: true, proximityChat: false, presenceTransport: "http-polling", persistentWorldBuilding: true, personalHomesteads: true, virtualAssetTransferability: false, liveEconomy: false, autonomousActions: false
+    characters: true, cityActivityCatalog: true, reviewedGameProgression: true, gameActivityHumanReview: true, gamePerksVirtualOnly: true, threeDimensionalCity: true, playableCityPrototype: true, realTimeMultiplayer: false, onlinePlayerPresence: true, cityChat: true, proximityChat: false, presenceTransport: "http-polling", persistentWorldBuilding: true, personalHomesteads: true, virtualAssetTransferability: false, liveEconomy: false, simulatedResidents: true, virtualIndustry: true, citySimulationRuntime: true, realWorldControl: false, autonomousActions: false
   }
 };
 
@@ -780,6 +780,73 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
   });
 
 
+
+  // Public read models for virtual residents and simulated city operations.
+  router.get("/game/residents", async (_req,res) => {
+    if (!ready()) return unavailable(res);
+    try {
+      const result = await pool.query(
+        `SELECT resident.slug,resident.display_name,resident.resident_role,resident.profession,
+                resident.status,region.display_name AS home_region,
+                facility.slug AS facility_slug,facility.display_name AS facility_name,
+                active.slug AS work_order_slug,active.title AS current_task,
+                active.progress AS task_progress
+         FROM world_city_residents resident
+         JOIN world_regions region ON region.slug=resident.home_region_slug
+         LEFT JOIN world_city_facilities facility ON facility.facility_id=resident.facility_id
+         LEFT JOIN LATERAL (
+           SELECT work.slug,work.title,work.progress FROM world_city_work_orders work
+           WHERE work.assigned_resident_id=resident.resident_id AND work.status='running'
+           ORDER BY work.updated_at DESC LIMIT 1
+         ) active ON TRUE
+         WHERE resident.status<>'paused'
+         ORDER BY facility.display_name,resident.display_name LIMIT 100`
+      );
+      return res.set("Cache-Control","public, max-age=15").json({
+        ok:true,residents:result.rows,count:result.rowCount,
+        simulationOnly:true,realWorldIdentity:false,
+        note:"این‌ها شهروندان مجازی شبیه‌سازی هستند؛ هویت انسانی یا اشتغال واقعی ندارند."
+      });
+    } catch(error) { return publicError(res,error,"دریافت شهروندان مجازی ممکن نشد."); }
+  });
+
+  router.get("/game/industry", async (_req,res) => {
+    if (!ready()) return unavailable(res);
+    try {
+      const [facilities,orders,control] = await Promise.all([
+        pool.query(
+          `SELECT facility.slug,facility.display_name,facility.facility_type,facility.description,
+                  facility.operating_state,region.display_name AS region_name,
+                  COUNT(DISTINCT resident.resident_id)::int AS resident_count
+           FROM world_city_facilities facility
+           JOIN world_regions region ON region.slug=facility.region_slug
+           LEFT JOIN world_city_residents resident ON resident.facility_id=facility.facility_id AND resident.status='active'
+           GROUP BY facility.facility_id,region.display_name
+           ORDER BY facility.facility_type,facility.display_name`
+        ),
+        pool.query(
+          `SELECT work.slug,work.title,work.task_type,work.required_role,work.priority,
+                  work.status,work.progress,facility.display_name AS facility_name,
+                  resident.display_name AS assigned_resident
+           FROM world_city_work_orders work
+           JOIN world_city_facilities facility ON facility.facility_id=work.facility_id
+           LEFT JOIN world_city_residents resident ON resident.resident_id=work.assigned_resident_id
+           ORDER BY CASE work.status WHEN 'running' THEN 1 WHEN 'queued' THEN 2 WHEN 'completed' THEN 3 ELSE 4 END,
+                    work.priority DESC,work.title LIMIT 100`
+        ),
+        pool.query("SELECT enabled,autonomy_mode,tick_interval_seconds,last_tick_at FROM world_city_simulation_control WHERE control_id=1")
+      ]);
+      const stats = orders.rows.reduce((out,order) => {
+        out[order.status]=(out[order.status]||0)+1; return out;
+      },{});
+      return res.set("Cache-Control","no-store").json({
+        ok:true,facilities:facilities.rows,workOrders:orders.rows,
+        control:control.rows[0]||{enabled:false,autonomy_mode:"disabled"},
+        stats,simulationOnly:true,realWorldControl:false,
+        note:"پیشرفت کارها در محیط مجازی و با قواعد محدود انجام می‌شود؛ هیچ ماشین، کارخانه یا خدمت واقعی کنترل نمی‌شود."
+      });
+    } catch(error) { return publicError(res,error,"دریافت وضعیت صنعت مجازی ممکن نشد."); }
+  });
 
   // Personal homesteads are persistent, private, non-transferable game spaces.
   router.get("/game/homestead", async (req,res) => {
