@@ -36,7 +36,62 @@ const mat=(color,roughness=.85,metalness=0)=>new THREE.MeshStandardMaterial({col
 const mats={road:mat(0x263746),walk:mat(0x9babb0),grass:mat(0x47765f),stone:mat(0xb6b8ad),brick:mat(0x9b6651),gold:mat(0xd9a94f,.3,.5),glass:mat(0x4b8994,.25,.35),white:mat(0xe6e1d1)};
 function box(parent,w,h,d,material,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 function labelSprite(text,color="#f1ffff"){const canvas=document.createElement("canvas");canvas.width=512;canvas.height=112;const ctx=canvas.getContext("2d");ctx.fillStyle="#071522e8";ctx.fillRect(4,4,504,104);ctx.strokeStyle="#80e8d2";ctx.lineWidth=4;ctx.strokeRect(4,4,504,104);ctx.font="bold 34px sans-serif";ctx.textAlign="center";ctx.fillStyle=color;ctx.fillText(String(text).slice(0,25),256,69);const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));sprite.scale.set(6.4,1.4,1);return sprite}
-function avatar(color=0x287f85){const g=new THREE.Group();const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.29,.72,3,8),mat(color,.7));torso.position.y=1.03;g.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.28,14,12),mat(0xd49d78));head.position.y=1.78;g.add(head);const hair=new THREE.Mesh(new THREE.SphereGeometry(.29,12,8,0,Math.PI*2,0,Math.PI*.56),mat(0x25242b));hair.position.y=1.88;g.add(hair);return g}
+function avatar(color=0x287f85,skinColor=0xc58e70,hairColor=0x25242b){
+ const g=new THREE.Group(),clothes=mat(color,.78),skin=mat(skinColor,.86),hairMat=mat(hairColor,.9),dark=mat(0x17202b,.5),shoe=mat(0x18212a,.6);
+ const sphere=(parent,radius,scale,x,y,z,material)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(radius,24,18),material);m.scale.set(...scale);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m};
+ const capsule=(parent,radius,length,material,x=0,y=0,z=0)=>{const m=new THREE.Mesh(new THREE.CapsuleGeometry(radius,Math.max(.02,length-radius*2),6,12),material);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m};
+ const pelvis=sphere(g,.22,[1.15,.85,.82],0,.88,0,clothes);pelvis.name="pelvis";
+ const torso=capsule(g,.245,.66,clothes,0,1.28,0);torso.scale.set(1.18,1,0.82);
+ sphere(g,.27,[1.28,.72,.82],0,1.48,0,clothes);
+ capsule(g,.075,.2,skin,0,1.72,0);
+ const head=new THREE.Group();head.position.set(0,1.91,0);g.add(head);
+ sphere(head,.235,[.83,1.08,.88],0,0,0,skin);
+ sphere(head,.245,[.86,.52,.9],0,.16,-.015,hairMat);
+ sphere(head,.09,[1.25,1.2,.9],-.17,.04,-.025,hairMat);
+ sphere(head,.09,[1.25,1.2,.9],.17,.04,-.025,hairMat);
+ for(const side of [-1,1]){
+  sphere(head,.052,[.55,1,.48],side*.19,-.015,.01,skin);
+  sphere(head,.047,[.9,.55,.42],side*.092,.045,.184,mat(0xf4eee5));
+  sphere(head,.022,[.85,.9,.8],side*.092,.045,.205,dark);
+  sphere(head,.009,[1,1,1],side*.092,.05,.222,mat(0xffffff));
+  const brow=sphere(head,.05,[1.6,.24,.55],side*.09,.115,.19,hairMat);
+ }
+ const nose=new THREE.Mesh(new THREE.SphereGeometry(.035,12,10),skin);nose.scale.set(.65,1.25,.75);nose.position.set(0,-.015,.215);head.add(nose);
+ const mouth=new THREE.Mesh(new THREE.BoxGeometry(.075,.012,.012),mat(0x754b49));mouth.position.set(0,-.105,.204);head.add(mouth);
+ const eyes=[];
+ for(const side of [-1,1]){const lid=sphere(head,.045,[.95,.2,.3],side*.092,.045,.211,skin);eyes.push(lid)}
+ const shoulders=[],elbows=[],hips=[],knees=[],feet=[];
+ for(const side of [-1,1]){
+  const shoulder=new THREE.Group();shoulder.position.set(side*.32,1.52,0);g.add(shoulder);capsule(shoulder,.105,.43,clothes,0,-.22,0);
+  sphere(shoulder,.11,[1,1,1],0,-.43,0,clothes);
+  const elbow=new THREE.Group();elbow.position.y=-.43;shoulder.add(elbow);capsule(elbow,.078,.38,skin,0,-.19,0);
+  sphere(elbow,.075,[1,1,1],0,-.38,0,skin);
+  const hand=sphere(elbow,.075,[.72,1.15,.7],0,-.45,.015,skin);
+  shoulders.push(shoulder);elbows.push(elbow);
+  const hip=new THREE.Group();hip.position.set(side*.145,.84,0);g.add(hip);capsule(hip,.125,.47,clothes,0,-.24,0);
+  const knee=new THREE.Group();knee.position.y=-.47;hip.add(knee);sphere(knee,.12,[1,1,1],0,0,0,clothes);capsule(knee,.09,.43,skin,0,-.22,0);
+  const foot=sphere(knee,.11,[.9,.55,1.65],0,-.44,.095,shoe);feet.push(foot);hips.push(hip);knees.push(knee);
+ }
+ g.userData={joints:{shoulders,elbows,hips,knees},head,eyes,baseY:0};
+ return g;
+}
+function animateAvatar(g,time,pose="idle",moving=0,speed=1){
+ const j=g.userData?.joints;if(!j)return;
+ const gait=time*(pose==="run"?12:8)*speed,amp=moving?Math.min(1,moving):0;
+ const swing=Math.sin(gait)*.62*amp,leg=Math.sin(gait)*.68*amp;
+ j.shoulders[0].rotation.x=-swing;j.shoulders[1].rotation.x=swing;
+ j.elbows[0].rotation.x=-.12;j.elbows[1].rotation.x=-.12;
+ j.hips[0].rotation.x=leg;j.hips[1].rotation.x=-leg;
+ j.knees[0].rotation.x=Math.max(0,-Math.sin(gait))*.7*amp;
+ j.knees[1].rotation.x=Math.max(0,Math.sin(gait))*.7*amp;
+ g.rotation.x=0;g.position.y=0;g.userData.head.rotation.x=0;
+ for(const eye of g.userData.eyes)eye.scale.y=.2;
+ if(pose==="sit"){j.hips.forEach(x=>x.rotation.x=-.9);j.knees.forEach(x=>x.rotation.x=1.35);j.shoulders.forEach(x=>x.rotation.x=-.2)}
+ else if(pose==="lie"||pose==="sleep"){g.rotation.x=Math.PI/2;g.position.y=.32;j.hips.forEach(x=>x.rotation.x=0);j.knees.forEach(x=>x.rotation.x=.12);if(pose==="sleep")for(const eye of g.userData.eyes)eye.scale.y=.08}
+ else if(pose==="wave"){j.shoulders[0].rotation.z=-2.25;j.elbows[0].rotation.x=-1.05;j.shoulders[1].rotation.x=.1}
+ else if(pose==="climb"){j.shoulders[0].rotation.x=Math.sin(time*8)*.9;j.shoulders[1].rotation.x=-Math.sin(time*8)*.9;j.hips[0].rotation.x=-Math.sin(time*8)*.8;j.hips[1].rotation.x=Math.sin(time*8)*.8;j.knees[0].rotation.x=.55;j.knees[1].rotation.x=.55}
+ else if(pose==="cheer"){j.shoulders[0].rotation.z=-2.65;j.shoulders[1].rotation.z=2.65;j.elbows[0].rotation.x=-.4;j.elbows[1].rotation.x=-.4}
+}
 const player=avatar(0x247f83);scene.add(player);player.position.set(0,0,12);
 let activeRegion="tabriz",journey=null,token=sessionStorage.getItem("surayaGameSessionToken")||null,profile=null,zoneResidents=[],remotePlayers=new Map(),interactables=[],zoneEntities=[],facilityRecords=[],regionData=null,near=null,obstacles=[],chatPoll=null;try{profile=JSON.parse(sessionStorage.getItem("surayaGameProfile")||"null")}catch{}
 let yaw=0,pitch=.32,velocityY=0,onGround=true,walk=0,keys=new Set(),joy={x:0,y:0,active:false},lastPresence=0,drag=null;
