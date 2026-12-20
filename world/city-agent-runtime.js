@@ -11,6 +11,7 @@ export async function tickCitySimulation(pool) {
       return { enabled: false, dispatched: 0, advanced: 0, completed: 0 };
     }
     const limit = Number(control.rows[0].max_dispatch_per_tick) || 4;
+    const activeLimit = Math.min(120, Math.max(limit * 12, 48));
     const queued = await client.query(
       "SELECT work_order_id,slug,required_role FROM world_city_work_orders WHERE status='queued' ORDER BY priority DESC,created_at,work_order_id LIMIT $1 FOR UPDATE SKIP LOCKED",
       [limit]
@@ -40,7 +41,7 @@ export async function tickCitySimulation(pool) {
     }
     const active = await client.query(
       "SELECT work_order_id,assigned_resident_id,slug,progress FROM world_city_work_orders WHERE status='running' ORDER BY priority DESC,work_order_id LIMIT $1 FOR UPDATE SKIP LOCKED",
-      [limit]
+      [activeLimit]
     );
     let completed = 0;
     for (const order of active.rows) {
