@@ -32,6 +32,9 @@ test("PostgreSQL migrations are repeatable and support order-event persistence",
     const worldMigration = await readFile(new URL("../migrations/001_world_foundation.sql", import.meta.url), "utf8");
     const agentMigration = await readFile(new URL("../migrations/004_autonomous_agent.sql", import.meta.url), "utf8");
     const citySimulationMigration = await readFile(new URL("../migrations/019_city_residents_industry_simulation.sql", import.meta.url), "utf8");
+    const citizenLedgerMigration = await readFile(new URL("../migrations/012_world_citizen_participation_ledger.sql", import.meta.url), "utf8");
+    const identityMigration = await readFile(new URL("../migrations/013_world_self_controlled_identity.sql", import.meta.url), "utf8");
+    const identityRevocationMigration = await readFile(new URL("../migrations/014_world_identity_revocation.sql", import.meta.url), "utf8");
     const gameFoundationMigration = await readFile(new URL("../migrations/015_world_citizen_game_foundation.sql", import.meta.url), "utf8");
     const onlineCityMigration = await readFile(new URL("../migrations/016_world_game_online_presence_chat.sql", import.meta.url), "utf8");
     const provincialLifeMigration = await readFile(new URL("../migrations/020_provincial_life_travel_network.sql", import.meta.url), "utf8");
@@ -43,6 +46,9 @@ test("PostgreSQL migrations are repeatable and support order-event persistence",
     await client.query("INSERT INTO world_regions(slug,display_name,region_type,parent_region_id,lifecycle_status) SELECT seed.slug,seed.name,'city',county.region_id,'published' FROM (VALUES ('tabriz','تبریز','tabriz-county'),('maragheh','مراغه','maragheh-county')) seed(slug,name,county_slug) JOIN world_regions county ON county.slug=seed.county_slug");
     await client.query(citySimulationMigration);
     await client.query(agentMigration);
+    await client.query(citizenLedgerMigration);
+    await client.query(identityMigration);
+    await client.query(identityRevocationMigration);
     await client.query(gameFoundationMigration);
     await client.query(onlineCityMigration);
     await client.query(provincialLifeMigration);
@@ -50,6 +56,9 @@ test("PostgreSQL migrations are repeatable and support order-event persistence",
     await client.query(worldMigration);
     await client.query(citySimulationMigration);
     await client.query(agentMigration);
+    await client.query(citizenLedgerMigration);
+    await client.query(identityMigration);
+    await client.query(identityRevocationMigration);
     await client.query(gameFoundationMigration);
     await client.query(onlineCityMigration);
     await client.query(provincialLifeMigration);
@@ -88,7 +97,7 @@ test("PostgreSQL migrations are repeatable and support order-event persistence",
     assert.equal(simulationCounts.rows[0].work_orders, 16);
     assert.equal(simulationCounts.rows[0].enabled, true);
 
-    const provincialCounts = await client.query("SELECT (SELECT COUNT(*)::int FROM world_game_travel_routes) AS routes,(SELECT COUNT(*)::int FROM world_game_travel_state) AS travel_states,(SELECT COUNT(*)::int FROM world_game_travel_events) AS travel_events,(SELECT COUNT(*)::int FROM world_city_residents WHERE resident_role IN ('county-service-coordinator','regional-maintenance-agent')) AS county_residents,(SELECT COUNT(*)::int FROM world_city_facilities WHERE slug LIKE 'province-service-hub-%') AS county_hubs,(SELECT COUNT(*)::int FROM information_schema.columns WHERE table_name='world_game_presence' AND column_name='region_slug') AS regional_presence_columns");
+    const provincialCounts = await client.query("SELECT (SELECT COUNT(*)::int FROM world_game_travel_routes) AS routes,(SELECT COUNT(*)::int FROM world_game_travel_state) AS travel_states,(SELECT COUNT(*)::int FROM world_game_travel_events) AS travel_events,(SELECT COUNT(*)::int FROM world_city_residents WHERE resident_role IN ('county-service-coordinator','regional-maintenance-agent')) AS county_residents,(SELECT COUNT(*)::int FROM world_city_facilities WHERE slug LIKE 'province-service-hub-%') AS county_hubs,(SELECT COUNT(*)::int FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='world_game_presence' AND column_name='region_slug') AS regional_presence_columns");
     assert.equal(provincialCounts.rows[0].routes, 2);
     assert.equal(provincialCounts.rows[0].travel_states, 0);
     assert.equal(provincialCounts.rows[0].travel_events, 0);
