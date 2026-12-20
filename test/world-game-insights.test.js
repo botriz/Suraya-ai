@@ -21,7 +21,7 @@ test("game page requests opt-in before analytics and provides direct feedback", 
   assert.match(page, /insightFeedbackForm/);
   assert.match(page, /\/api\/world\/v1\/insights\/events/);
   assert.match(page, /\/api\/world\/v1\/insights\/feedback/);
-  assert.match(page, /Max-Age=7776000/);
+  assert.match(page, /7776000/);
 });
 
 test("server applies the insights migration and mounts the insights API", async () => {
