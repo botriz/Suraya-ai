@@ -154,6 +154,7 @@ function openResidents(){
 }
 
 loadCityResidents();
+$("residentBtn").onclick=openResidents;
 const remotePlayers=new Map();
 function createRemoteAvatar(p){
  const group=new THREE.Group(),coatMat=new THREE.MeshStandardMaterial({color:0x9bafff,roughness:.7}),headMat=new THREE.MeshStandardMaterial({color:0xd5a27e});
