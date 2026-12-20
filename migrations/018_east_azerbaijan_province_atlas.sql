@@ -153,7 +153,7 @@ INSERT INTO world_entities(slug,display_name,entity_type,region_id,summary,posit
 SELECT seed.slug,seed.name,seed.kind,county.region_id,seed.summary,'{}'::jsonb,
        jsonb_build_object('province','east-azerbaijan','dataConfidence','curated-descriptive',
          'coordinatesImported',false,'geometryStatus','not-imported','liveData',false,
-         'sourceReference',seed.source),
+         'sourceReference',seed.source_url),
        'published'
 FROM (VALUES
  ('kandovan-village','روستای تاریخی کندوان','landmark','esko-county','بافت صخره‌ای و معماری دست‌کند کندوان؛ نقطهٔ میراث و گردشگری استان.','https://irangaah.ir/province/east-azerbaijan'),
@@ -164,7 +164,7 @@ FROM (VALUES
  ('aras-river-corridor','کریدور رود ارس','water','jolfa-county','لایهٔ توصیفی رودخانه و چشم‌انداز مرزی ارس؛ مسیر و پهنهٔ حریم نیازمند هندسهٔ معتبر است.','https://irangaah.ir/province/east-azerbaijan'),
  ('maragheh-historic-observatory','رصدخانهٔ تاریخی مراغه','landmark','maragheh-county','میراث علمی و تاریخی مراغه؛ جزئیات محوطه و لایهٔ بازدید در مراحل بعد تکمیل می‌شود.','https://irangaah.ir/province/east-azerbaijan'),
  ('maragheh-red-dome','گنبد سرخ مراغه','landmark','maragheh-county','یکی از بناهای تاریخی شاخص مراغه؛ دادهٔ معماری و محدودهٔ حفاظتی نیازمند تکمیل است.','https://irangaah.ir/province/east-azerbaijan')
-) AS seed(slug,name,kind,county_slug,summary,source)
+) AS seed(slug,name,kind,county_slug,summary,source_url)
 JOIN world_regions county ON county.slug=seed.county_slug
 ON CONFLICT(slug) DO UPDATE SET
  display_name=EXCLUDED.display_name,

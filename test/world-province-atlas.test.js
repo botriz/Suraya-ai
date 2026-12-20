@@ -21,6 +21,7 @@ test("province atlas includes regional heritage and descriptive non-live environ
   assert.match(migration,/st-stepanos-monastery/);
   assert.match(migration,/babak-castle/);
   assert.match(migration,/quri-gol-wetland/);
+  assert.match(migration,/seed\.source_url/);
   assert.match(migration,/east-azerbaijan-curated-0.21.0/);
   assert.match(migration,/"live":false/);
 });
