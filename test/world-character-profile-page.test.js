@@ -1,0 +1,30 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+
+const html=await readFile(new URL("../public/world/profile.html",import.meta.url),"utf8");
+const js=await readFile(new URL("../public/world/profile.js",import.meta.url),"utf8");
+const api=await readFile(new URL("../world/world-api.js",import.meta.url),"utf8");
+const server=await readFile(new URL("../server.js",import.meta.url),"utf8");
+
+test("profile studio is mobile-first and includes dedicated profile sections",()=>{
+ for(const token of ['id="avatarStage"','data-tab="overview"','data-tab="character"','data-tab="achievements"','data-tab="services"','data-tab="privacy"','/world/play.html','/world/businesses.html'])assert.ok(html.includes(token),token);
+ assert.match(html,/@media\(max-width:560px\)/);
+});
+test("profile studio connects to authenticated profile endpoints and persists user-selected appearance",()=>{
+ for(const token of ['/api/world/v1/game/profile','/api/world/v1/game/session','/api/world/v1/identity/challenge','surayaGameSessionToken','showAchievements','analyticsConsent','personalizationConsent'])assert.ok(js.includes(token),token);
+ assert.match(api,/router\.get\("\/game\/profile"/);
+ assert.match(api,/router\.patch\("\/game\/profile"/);
+ assert.match(api,/router\.get\("\/game\/profiles\/:publicId"/);
+});
+test("profile studio uses WebGL preview and valid JavaScript syntax",()=>{
+ assert.match(js,/new THREE\.WebGLRenderer/);
+ const result=spawnSync(process.execPath,["--check","--input-type=module"],{input:js,encoding:"utf8"});
+ assert.equal(result.status,0,result.stderr||result.stdout);
+});
+test("profile migration is registered at startup and version is exposed",()=>{
+ assert.match(server,/025_world_character_profile_studio\.sql/);
+ assert.match(api,/worldVersion: "0\.29\.0"/);
+ assert.match(api,/characterProfileStudio: true/);
+});
