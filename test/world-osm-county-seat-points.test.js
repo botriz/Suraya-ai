@@ -40,7 +40,7 @@ test("startup and public manifests expose the county-seat point layer", () => {
 });
 
 test("province explorer fits the map to available points and labels the boundary limitation", () => {
-  assert.match(explorer,/geographicMap\.fitBounds/);
+  assert.match(explorer,/geographicMap\.fitBounds/);\n  assert.match(explorer,/selectedRegion="east-azerbaijan"/);
   assert.match(explorer,/اطلس جغرافیایی استان آذربایجان شرقی/);
   assert.match(explorer,/مرزهای شهرستان و محله هنوز تأیید و وارد نشده‌اند/);
   assert.match(explorer,/OpenStreetMap/);
