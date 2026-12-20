@@ -34,3 +34,23 @@ test("3D city inline module has valid JavaScript syntax", () => {
   const checked = spawnSync(process.execPath, ["--check", "--input-type=module"], { input: match[1], encoding: "utf8" });
   assert.equal(checked.status, 0, checked.stderr || checked.stdout);
 });
+
+test("3D city landmarks connect to the reviewed citizen mission system", () => {
+  for (const token of [
+    'id="questsBtn"',
+    'function openMissions(',
+    'function openMissionClaim(',
+    '/api/world/v1/game/activities',
+    '/api/world/v1/identity/challenge',
+    '/api/world/v1/game/activities/claim',
+    'purpose:"game-activity"',
+    'city-explorer',
+    'heritage-curation',
+    'green-city',
+    'neighborhood-story',
+    'بازبینی انسانی',
+    'تا زمان تأیید، XP اضافه نمی‌شود'
+  ]) {
+    assert.ok(html.includes(token), `Missing mission integration: ${token}`);
+  }
+});
