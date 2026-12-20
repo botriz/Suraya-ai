@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { auditOverpassPayload, buildOverpassQuery, EAST_AZERBAIJAN_BBOX, EAST_AZERBAIJAN_OSM_RELATION_ID } from "../scripts/audit-tabriz-osm-boundaries.js";
+import { auditOverpassPayload, buildOverpassQuery, fetchOverpassAudit, OVERPASS_ENDPOINTS, EAST_AZERBAIJAN_BBOX, EAST_AZERBAIJAN_OSM_RELATION_ID } from "../scripts/audit-tabriz-osm-boundaries.js";
 
 test("spatially scopes the read-only Overpass query to the East Azerbaijan OSM area", () => {
   const query = buildOverpassQuery();
@@ -46,6 +46,6 @@ test("classifies province, county, city, village, district and suburb candidates
   assert.deepEqual(report.candidates[7].center, {lat:38.0,lon:46.0});
 });
 
-test("rejects malformed Overpass payloads", () => {
+test("falls back to the secondary Overpass endpoint when the primary network request fails", async () => {\n  const calls = [];\n  const report = await fetchOverpassAudit({ fetchImpl: async url => {\n    calls.push(url);\n    if (calls.length === 1) throw new Error("network unavailable");\n    return { ok: true, json: async () => ({ elements: [] }) };\n  }});\n  assert.deepEqual(calls, OVERPASS_ENDPOINTS);\n  assert.equal(report.totals.osmElements, 0);\n  assert.equal(report.importPerformed, false);\n});\n\ntest("rejects malformed Overpass payloads", () => {
   assert.throws(() => auditOverpassPayload({ elements: null }), /ساختار معتبر/);
 });
