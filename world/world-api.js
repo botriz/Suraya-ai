@@ -121,7 +121,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
                 parent.slug AS parent_slug, parent.display_name AS parent_name, child.metadata, child.updated_at
          FROM world_regions child LEFT JOIN world_regions parent ON parent.region_id=child.parent_region_id
          WHERE child.lifecycle_status='published'
-         ORDER BY CASE child.region_type WHEN 'country' THEN 1 WHEN 'province' THEN 2 WHEN 'city' THEN 3 ELSE 4 END, child.display_name`
+         ORDER BY CASE child.region_type WHEN 'country' THEN 1 WHEN 'province' THEN 2 WHEN 'county' THEN 3 WHEN 'city' THEN 4 ELSE 5 END, child.display_name`
       );
       return res.set("Cache-Control", "public, max-age=60").json({ ok: true, regions: result.rows });
     } catch (error) { return publicError(res, error, "دریافت مناطق جهان ممکن نشد."); }
