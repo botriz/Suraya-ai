@@ -26,6 +26,8 @@ test("central city simulation dispatches and completes only virtual work orders"
   const result=await tickCitySimulation({connect:async()=>client});
   assert.deepEqual(result,{enabled:true,dispatched:1,advanced:1,completed:1});
   assert.equal(released,true);
+  const activeQuery=calls.find(call=>call.sql.includes("SELECT work_order_id,assigned_resident_id,slug,progress"));
+  assert.equal(activeQuery.params[0],48);
   assert.equal(calls.some(call=>call.sql.includes("world_city_agent_events")),true);
   assert.equal(calls.some(call=>/external|real equipment|spend/i.test(call.sql)),false);
 });
