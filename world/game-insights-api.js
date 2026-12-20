@@ -49,14 +49,16 @@ export function createGameInsightsRouter({ pool, isDatabaseReady }) {
     const visitorId=String(req.params.visitorId||"");
     if(!isUuid(visitorId))return res.status(400).json({ok:false,error:"شناسه معتبر نیست."});
     if(!ready())return res.status(503).json({ok:false,error:"حذف داده‌ها موقتاً در دسترس نیست."});
+    const client=await pool.connect();
     try{
-      await pool.query("BEGIN");
-      await pool.query("DELETE FROM world_game_insight_events WHERE visitor_id=$1",[visitorId]);
-      await pool.query("DELETE FROM world_game_feedback WHERE visitor_id=$1",[visitorId]);
-      await pool.query("COMMIT");
+      await client.query("BEGIN");
+      await client.query("DELETE FROM world_game_insight_events WHERE visitor_id=$1",[visitorId]);
+      await client.query("DELETE FROM world_game_feedback WHERE visitor_id=$1",[visitorId]);
+      await client.query("COMMIT");
       recent.delete(visitorId);
       return res.json({ok:true,deleted:true});
-    }catch(error){await pool.query("ROLLBACK");console.error("Game insight deletion failed:",error.message);return res.status(503).json({ok:false,error:"حذف داده‌ها انجام نشد."});}
+    }catch(error){await client.query("ROLLBACK");console.error("Game insight deletion failed:",error.message);return res.status(503).json({ok:false,error:"حذف داده‌ها انجام نشد."});}
+    finally{client.release();}
   });
   return router;
 }
