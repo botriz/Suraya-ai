@@ -34,6 +34,16 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
   const noRateLimit = (_req, _res, next) => next();
   const identityRateLimit = typeof rateLimit === "function" ? rateLimit : noRateLimit;
   const gameChatWindows = new Map();
+  const gameReadWindows = new Map();
+  function allowGameRead(req,res) {
+    const now=Date.now(),key=req.ip||req.socket.remoteAddress||"unknown";
+    const bucket=gameReadWindows.get(key)||{start:now,count:0};
+    if(now-bucket.start>60000){bucket.start=now;bucket.count=0;}
+    bucket.count++;gameReadWindows.set(key,bucket);
+    if(gameReadWindows.size>5000)for(const [ip,value] of gameReadWindows)if(now-value.start>120000)gameReadWindows.delete(ip);
+    if(bucket.count>60){res.status(429).json({ok:false,error:"درخواست‌های بازی بیش از حد است؛ کمی بعد دوباره تلاش کنید."});return false;}
+    return true;
+  }
   async function resolveGameSession(req) {
     const match = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(String(req.get("authorization") || ""));
     if (!match) return null;
@@ -955,8 +965,9 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
     }catch(error){return publicError(res,error,"ثبت موقعیت بازی ممکن نشد.");}
   });
 
-  router.get("/game/presence", async (_req,res) => {
+  router.get("/game/presence", async (req,res) => {
     if(!ready()) return unavailable(res);
+    if(!allowGameRead(req,res))return;
     try{
       await pool.query("DELETE FROM world_game_presence WHERE last_seen_at<NOW()-INTERVAL '90 seconds'");
       const result=await pool.query("SELECT citizen.public_id,citizen.public_alias,character.character_name,character.archetype,character.level,presence.position_x,presence.position_z,presence.heading,presence.last_seen_at FROM world_game_presence presence JOIN world_game_sessions session ON session.session_id=presence.session_id JOIN world_citizens citizen ON citizen.citizen_id=presence.citizen_id JOIN world_game_characters character ON character.citizen_id=citizen.citizen_id WHERE presence.last_seen_at>NOW()-INTERVAL '45 seconds' AND session.revoked_at IS NULL AND session.expires_at>NOW() AND citizen.account_status='active' ORDER BY presence.last_seen_at DESC LIMIT 40");
@@ -983,6 +994,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
 
   router.get("/game/chat", async (req,res) => {
     if(!ready()) return unavailable(res);
+    if(!allowGameRead(req,res))return;
     const sinceRaw=typeof req.query.since==="string"?req.query.since:"";
     const parsed=sinceRaw?Date.parse(sinceRaw):Date.now()-15*60*1000;
     const since=Number.isFinite(parsed)?new Date(parsed).toISOString():new Date(Date.now()-15*60*1000).toISOString();
