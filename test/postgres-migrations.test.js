@@ -32,16 +32,27 @@ test("PostgreSQL migrations are repeatable and support order-event persistence",
     const worldMigration = await readFile(new URL("../migrations/001_world_foundation.sql", import.meta.url), "utf8");
     const agentMigration = await readFile(new URL("../migrations/004_autonomous_agent.sql", import.meta.url), "utf8");
     const citySimulationMigration = await readFile(new URL("../migrations/019_city_residents_industry_simulation.sql", import.meta.url), "utf8");
+    const gameFoundationMigration = await readFile(new URL("../migrations/015_world_citizen_game_foundation.sql", import.meta.url), "utf8");
+    const onlineCityMigration = await readFile(new URL("../migrations/016_world_game_online_presence_chat.sql", import.meta.url), "utf8");
+    const provincialLifeMigration = await readFile(new URL("../migrations/020_provincial_life_travel_network.sql", import.meta.url), "utf8");
 
     await client.query(revenueMigration);
     await client.query(worldMigration);
-    await client.query("INSERT INTO world_regions(slug,display_name,region_type,lifecycle_status) VALUES ('tabriz','تبریز','city','published')");
+    await client.query("INSERT INTO world_regions(slug,display_name,region_type,lifecycle_status) VALUES ('east-azerbaijan','آذربایجان شرقی','province','published')");
+    await client.query("INSERT INTO world_regions(slug,display_name,region_type,parent_region_id,lifecycle_status) SELECT seed.slug,seed.name,'county',province.region_id,'published' FROM (VALUES ('tabriz-county','شهرستان تبریز'),('maragheh-county','شهرستان مراغه')) seed(slug,name) CROSS JOIN world_regions province WHERE province.slug='east-azerbaijan'");
+    await client.query("INSERT INTO world_regions(slug,display_name,region_type,parent_region_id,lifecycle_status) SELECT seed.slug,seed.name,'city',county.region_id,'published' FROM (VALUES ('tabriz','تبریز','tabriz-county'),('maragheh','مراغه','maragheh-county')) seed(slug,name,county_slug) JOIN world_regions county ON county.slug=seed.county_slug");
     await client.query(citySimulationMigration);
     await client.query(agentMigration);
+    await client.query(gameFoundationMigration);
+    await client.query(onlineCityMigration);
+    await client.query(provincialLifeMigration);
     await client.query(revenueMigration);
     await client.query(worldMigration);
     await client.query(citySimulationMigration);
     await client.query(agentMigration);
+    await client.query(gameFoundationMigration);
+    await client.query(onlineCityMigration);
+    await client.query(provincialLifeMigration);
 
     const inserted = await client.query(
       "INSERT INTO suraya_orders (public_id, customer_name, service_code, service_title) VALUES ($1, $2, $3, $4) RETURNING public_id",
@@ -72,10 +83,18 @@ test("PostgreSQL migrations are repeatable and support order-event persistence",
         (SELECT COUNT(*)::int FROM world_city_work_orders) AS work_orders,
         (SELECT enabled FROM world_city_simulation_control WHERE control_id=1) AS enabled
     `);
-    assert.equal(simulationCounts.rows[0].residents, 12);
-    assert.equal(simulationCounts.rows[0].facilities, 4);
-    assert.equal(simulationCounts.rows[0].work_orders, 12);
+    assert.equal(simulationCounts.rows[0].residents, 16);
+    assert.equal(simulationCounts.rows[0].facilities, 6);
+    assert.equal(simulationCounts.rows[0].work_orders, 16);
     assert.equal(simulationCounts.rows[0].enabled, true);
+
+    const provincialCounts = await client.query("SELECT (SELECT COUNT(*)::int FROM world_game_travel_routes) AS routes,(SELECT COUNT(*)::int FROM world_game_travel_state) AS travel_states,(SELECT COUNT(*)::int FROM world_game_travel_events) AS travel_events,(SELECT COUNT(*)::int FROM world_city_residents WHERE resident_role IN ('county-service-coordinator','regional-maintenance-agent')) AS county_residents,(SELECT COUNT(*)::int FROM world_city_facilities WHERE slug LIKE 'province-service-hub-%') AS county_hubs,(SELECT COUNT(*)::int FROM information_schema.columns WHERE table_name='world_game_presence' AND column_name='region_slug') AS regional_presence_columns");
+    assert.equal(provincialCounts.rows[0].routes, 2);
+    assert.equal(provincialCounts.rows[0].travel_states, 0);
+    assert.equal(provincialCounts.rows[0].travel_events, 0);
+    assert.equal(provincialCounts.rows[0].county_residents, 4);
+    assert.equal(provincialCounts.rows[0].county_hubs, 2);
+    assert.equal(provincialCounts.rows[0].regional_presence_columns, 1);
 
     const agentTable = await client.query("SELECT to_regclass($1) AS tasks", [schema + ".suraya_agent_tasks"]);
     assert.ok(agentTable.rows[0].tasks);
