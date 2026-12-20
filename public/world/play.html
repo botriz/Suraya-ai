@@ -29,14 +29,30 @@ import * as THREE from "three";
 const $=id=>document.getElementById(id);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bbac6);scene.fog=new THREE.Fog(0x9bbac6,90,235);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,420);
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(devicePixelRatio,1.55));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;$("game").append(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;$("game").append(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdff7ff,0x35465b,2.1));const sun=new THREE.DirectionalLight(0xffe6c1,3.2);sun.position.set(-45,85,32);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;scene.add(sun);
 const mats={road:new THREE.MeshStandardMaterial({color:0x263746,roughness:.92}),walk:new THREE.MeshStandardMaterial({color:0x9babb0,roughness:1}),grass:new THREE.MeshStandardMaterial({color:0x3c725f,roughness:1}),white:new THREE.MeshStandardMaterial({color:0xe6e1d1,roughness:.9}),glass:new THREE.MeshStandardMaterial({color:0x4b8994,metalness:.45,roughness:.3}),dark:new THREE.MeshStandardMaterial({color:0x263a50,roughness:.8}),gold:new THREE.MeshStandardMaterial({color:0xd9a94f,metalness:.65,roughness:.27}),brick:new THREE.MeshStandardMaterial({color:0x9b6651,roughness:.9}),blue:new THREE.MeshStandardMaterial({color:0x397d91,roughness:.8})};
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(260,260),new THREE.MeshStandardMaterial({color:0x637b72,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 function box(w,h,d,mat,x,y,z,parent=scene){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 function cyl(rt,rb,h,mat,x,y,z,parent=scene,segments=12){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,segments),mat);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
 function tree(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);cyl(.18*s,.25*s,1.7*s,new THREE.MeshStandardMaterial({color:0x75513b}),0,.85*s,0,g);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.95*s,1),new THREE.MeshStandardMaterial({color:0x397b60,roughness:1}));crown.position.y=2*s;crown.castShadow=true;g.add(crown);scene.add(g)}
-function building(x,z,w,d,h,kind=0){const g=new THREE.Group();g.position.set(x,0,z);const colors=[0xd6c6a9,0x9eabb0,0xb98565,0xd8d2c4,0x718a91,0xc3b89e];const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:colors[kind%colors.length],roughness:.85}));body.position.y=h/2;body.castShadow=true;body.receiveShadow=true;g.add(body);const roof=box(w+.16,.28,d+.16,mats.dark,0,h+.14,0,g);roof.castShadow=true;for(let y=1.25;y<h-.55;y+=1.55){for(let xx=-w/2+.65;xx<w/2-.35;xx+=1.25){for(const side of [-1,1]){const win=box(.52,.72,.055,mats.glass,xx,y,side*(d/2+.035),g);win.material=win.material.clone();win.material.emissive=new THREE.Color(0x163b4b);win.material.emissiveIntensity=.4}}for(let zz=-d/2+.7;zz<d/2-.3;zz+=1.25){for(const side of [-1,1])box(.52,.72,.055,mats.glass,side*(w/2+.035),y,zz,g)}}scene.add(g);return {x,z,w,d,h}}
+function building(x,z,w,d,h,kind=0){
+ const g=new THREE.Group();g.position.set(x,0,z);
+ const colors=["#d6c6a9","#9eabb0","#b98565","#d8d2c4","#718a91","#c3b89e"];
+ const canvas=document.createElement("canvas");canvas.width=256;canvas.height=256;
+ const ctx=canvas.getContext("2d");ctx.fillStyle=colors[kind%colors.length];ctx.fillRect(0,0,256,256);
+ ctx.fillStyle="#355e70";
+ const rows=Math.max(2,Math.floor(h/3.2));
+ for(let row=0;row<rows;row++)for(let col=0;col<4;col++){
+  const ww=29,hh=37,xx=16+col*58,yy=15+row*(220/rows);
+  ctx.fillRect(xx,yy,ww,hh);ctx.fillStyle="#a6d9d9";ctx.fillRect(xx+3,yy+3,ww-6,3);ctx.fillStyle="#355e70";
+ }
+ const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=2;
+ const facade=new THREE.MeshStandardMaterial({map:texture,roughness:.88});
+ const bodyMesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),facade);bodyMesh.position.y=h/2;bodyMesh.castShadow=true;bodyMesh.receiveShadow=true;g.add(bodyMesh);
+ box(w+.16,.28,d+.16,mats.dark,0,h+.14,0,g);
+ scene.add(g);return {x,z,w,d,h}
+}
 const buildings=[];
 for(let z=-68;z<=68;z+=28){for(let x=-70;x<=70;x+=28){if((Math.abs(x)<20&&Math.abs(z)<18)||(x<-22&&x>-70&&z>20&&z<65)||(x>22&&x<60&&z>10&&z<50)||(x<-20&&x>-55&&z<-20&&z>-55))continue;const w=11+(Math.abs(x+z)%4),d=10+(Math.abs(x-z)%5),h=9+((Math.abs(x*3+z*2))%4)*3;buildings.push(building(x,z,w,d,h,(Math.abs(x+z))%6))}}
 for(let i=-3;i<=3;i++){if(i===0)continue;box(8,.12,155,mats.road,i*28,.03,0);box(155,.12,8,mats.road,0,.04,i*28);box(8,.18,155,mats.walk,i*28+5,.08,0);box(155,.18,8,mats.walk,0,.08,i*28+5)}
@@ -73,6 +89,6 @@ const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);
 const forward=(keys.has("w")||keys.has("arrowup")?1:0)+(keys.has("s")||keys.has("arrowdown")?-1:0)-joy.y;const side=(keys.has("a")||keys.has("arrowleft")?-1:0)+(keys.has("d")||keys.has("arrowright")?1:0)+joy.x;const input=Math.hypot(forward,side);if(input>.08){const f=Math.max(-1,Math.min(1,forward/input)),s=Math.max(-1,Math.min(1,side/input)),speed=keys.has("shift")?10:6.3,dx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt;const nx=THREE.MathUtils.clamp(player.position.x+dx,-115,115),nz=THREE.MathUtils.clamp(player.position.z+dz,-115,115);if(!blocked(nx,player.position.z))player.position.x=nx;if(!blocked(player.position.x,nz))player.position.z=nz;player.rotation.y=Math.atan2(dx,dz);walk+=dt*10;legs[0].rotation.x=Math.sin(walk)*.65;legs[1].rotation.x=-Math.sin(walk)*.65}else{legs[0].rotation.x*=.8;legs[1].rotation.x*=.8}
 if(!onGround||player.position.y>0){velocityY-=18*dt;player.position.y+=velocityY*dt;if(player.position.y<=0){player.position.y=0;velocityY=0;onGround=true}}const target=new THREE.Vector3(player.position.x+Math.sin(yaw)*10,player.position.y+4.8+pitch*4,player.position.z+Math.cos(yaw)*10);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(player.position.x,player.position.y+1.4,player.position.z);
 near=null;let best=999;for(const p of interactables){const d=Math.hypot(player.position.x-p.data.x,player.position.z-p.data.z);if(d<5.4&&d<best){best=d;near=p}}if(near){$("hint").innerHTML="<b>"+near.data.name+"</b><br>برای ورود و تعامل، دکمه تعامل را بزن";$("hint").classList.add("show")}else $("hint").classList.remove("show");drawMini();renderer.render(scene,camera)}
-animate();addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.55));renderer.setSize(innerWidth,innerHeight)});$("loading").classList.add("hide");
+animate();addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight)});$("loading").classList.add("hide");
 </script>
 </body></html>
