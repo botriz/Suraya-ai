@@ -1,6 +1,6 @@
 {
   "world": "Suraya",
-  "version": "0.25.0",
+  "version": "0.26.0",
   "stage": "provincial-playable-prototype",
   "defaultLocale": "fa-IR",
   "availableLocales": [
@@ -66,6 +66,11 @@
     "missionsFromLifeHub": true,
     "persistentHomestead": true,
     "realTimeTehranClock": true,
+    "realTimeWorkshopCrafting": true,
+    "persistentToolInventory": true,
+    "virtualBusinessCreation": true,
+    "virtualBusinessRevenue": false,
+    "paidTimeAcceleration": false,
     "worldLedger": false,
     "realPayments": false,
     "autonomousCharacters": false,
