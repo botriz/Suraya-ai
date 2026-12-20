@@ -1,0 +1,36 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+
+const html = await readFile(new URL("../public/world/play.html", import.meta.url), "utf8");
+
+test("3D city page contains a real WebGL third-person scene", () => {
+  assert.match(html, /three\.module\.js/);
+  assert.match(html, /new THREE\.WebGLRenderer/);
+  assert.match(html, /PerspectiveCamera/);
+  assert.match(html, /function animate\(/);
+  assert.match(html, /function building\(/);
+  assert.match(html, /const player=new THREE\.Group/);
+});
+
+test("3D city page includes keyboard and mobile movement controls", () => {
+  for (const token of ['id="joy"', 'id="interact"', 'id="jump"', 'keydown', 'pointermove', 'renderer.domElement']) {
+    assert.ok(html.includes(token), `Missing control: ${token}`);
+  }
+});
+
+test("3D city prototype has interactive locations and transparent non-financial collectibles", () => {
+  for (const token of ["میدان مرکزی", "بازار بزرگ", "پارک ائل‌گلی", "کارگاه سازندگان", "رصدخانه شهر", "بدون ارزش مالی یا انتقال", "/world/identity.html", "/world/game.html"]) {
+    assert.ok(html.includes(token), `Missing world feature: ${token}`);
+  }
+  assert.match(html, /محیط سه‌بعدی قابل بازی اولیه/);
+  assert.match(html, /چندنفره هم‌زمان/);
+});
+
+test("3D city inline module has valid JavaScript syntax", () => {
+  const match = html.match(/<script type="module">([\s\S]*?)<\/script>/);
+  assert.ok(match, "Missing game module");
+  const checked = spawnSync(process.execPath, ["--check", "--input-type=module"], { input: match[1], encoding: "utf8" });
+  assert.equal(checked.status, 0, checked.stderr || checked.stdout);
+});
