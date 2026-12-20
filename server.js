@@ -141,6 +141,8 @@ async function initializeDatabase() {
       await pool.query(worldGameOnline);
       const worldHomesteads = await readFile(path.join(__dirname, "migrations", "017_world_persistent_homesteads.sql"), "utf8");
       await pool.query(worldHomesteads);
+      const eastAzerbaijanAtlas = await readFile(path.join(__dirname, "migrations", "018_east_azerbaijan_province_atlas.sql"), "utf8");
+      await pool.query(eastAzerbaijanAtlas);
       worldDatabaseReady = true;
       console.log("Suraya digital world schema ready");
     } catch (worldError) {
