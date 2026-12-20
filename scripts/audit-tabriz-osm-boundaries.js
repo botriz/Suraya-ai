@@ -20,7 +20,7 @@ function normalizeDigits(value) {
 
 function districtNumber(tags = {}) {
   const text = normalizeDigits([
-    tags.name, tags["name:fa"], tags.official_name, tags["official_name:fa"],
+    tags.name, tags["name:fa"], tags["name:en"], tags.official_name, tags["official_name:fa"],
     tags.ref, tags["ref:fa"], tags.description
   ].filter(Boolean).join(" "));
   const match = text.match(/(?:منطقه|ناحیه|district|zone|municipal\s+district)\s*[-#:]?\s*(10|[1-9])\b/i);
