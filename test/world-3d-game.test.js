@@ -24,7 +24,7 @@ test("3D city prototype has interactive locations and transparent non-financial 
   for (const token of ["میدان مرکزی", "بازار بزرگ", "پارک ائل‌گلی", "کارگاه سازندگان", "رصدخانه شهر", "بدون ارزش مالی یا انتقال", "/world/identity.html", "/world/game.html"]) {
     assert.ok(html.includes(token), `Missing world feature: ${token}`);
   }
-  assert.match(html, /محیط سه‌بعدی قابل بازی اولیه/);
+  assert.match(html, /نقشه یک محیط بازی الهام‌گرفته از تبریز/);
   assert.match(html, /چندنفره هم‌زمان/);
 });
 
