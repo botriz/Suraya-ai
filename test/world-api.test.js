@@ -169,7 +169,8 @@ test("manifest keeps autonomous execution and payments disabled", async () => {
   assert.equal(body.manifest.activation.realTimeMultiplayer, false);
   assert.equal(body.manifest.activation.liveEconomy, false);
   assert.equal(body.manifest.activation.onlinePlayerPresence, true);
-  assert.equal(body.manifest.activation.proximityChat, true);
+  assert.equal(body.manifest.activation.cityChat, true);
+  assert.equal(body.manifest.activation.proximityChat, false);
   assert.equal(body.manifest.activation.presenceTransport, "http-polling");
   assert.equal(body.manifest.activation.liveSimulationData, false);
   assert.equal(body.manifest.activation.externalScenarioEffects, false);
