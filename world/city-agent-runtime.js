@@ -12,7 +12,7 @@ export async function tickCitySimulation(pool) {
     }
     const limit = Number(control.rows[0].max_dispatch_per_tick) || 4;
     const queued = await client.query(
-      "SELECT work_order_id,slug,required_role FROM world_city_work_orders WHERE status='queued' ORDER BY priority DESC,created_at,work_order_id FOR UPDATE SKIP LOCKED LIMIT $1",
+      "SELECT work_order_id,slug,required_role FROM world_city_work_orders WHERE status='queued' ORDER BY priority DESC,created_at,work_order_id LIMIT $1 FOR UPDATE SKIP LOCKED",
       [limit]
     );
     let dispatched = 0;
@@ -22,7 +22,7 @@ export async function tickCitySimulation(pool) {
          WHERE resident.resident_role=$1 AND resident.status='active'
            AND NOT EXISTS (SELECT 1 FROM world_city_work_orders active
              WHERE active.assigned_resident_id=resident.resident_id AND active.status='running')
-         ORDER BY resident.resident_id FOR UPDATE SKIP LOCKED LIMIT 1`,
+         ORDER BY resident.resident_id LIMIT 1 FOR UPDATE SKIP LOCKED`,
         [order.required_role]
       );
       if (!resident.rowCount) continue;
@@ -39,7 +39,7 @@ export async function tickCitySimulation(pool) {
       }
     }
     const active = await client.query(
-      "SELECT work_order_id,assigned_resident_id,slug,progress FROM world_city_work_orders WHERE status='running' ORDER BY priority DESC,work_order_id FOR UPDATE SKIP LOCKED LIMIT $1",
+      "SELECT work_order_id,assigned_resident_id,slug,progress FROM world_city_work_orders WHERE status='running' ORDER BY priority DESC,work_order_id LIMIT $1 FOR UPDATE SKIP LOCKED",
       [limit]
     );
     let completed = 0;
