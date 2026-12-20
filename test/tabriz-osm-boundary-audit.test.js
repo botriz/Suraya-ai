@@ -12,7 +12,7 @@ test("builds a bounded, read-only Overpass query for administrative candidates",
 
 test("recognizes Persian and English district numbers without inventing missing districts", () => {
   const report = auditOverpassPayload({ elements: [
-    { type: "relation", id: 11, tags: { name: "شهرداری منطقه ۱ تبریز", boundary: "administrative", admin_level: "10" }, members: [{ geometry: [{lat:38.0,lon:46.2},{lat:38.1,lon:46.3}] }] },
+    { type: "relation", id: 11, tags: { name: "شهرداری منطقه ۱ تبریز", boundary: "administrative", admin_level: "10" }, members: [{ role: "outer", geometry: [{lat:38.0,lon:46.2},{lat:38.1,lon:46.3}] }] },
     { type: "way", id: 22, tags: { "name:en": "Tabriz Municipal District 2", boundary: "administrative" }, nodes: [1,2,3,1], geometry: [{lat:38.0,lon:46.2}] },
     { type: "relation", id: 33, tags: { name: "ناحیه ۱۰ تبریز", place: "district" }, members: [] },
     { type: "relation", id: 44, tags: { name: "Tabriz", boundary: "administrative" }, members: [] }
@@ -23,6 +23,10 @@ test("recognizes Persian and English district numbers without inventing missing 
   assert.equal(report.candidates.length, 3);
   assert.equal(report.importPerformed, false);
   assert.equal(report.candidates[0].geometryNodes, 2);
+  assert.equal(report.candidates[0].osmUrl, "https://www.openstreetmap.org/relation/11");
+  assert.equal(report.candidates[0].geometryReview, "outer-members-present-review-topology");
+  assert.equal(report.candidates[1].geometryReview, "closed-way-review-topology");
+  assert.equal(report.candidates[2].geometryReview, "incomplete-or-missing-outer-member-geometry");
 });
 
 test("rejects malformed Overpass payloads", () => {
