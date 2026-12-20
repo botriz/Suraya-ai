@@ -8,6 +8,7 @@ const server = await readFile(new URL("../server.js", import.meta.url), "utf8");
 const api = await readFile(new URL("../world/world-api.js", import.meta.url), "utf8");
 const page = await readFile(new URL("../public/world/province.html", import.meta.url), "utf8");
 const worldIndex = await readFile(new URL("../public/world/index.html", import.meta.url), "utf8");
+const manifest = await readFile(new URL("../public/world/manifest.json", import.meta.url), "utf8");
 
 test("provincial travel persists citizen location and records auditable virtual journeys", () => {
   for (const token of [
@@ -68,6 +69,8 @@ test("province experience is a playable third-person mobile environment with per
     "هیچ‌کدام انسان واقعی"
   ]) assert.ok(page.includes(token), "Missing province experience token: " + token);
   assert.match(worldIndex,/province\.html/);
+  assert.match(manifest,/"defaultLocale": "fa-IR"/);
+  assert.match(manifest,/"avatars": true/);
 });
 
 test("province 3D module has valid JavaScript syntax", () => {
