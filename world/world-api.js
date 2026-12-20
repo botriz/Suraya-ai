@@ -6,11 +6,11 @@ import { reputationPolicySummary } from "./reputation-policy.js";
 import { progressionFor } from "./game-progression.js";
 
 const manifest = {
-  world: "Suraya", apiVersion: "v1", worldVersion: "0.17.0", stage: "expansion",
+  world: "Suraya", apiVersion: "v1", worldVersion: "0.18.0", stage: "expansion",
   locale: { default: "azb-Arab", available: ["azb-Arab", "fa-IR", "en"] },
   officialLanguage: { name: "Azerbaijani Turkic", dialect: "Tabrizi", script: "Persian" },
   firstPlannedCity: { name: "Tabriz", status: "foundation" },
-  simulationLayers: ["nature", "time", "geography", "environment", "cities", "heritage", "water", "municipal-districts", "neighborhoods", "entity-hierarchy", "city-systems", "mobility", "public-services", "culture", "economy", "intelligent-entities", "agent-permissions", "simulation-scenarios", "simulation-engine", "citizens", "participation", "reputation", "self-controlled-identity", "identity-revocation", "city-life", "characters", "city-activities", "game-progression"],
+  simulationLayers: ["nature", "time", "geography", "environment", "cities", "heritage", "water", "municipal-districts", "neighborhoods", "entity-hierarchy", "city-systems", "mobility", "public-services", "culture", "economy", "intelligent-entities", "agent-permissions", "simulation-scenarios", "simulation-engine", "citizens", "participation", "reputation", "self-controlled-identity", "identity-revocation", "city-life", "characters", "city-activities", "game-progression", "three-dimensional-city", "third-person-exploration", "mobile-game-controls"],
   activation: {
     publicReadApi: true, worldExplorer: true, publicRegions: true, publicEntities: true,
     municipalDistricts: true, neighborhoods: true, entityHierarchy: true, entityDetails: true, citySystemsCatalog: true, worldMetrics: true, sourceRegistry: true, dataProvenance: true, unverifiedSourcesNotApproved: true, agentCatalog: true, agentRuntime: false, agentExecution: false, agentWriteAccess: false, agentPrivateDataAccess: false, scenarioCatalog: true, scenarioPreviewEngine: true, scenarioRuns: false, liveSimulationData: false, externalScenarioEffects: false, systemOperations: false, liveCityData: false, neighborhoodCoverage: "districts-01-to-10-curated", geographicReferencePoints: true, geoJsonEntityGeometry: true, municipalBoundaryGeometry: false, simulationClock: true, environmentCatalog: true, visitorAccounts: false,
@@ -18,7 +18,7 @@ const manifest = {
     selfControlledIdentity: true, identityProofOfPossession: true, privateKeyServerStorage: false, realWorldIdentityVerification: false, identityRecovery: true, identityRevocation: true,
     participationPublicFeed: true, contributionModeration: true, reputationPoints: true, reputationScoringPolicy: true, humanReviewForReputation: true,
     financialValue: false, virtualLedger: false, realPayments: false,
-    characters: true, cityActivityCatalog: true, reviewedGameProgression: true, gameActivityHumanReview: true, gamePerksVirtualOnly: true, autonomousActions: false
+    characters: true, cityActivityCatalog: true, reviewedGameProgression: true, gameActivityHumanReview: true, gamePerksVirtualOnly: true, threeDimensionalCity: true, playableCityPrototype: true, realTimeMultiplayer: false, persistentWorldBuilding: false, liveEconomy: false, autonomousActions: false
   }
 };
 
@@ -88,7 +88,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
 
   router.get("/status", (_req, res) => {
     res.set("Cache-Control", "no-store").status(200).json({
-      ok: true, world: "Suraya", apiVersion: "v1", worldVersion: "0.16.0",
+      ok: true, world: "Suraya", apiVersion: "v1", worldVersion: "0.18.0",
       stage: "expansion", storage: ready() ? "ready" : "unavailable",
       writable: false, timestamp: new Date().toISOString()
     });
