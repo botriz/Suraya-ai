@@ -32,9 +32,12 @@ function geometryStats(element) {
   const members = Array.isArray(element.members) ? element.members : [];
   const memberCoordinates = members.reduce((sum, member) =>
     sum + (Array.isArray(member.geometry) ? member.geometry.length : 0), 0);
+  const outerMembers = members.filter(member => member.role === "outer");
   return {
     geometryNodes: direct + memberCoordinates,
     memberCount: members.length,
+    outerMemberCount: outerMembers.length,
+    outerMembersWithGeometry: outerMembers.filter(member => Array.isArray(member.geometry) && member.geometry.length >= 2).length,
     closedWay: element.type === "way" && Array.isArray(element.nodes) &&
       element.nodes.length >= 4 && element.nodes[0] === element.nodes[element.nodes.length - 1]
   };
@@ -46,16 +49,21 @@ export function auditOverpassPayload(payload) {
     const tags = element.tags || {};
     const number = districtNumber(tags);
     const geometry = geometryStats(element);
+    const name = tags["name:fa"] || tags.name || tags.official_name || null;
     return {
       osmType: element.type,
       osmId: element.id,
+      osmUrl: element.type && element.id ? `https://www.openstreetmap.org/${encodeURIComponent(element.type)}/${encodeURIComponent(element.id)}` : null,
       districtNumber: number,
-      name: tags["name:fa"] || tags.name || tags.official_name || null,
+      name,
       nameEn: tags["name:en"] || null,
       adminLevel: tags.admin_level || null,
       boundary: tags.boundary || null,
       place: tags.place || null,
       center: element.center || null,
+      geometryReview: element.type === "relation"
+        ? (geometry.outerMemberCount > 0 && geometry.outerMembersWithGeometry === geometry.outerMemberCount ? "outer-members-present-review-topology" : "incomplete-or-missing-outer-member-geometry")
+        : (geometry.closedWay ? "closed-way-review-topology" : "open-or-incomplete-way"),
       ...geometry
     };
   });
@@ -73,14 +81,16 @@ export function auditOverpassPayload(payload) {
       osmElements: all.length,
       candidatesWithExplicitDistrictNumber: candidates.length,
       distinctDistrictNumbers: numbers.length,
-      completeNumberCoverage: missingDistrictNumbers.length === 0
+      completeNumberCoverage: missingDistrictNumbers.length === 0,
+      candidatesWithAnyGeometry: candidates.filter(item => item.geometryNodes > 0).length,
+      candidatesWithOuterRelationMembers: candidates.filter(item => item.outerMemberCount > 0).length
     },
     foundDistrictNumbers: numbers,
     missingDistrictNumbers,
     candidates,
     reviewRequired: true,
     importPerformed: false,
-    note: "این گزارش فقط نامزدهای OSM را پیدا می‌کند؛ تطبیق مرزها با نقشهٔ معتبر شهرداری و بررسی توپولوژی باید پیش از ورود هندسه انجام شود."
+    note: "پیوند هر نامزد به صفحه OSM اضافه شده است. وجود مختصات اعضا به‌تنهایی توپولوژی حلقه، تطبیق شماره منطقه یا اعتبار مرز شهرداری را ثابت نمی‌کند."
   };
 }
 
