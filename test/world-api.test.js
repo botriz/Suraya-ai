@@ -126,7 +126,7 @@ test("manifest keeps autonomous execution and payments disabled", async () => {
   assert.equal(body.manifest.activation.provincialTravel, true);
   assert.equal(body.manifest.activation.regionalPresence, true);
   assert.equal(body.manifest.activation.countyServiceHubs, true);
-  assert.equal(body.manifest.activation.virtualResidentCount, 46);
+  assert.equal(body.manifest.activation.virtualResidentCount, 138);
   assert.equal(body.manifest.activation.realWorldControl, false);
   assert.equal(body.manifest.activation.worldExplorer, true);
   assert.equal(body.manifest.activation.municipalDistricts, true);
