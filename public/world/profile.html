@@ -18,6 +18,7 @@ a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit}.
 </style></head>
 <body><main class="shell">
 <header class="topbar"><a class="brand" href="/world/">ثریا <span> / هویت شهروند</span></a><div class="toplinks"><a class="btn" href="/world/play.html">بازگشت به شهر سه‌بعدی</a><a class="btn primary" href="/world/">درگاه جهان</a></div></header>
+<div id="loginGate" style="position:fixed;z-index:50;inset:0;background:#030914df;backdrop-filter:blur(16px);display:grid;place-items:center;padding:18px"><section class="panel" style="width:min(100%,420px);box-shadow:0 25px 100px #000b"><span class="eyebrow">SECURE CITIZEN ACCESS</span><h2 style="margin-top:12px">ورود به پروفایل شهروندی</h2><p>برای مشاهده و ویرایش پروفایل، خزانهٔ رمزگذاری‌شدهٔ هویت را با رمز محلی خود باز کنید. کلید خصوصی از دستگاه خارج نمی‌شود.</p><div class="field"><label for="vaultPassword">رمز خزانهٔ هویت</label><input id="vaultPassword" type="password" minlength="10" autocomplete="current-password" placeholder="رمز محلی شما"></div><button class="btn primary" id="loginBtn">بازکردن پروفایل</button> <a class="btn" href="/world/identity.html">ساخت یا بازیابی هویت</a><div class="status" id="loginStatus"></div></section></div>
 <div class="layout">
 <aside class="sidebar">
 <button class="navitem active" data-tab="overview"><span class="navicon">◈</span>نمای کلی</button>
