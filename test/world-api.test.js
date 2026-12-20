@@ -302,7 +302,7 @@ test("world metrics expose data quality and disabled live operations", async () 
   const response = await fetch(`${baseUrl}/metrics`);
   const body = await response.json();
   assert.equal(response.status, 200);
-  assert.equal(body.worldVersion, "0.21.0");
+  assert.equal(body.worldVersion, "0.22.0");
   assert.equal(body.counts.citySystems, 12);
   assert.equal(body.counts.dataSources, 5);
   assert.equal(body.quality.liveCityDataAvailable, false);
