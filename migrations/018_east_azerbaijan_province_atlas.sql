@@ -178,7 +178,7 @@ ON CONFLICT(slug) DO UPDATE SET
 -- Province-wide descriptive environmental layers; all explicitly non-live.
 INSERT INTO world_environment_layers(region_id,layer_type,dataset_version,data,source_reference,review_status)
 SELECT province.region_id,seed.layer_type,'east-azerbaijan-curated-0.21.0',seed.data::jsonb,
-       seed.source,'published'
+       'Suraya curated province baseline; descriptive only, no live feed','published'
 FROM world_regions province
 CROSS JOIN (VALUES
  ('terrain','{"description":"چارچوب توصیفی ناهمواری‌های استان شامل ارتفاعات سهند، پهنه‌های کوهستانی و دشت‌ها؛ مدل ارتفاعی وارد نشده است.","dataMode":"descriptive","live":false,"geometryImported":false}'),
