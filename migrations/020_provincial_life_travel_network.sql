@@ -89,8 +89,30 @@ FROM world_regions city
 JOIN world_regions county ON county.region_id=city.parent_region_id
 JOIN world_regions province ON province.region_id=county.parent_region_id
 WHERE province.slug='east-azerbaijan' AND city.region_type='city'
-ON CONFLICT(slug) DO UPDATE SET
- display_name=EXCLUDED.display_name,description=EXCLUDED.description,
+
+-- Every county seat also gets a virtual factory and a logistics hub.
+INSERT INTO world_city_facilities(slug,display_name,facility_type,region_slug,description,operating_state,metadata)
+SELECT 'regional-factory-'||city.slug,'کارخانهٔ هوشمند شبیه‌سازی‌شده · '||city.display_name,
+       'manufacturing',city.slug,'محیط تولید مجازی برای برنامه‌ریزی خطوط تولید، کنترل کیفیت و مدیریت چرخه ساخت.',
+       'active',jsonb_build_object('simulationOnly',true,'virtualFactory',true,'realFacility',false,
+         'countySlug',county.slug,'provinceSlug',province.slug,'productionData','synthetic-simulation-only')
+FROM world_regions city
+JOIN world_regions county ON county.region_id=city.parent_region_id
+JOIN world_regions province ON province.region_id=county.parent_region_id
+WHERE province.slug='east-azerbaijan' AND city.region_type='city'
+ON CONFLICT(slug) DO UPDATE SET display_name=EXCLUDED.display_name,description=EXCLUDED.description,
+ operating_state='active',metadata=world_city_facilities.metadata||EXCLUDED.metadata,updated_at=NOW();
+
+INSERT INTO world_city_facilities(slug,display_name,facility_type,region_slug,description,operating_state,metadata)
+SELECT 'regional-logistics-'||city.slug,'مرکز لجستیک مجازی · '||city.display_name,
+       'logistics',city.slug,'مرکز شبیه‌سازی انبارداری، برنامه‌ریزی توزیع، گردش موجودی و هماهنگی زنجیره تأمین.',
+       'active',jsonb_build_object('simulationOnly',true,'virtualLogisticsHub',true,'realFacility',false,
+         'countySlug',county.slug,'provinceSlug',province.slug,'routesAreSimulated',true)
+FROM world_regions city
+JOIN world_regions county ON county.region_id=city.parent_region_id
+JOIN world_regions province ON province.region_id=county.parent_region_id
+WHERE province.slug='east-azerbaijan' AND city.region_type='city'
+ON CONFLICT(slug) DO UPDATE SET display_name=EXCLUDED.display_name,description=EXCLUDED.description,
  operating_state='active',metadata=world_city_facilities.metadata||EXCLUDED.metadata,updated_at=NOW();
 
 -- Two bounded virtual service residents for each county seat.
@@ -130,6 +152,96 @@ JOIN world_city_facilities facility ON facility.slug='province-service-hub-'||ci
 WHERE province.slug='east-azerbaijan' AND city.region_type='city'
 ON CONFLICT(slug) DO NOTHING;
 
+
+-- Specialized virtual production and logistics staff, two roles per facility.
+INSERT INTO world_city_residents(slug,display_name,resident_role,profession,home_region_slug,facility_id,behavior_profile,metadata,capabilities,daily_schedule)
+SELECT 'factory-operator-'||city.slug,city.display_name||' · اپراتور تولید',
+ 'regional-production-operator','اپراتور خط تولید مجازی',city.slug,facility.facility_id,
+ jsonb_build_object('decisionModel','bounded-rule-v2','workStyle','production-control','autonomy','task-scoped','centralApprovalRequired',true),
+ jsonb_build_object('virtualResident',true,'humanIdentity',false,'externalAccess',false,'simulationVersion','0.23.0','countySlug',county.slug),
+ '["production-planning","batch-simulation","material-flow","shift-reporting"]'::jsonb,
+ '{"day":{"start":"07:00","end":"15:00","timezone":"Asia/Tehran"},"rest":"15:00-07:00"}'::jsonb
+FROM world_regions city JOIN world_regions county ON county.region_id=city.parent_region_id
+JOIN world_regions province ON province.region_id=county.parent_region_id
+JOIN world_city_facilities facility ON facility.slug='regional-factory-'||city.slug
+WHERE province.slug='east-azerbaijan' AND city.region_type='city'
+ON CONFLICT(slug) DO NOTHING;
+
+INSERT INTO world_city_residents(slug,display_name,resident_role,profession,home_region_slug,facility_id,behavior_profile,metadata,capabilities,daily_schedule)
+SELECT 'factory-quality-'||city.slug,city.display_name||' · بازرس کیفیت',
+ 'regional-quality-controller','بازرس کنترل کیفیت مجازی',city.slug,facility.facility_id,
+ jsonb_build_object('decisionModel','bounded-rule-v2','workStyle','quality-review','autonomy','task-scoped','centralApprovalRequired',true),
+ jsonb_build_object('virtualResident',true,'humanIdentity',false,'externalAccess',false,'simulationVersion','0.23.0','countySlug',county.slug),
+ '["quality-control","batch-review","defect-classification","quality-reporting"]'::jsonb,
+ '{"day":{"start":"08:00","end":"16:00","timezone":"Asia/Tehran"},"rest":"16:00-08:00"}'::jsonb
+FROM world_regions city JOIN world_regions county ON county.region_id=city.parent_region_id
+JOIN world_regions province ON province.region_id=county.parent_region_id
+JOIN world_city_facilities facility ON facility.slug='regional-factory-'||city.slug
+WHERE province.slug='east-azerbaijan' AND city.region_type='city'
+ON CONFLICT(slug) DO NOTHING;
+
+INSERT INTO world_city_residents(slug,display_name,resident_role,profession,home_region_slug,facility_id,behavior_profile,metadata,capabilities,daily_schedule)
+SELECT 'logistics-planner-'||city.slug,city.display_name||' · برنامه‌ریز لجستیک',
+ 'regional-logistics-planner','برنامه‌ریز زنجیره تأمین مجازی',city.slug,facility.facility_id,
+ jsonb_build_object('decisionModel','bounded-rule-v2','workStyle','distribution-planning','autonomy','task-scoped','centralApprovalRequired',true),
+ jsonb_build_object('virtualResident',true,'humanIdentity',false,'externalAccess',false,'simulationVersion','0.23.0','countySlug',county.slug),
+ '["distribution-planning","route-simulation","dispatch-coordination","delivery-reporting"]'::jsonb,
+ '{"day":{"start":"07:00","end":"15:00","timezone":"Asia/Tehran"},"rest":"15:00-07:00"}'::jsonb
+FROM world_regions city JOIN world_regions county ON county.region_id=city.parent_region_id
+JOIN world_regions province ON province.region_id=county.parent_region_id
+JOIN world_city_facilities facility ON facility.slug='regional-logistics-'||city.slug
+WHERE province.slug='east-azerbaijan' AND city.region_type='city'
+ON CONFLICT(slug) DO NOTHING;
+
+INSERT INTO world_city_residents(slug,display_name,resident_role,profession,home_region_slug,facility_id,behavior_profile,metadata,capabilities,daily_schedule)
+SELECT 'warehouse-coordinator-'||city.slug,city.display_name||' · هماهنگ‌کننده انبار',
+ 'regional-warehouse-coordinator','هماهنگ‌کننده انبار مجازی',city.slug,facility.facility_id,
+ jsonb_build_object('decisionModel','bounded-rule-v2','workStyle','inventory-control','autonomy','task-scoped','centralApprovalRequired',true),
+ jsonb_build_object('virtualResident',true,'humanIdentity',false,'externalAccess',false,'simulationVersion','0.23.0','countySlug',county.slug),
+ '["inventory-control","stock-audit","order-staging","warehouse-reporting"]'::jsonb,
+ '{"day":{"start":"08:00","end":"16:00","timezone":"Asia/Tehran"},"rest":"16:00-08:00"}'::jsonb
+FROM world_regions city JOIN world_regions county ON county.region_id=city.parent_region_id
+JOIN world_regions province ON province.region_id=county.parent_region_id
+JOIN world_city_facilities facility ON facility.slug='regional-logistics-'||city.slug
+WHERE province.slug='east-azerbaijan' AND city.region_type='city'
+ON CONFLICT(slug) DO NOTHING;
+
+INSERT INTO world_city_work_orders(slug,facility_id,title,task_type,required_role,priority)
+SELECT 'factory-production-cycle-'||city.slug,facility.facility_id,'برنامه‌ریزی چرخهٔ تولید مجازی · '||city.display_name,
+ 'production-planning','regional-production-operator',80
+FROM world_regions city JOIN world_regions county ON county.region_id=city.parent_region_id
+JOIN world_regions province ON province.region_id=county.parent_region_id
+JOIN world_city_facilities facility ON facility.slug='regional-factory-'||city.slug
+WHERE province.slug='east-azerbaijan' AND city.region_type='city'
+ON CONFLICT(slug) DO NOTHING;
+
+INSERT INTO world_city_work_orders(slug,facility_id,title,task_type,required_role,priority)
+SELECT 'factory-quality-cycle-'||city.slug,facility.facility_id,'بازبینی کیفیت و گزارش تولید · '||city.display_name,
+ 'quality-control','regional-quality-controller',75
+FROM world_regions city JOIN world_regions county ON county.region_id=city.parent_region_id
+JOIN world_regions province ON province.region_id=county.parent_region_id
+JOIN world_city_facilities facility ON facility.slug='regional-factory-'||city.slug
+WHERE province.slug='east-azerbaijan' AND city.region_type='city'
+ON CONFLICT(slug) DO NOTHING;
+
+INSERT INTO world_city_work_orders(slug,facility_id,title,task_type,required_role,priority)
+SELECT 'logistics-distribution-cycle-'||city.slug,facility.facility_id,'برنامه‌ریزی توزیع مجازی · '||city.display_name,
+ 'distribution-planning','regional-logistics-planner',75
+FROM world_regions city JOIN world_regions county ON county.region_id=city.parent_region_id
+JOIN world_regions province ON province.region_id=county.parent_region_id
+JOIN world_city_facilities facility ON facility.slug='regional-logistics-'||city.slug
+WHERE province.slug='east-azerbaijan' AND city.region_type='city'
+ON CONFLICT(slug) DO NOTHING;
+
+INSERT INTO world_city_work_orders(slug,facility_id,title,task_type,required_role,priority)
+SELECT 'logistics-inventory-cycle-'||city.slug,facility.facility_id,'بازبینی موجودی و آماده‌سازی سفارش · '||city.display_name,
+ 'inventory-audit','regional-warehouse-coordinator',65
+FROM world_regions city JOIN world_regions county ON county.region_id=city.parent_region_id
+JOIN world_regions province ON province.region_id=county.parent_region_id
+JOIN world_city_facilities facility ON facility.slug='regional-logistics-'||city.slug
+WHERE province.slug='east-azerbaijan' AND city.region_type='city'
+ON CONFLICT(slug) DO NOTHING;
+
 INSERT INTO world_city_work_orders(slug,facility_id,title,task_type,required_role,priority)
 SELECT 'county-service-review-'||city.slug,facility.facility_id,
        'بررسی و دسته‌بندی درخواست‌های مجازی · '||city.display_name,
@@ -155,14 +267,14 @@ ON CONFLICT(slug) DO NOTHING;
 INSERT INTO world_city_agent_events(event_type,payload)
 SELECT 'world.province.virtual-service-network.enabled',
  jsonb_build_object('worldVersion','0.23.0','province','east-azerbaijan',
-   'countySeatHubs',23,'virtualResidents',46,'virtualTravelNetwork',true,
+   'countySeatHubs',23,'virtualResidents',138,'virtualFactories',23,'virtualLogisticsHubs',23,'virtualTravelNetwork',true,
    'physicalRoadGeometry',false,'realMunicipalControl',false)
 WHERE NOT EXISTS (SELECT 1 FROM world_city_agent_events WHERE event_type='world.province.virtual-service-network.enabled'
   AND payload->>'worldVersion'='0.23.0');
 
 INSERT INTO world_events(event_type,schema_version,visibility,actor_type,idempotency_key,payload)
 VALUES('world.province.life-network.enabled',1,'public','system','world.province.life-network.v0.23.0',
- '{"worldVersion":"0.23.0","countySeatHubs":23,"virtualResidents":46,"virtualTravelNetwork":true,"physicalRoadGeometry":false,"realMunicipalControl":false}'::jsonb)
+ '{"worldVersion":"0.23.0","countySeatHubs":23,"virtualResidents":138,"virtualFactories":23,"virtualLogisticsHubs":23,"virtualTravelNetwork":true,"physicalRoadGeometry":false,"realMunicipalControl":false}'::jsonb)
 ON CONFLICT(idempotency_key) DO NOTHING;
 
 INSERT INTO world_schema_migrations(version)
