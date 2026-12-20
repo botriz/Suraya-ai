@@ -13,7 +13,7 @@ test("profile studio is mobile-first and includes dedicated profile sections",()
  assert.match(html,/@media\(max-width:560px\)/);
 });
 test("profile studio connects to authenticated profile endpoints and persists user-selected appearance",()=>{
- for(const token of ['/api/world/v1/game/profile','/api/world/v1/game/session','/api/world/v1/identity/challenge','surayaGameSessionToken','showAchievements','analyticsConsent','personalizationConsent'])assert.ok(js.includes(token),token);
+ for(const token of ['/api/world/v1/game/profile','/game/session','/api/world/v1/identity/challenge','surayaGameSessionToken','showAchievements','analyticsConsent','personalizationConsent'])assert.ok(js.includes(token),token);
  assert.match(api,/router\.get\("\/game\/profile"/);
  assert.match(api,/router\.patch\("\/game\/profile"/);
  assert.match(api,/router\.get\("\/game\/profiles\/:publicId"/);
