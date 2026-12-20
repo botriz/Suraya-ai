@@ -3,7 +3,10 @@ import { writeFile } from "node:fs/promises";
 export const EAST_AZERBAIJAN_BBOX = { south: 36.8, west: 44.0, north: 40.0, east: 47.7 };
 export const EAST_AZERBAIJAN_OSM_RELATION_ID = 2232180;
 export const TABRIZ_BBOX = EAST_AZERBAIJAN_BBOX;
-export const OVERPASS_ENDPOINTS = [\n  "https://overpass.kumi.systems/api/interpreter",\n  "https://overpass-api.de/api/interpreter"\n];
+export const OVERPASS_ENDPOINTS = [
+  "https://overpass.kumi.systems/api/interpreter",
+  "https://overpass-api.de/api/interpreter"
+];
 
 export function buildOverpassQuery() {
   return `[out:json][timeout:60];
