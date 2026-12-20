@@ -1,4 +1,4 @@
-name: Tabriz OSM boundary audit
+name: East Azerbaijan OSM geography audit
 
 on:
   workflow_dispatch:
@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: tabriz-osm-boundary-audit
+  group: east-azerbaijan-osm-geography-audit
   cancel-in-progress: true
 
 jobs:
@@ -28,12 +28,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Discover OSM boundary candidates
-        run: node scripts/audit-tabriz-osm-boundaries.js tabriz-osm-boundary-audit.json
+      - name: Discover OSM geography candidates
+        run: node scripts/audit-tabriz-osm-boundaries.js east-azerbaijan-osm-geography-audit.json
       - name: Upload audit report
         uses: actions/upload-artifact@v4
         with:
-          name: tabriz-osm-boundary-audit
-          path: tabriz-osm-boundary-audit.json
+          name: east-azerbaijan-osm-geography-audit
+          path: east-azerbaijan-osm-geography-audit.json
           if-no-files-found: error
           retention-days: 30
