@@ -146,6 +146,8 @@ async function initializeDatabase() {
       await pool.query(eastAzerbaijanAtlas);
       const cityResidents = await readFile(path.join(__dirname, "migrations", "019_city_residents_industry_simulation.sql"), "utf8");
       await pool.query(cityResidents);
+      const provincialLife = await readFile(path.join(__dirname, "migrations", "020_provincial_life_travel_network.sql"), "utf8");
+      await pool.query(provincialLife);
       worldDatabaseReady = true;
       console.log("Suraya digital world schema ready");
     } catch (worldError) {
