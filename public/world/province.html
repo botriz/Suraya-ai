@@ -94,7 +94,7 @@ function animateAvatar(g,time,pose="idle",moving=0,speed=1){
 }
 const player=avatar(0x247f83);scene.add(player);player.position.set(0,0,12);
 let activeRegion="tabriz",journey=null,token=sessionStorage.getItem("surayaGameSessionToken")||null,profile=null,zoneResidents=[],remotePlayers=new Map(),interactables=[],zoneEntities=[],facilityRecords=[],regionData=null,near=null,obstacles=[],chatPoll=null;try{profile=JSON.parse(sessionStorage.getItem("surayaGameProfile")||"null")}catch{}
-let yaw=0,pitch=.32,velocityY=0,onGround=true,walk=0,keys=new Set(),joy={x:0,y:0,active:false},lastPresence=0,drag=null;
+let yaw=0,pitch=.32,velocityY=0,onGround=true,walk=0,keys=new Set(),joy={x:0,y:0,active:false},lastPresence=0,drag=null,stairZones=[],poseState="idle",poseUntil=0,runMode=false,immersive=false;
 const enc=new TextEncoder(),dec64=s=>{const x=s.replace(/-/g,"+").replace(/_/g,"/");return Uint8Array.from(atob(x+"=".repeat((4-x.length%4)%4)),c=>c.charCodeAt(0))},enc64=b=>{let s="";for(const v of new Uint8Array(b))s+=String.fromCharCode(v);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"")};
 function toast(message){$("toast").textContent=message;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2600)}
 function element(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el}
@@ -106,7 +106,7 @@ async function login(password){const vault=await readVault();if(!vault)throw Err
  const bytes=dec64(challenge.challenge),canonical=JSON.stringify({protocol:"SURAYA-ID-V1",purpose:"game-session",payload:{}}),digest=await crypto.subtle.digest("SHA-256",enc.encode(canonical)),prefix=enc.encode("SURAYA-ID-V1\0"),message=new Uint8Array(prefix.length+bytes.length+digest.byteLength);message.set(prefix);message.set(bytes,prefix.length);message.set(new Uint8Array(digest),prefix.length+bytes.length);const signature=await crypto.subtle.sign({name:"Ed25519"},key,message);
  const result=await fetch("/api/world/v1/game/session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({challengeId:challenge.challengeId,challenge:challenge.challenge,signature:enc64(signature)})}),data=await result.json();if(!result.ok)throw Error(data.error||"ورود به جهان ناموفق بود.");token=data.sessionToken;profile=data.player;sessionStorage.setItem("surayaGameSessionToken",token);sessionStorage.setItem("surayaGameProfile",JSON.stringify(profile));}
 async function loadJourney(){journey=await api("/game/journey");activeRegion=journey.currentRegion.slug;return journey}
-function clearZone(){for(const avatar of remotePlayers.values())world.remove(avatar);remotePlayers.clear();obstacles=[];for(const child of [...world.children]){world.remove(child);child.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const list=Array.isArray(o.material)?o.material:[o.material];for(const m of list){if(m.map)m.map.dispose();m.dispose()}}})}zoneResidents=[];interactables=[];zoneEntities=[];facilityRecords=[]}
+function clearZone(){for(const avatar of remotePlayers.values())world.remove(avatar);remotePlayers.clear();obstacles=[];stairZones=[];for(const child of [...world.children]){world.remove(child);child.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const list=Array.isArray(o.material)?o.material:[o.material];for(const m of list){if(m.map)m.map.dispose();m.dispose()}}})}zoneResidents=[];interactables=[];zoneEntities=[];facilityRecords=[]}
 function seeded(slug){let h=2166136261;for(const ch of slug)h=Math.imul(h^ch.charCodeAt(0),16777619);return ()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296}}
 function addTree(parent,x,z,s=1){const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13*s,.2*s,1.4*s,8),mat(0x75513b));trunk.position.set(x,.7*s,z);parent.add(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.8*s,1),mat(0x397b60));crown.position.set(x,1.8*s,z);parent.add(crown)}
 function marker(parent,x,z,title,color=0x80e8d2){const g=new THREE.Group();g.position.set(x,0,z);const ring=new THREE.Mesh(new THREE.TorusGeometry(1.7,.1,8,28),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.2}));ring.rotation.x=Math.PI/2;ring.position.y=.2;g.add(ring);const orb=new THREE.Mesh(new THREE.OctahedronGeometry(.58),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.4}));orb.position.y=2.2;g.add(orb);const text=labelSprite(title);text.position.y=3.4;g.add(text);parent.add(g);interactables.push({group:g,x,z,title});return g}
@@ -117,9 +117,54 @@ function buildZone(){
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(240,240),mat(palette[0]));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;world.add(ground);
  box(world,18,.15,190,mats.road,0,.06,0);box(world,190,.15,18,mats.road,0,.07,0);
  box(world,36,.3,32,mats.stone,0,.18,0);box(world,14,.2,14,mats.walk,0,.38,0);
- // A procedural town square for play; deliberately not presented as a surveyed real-world layout.
- for(let i=0;i<20;i++){const side=i%4,ring=Math.floor(i/4),offset=(rnd()-.5)*17,dist=26+ring*12;let x=side===0?-dist:side===1?dist:offset,z=side===2?-dist:side===3?dist:offset;const w=7+rnd()*8,d=7+rnd()*8,h=6+rnd()*15;const b=box(world,w,h,d,mat(palette[1]+Math.floor(rnd()*0x111111)),x,h/2,z);obstacles.push({minX:x-w/2-1,maxX:x+w/2+1,minZ:z-d/2-1,maxZ:z+d/2+1});const windows=box(world,w*.8,.18,.12,mats.glass,x,h*.55,z-d/2-.08);windows.castShadow=false}
- for(let i=0;i<36;i++){const a=i*2.399,r=28+rnd()*55;addTree(world,Math.cos(a)*r,Math.sin(a)*r,.7+rnd()*.55)}
+ // A richer procedural East-Azerbaijan streetscape: varied blocks, sidewalks, facades and public realm.
+ const sidewalk=mat(0xc0b8a8),asphalt=mat(0x303b43),lane=mat(0xe4d9b8),windowGlass=mat(0x75a8b4,.22,.28),facadeA=mat(palette[1]),facadeB=mat(0xb7a58d),brickTrim=mat(0x76513f),roofMat=mat(0x454b50),metal=mat(0x3a4850,.42,.55);
+ box(world,18,.2,190,asphalt,0,.12,0);box(world,190,.2,18,asphalt,0,.13,0);
+ box(world,23,.18,190,sidewalk,0,.22,0);box(world,190,.18,23,sidewalk,0,.23,0);
+ box(world,12,.16,190,mats.road,0,.32,0);box(world,190,.16,12,mats.road,0,.33,0);
+ for(let k=-5;k<=5;k++){box(world,1.3,.025,4.2,lane,k*2.4,.43,-10);box(world,1.3,.025,4.2,lane,k*2.4,.43,10);box(world,4.2,.025,1.3,lane,-10,.43,k*2.4);box(world,4.2,.025,1.3,lane,10,.43,k*2.4)}
+ function makeBuilding(x,z,w,d,h,seedIndex){
+  const floors=Math.max(2,Math.round(h/3.2)),facade=seedIndex%3===0?facadeA:seedIndex%3===1?facadeB:mat(0xa9826c);
+  const base=box(world,w,h,d,facade,x,h/2,z);base.receiveShadow=true;
+  box(world,w+.35,.28,d+.35,brickTrim,x,.28,z);
+  box(world,w+.55,.32,d+.55,roofMat,x,h+.13,z);
+  box(world,w+.25,.55,.25,brickTrim,x,h+.48,z-d/2+.1);
+  box(world,w+.25,.55,.25,brickTrim,x,h+.48,z+d/2-.1);
+  const cols=Math.max(2,Math.floor(w/2.5)),rows=Math.max(2,floors-1),front=z-d/2-.07,side=x+w/2+.07;
+  for(let row=0;row<rows;row++){
+   const yy=2.1+row*3.0;if(yy>h-1)continue;
+   for(let col=0;col<cols;col++){
+    const xx=x-w/2+(col+.5)*w/cols;
+    box(world,.78,.95,.1,windowGlass,xx,yy,front);
+    box(world,.9,.09,.13,brickTrim,xx,yy-.52,front-.02);
+    if(seedIndex%3===0&&row>0){box(world,1.05,.11,.45,metal,xx,yy-.58,front-.2);box(world,1.05,.55,.06,metal,xx,yy-.3,front-.4)}
+   }
+   for(let col=0;col<Math.max(2,Math.floor(d/3));col++){
+    const zz=z-d/2+(col+.5)*d/Math.max(2,Math.floor(d/3));
+    box(world,.1,.9,.78,windowGlass,side,yy,zz);
+   }
+  }
+  box(world,1.35,2.1,.16,brickTrim,x,1.15,front-.08);
+  box(world,.95,1.65,.08,windowGlass,x,1.18,front-.18);
+  for(let yy=3.1;yy<h;yy+=3.1)box(world,w+.12,.12,d+.12,brickTrim,x,yy,z);
+  if(seedIndex%4===0){const sign=labelSprite(seedIndex%8===0?"بازار محلی":"مرکز محله","#fff0d4");sign.position.set(x,h+1,z-d/2-.25);sign.scale.set(4.5,.9,1);world.add(sign)}
+  obstacles.push({minX:x-w/2-1,maxX:x+w/2+1,minZ:z-d/2-1,maxZ:z+d/2+1});
+ }
+ const blocks=[[-31,-36,12,12,15],[-52,-48,13,12,20],[31,-36,14,12,18],[53,-49,12,13,12],[-31,39,13,13,19],[-52,53,14,12,14],[32,40,13,13,22],[54,55,14,12,16],[-76,-12,12,13,13],[76,-13,13,12,18],[-75,24,12,14,15],[76,27,13,13,20],[-22,76,15,12,14],[24,77,14,12,17]];
+ blocks.forEach((b,i)=>makeBuilding(...b,i));
+ // A recognizable local architectural vocabulary, not a surveyed reconstruction of a specific landmark.
+ const bazaar= new THREE.Group();bazaar.position.set(0,0,-58);world.add(bazaar);
+ box(bazaar,23,7,9,mat(0x9b6248),0,3.5,0);box(bazaar,24,.35,10,brickTrim,0,7,0);
+ for(let i=-2;i<=2;i++){const arch=new THREE.Mesh(new THREE.TorusGeometry(1.55,.18,8,24,Math.PI),mat(0xe2c9a0));arch.rotation.z=Math.PI;arch.position.set(i*4.1,3.2,4.65);bazaar.add(arch);box(bazaar,2.4,3.2,.25,mat(0x493b34),i*4.1,1.6,4.7)}
+ const dome=new THREE.Mesh(new THREE.SphereGeometry(5,24,16,0,Math.PI*2,0,Math.PI/2),mat(0x277f91,.38,.35));dome.scale.set(1,1.15,1);dome.position.set(0,8,-58);world.add(dome);
+ for(let i=0;i<36;i++){const a=i*2.399,r=30+rnd()*58;addTree(world,Math.cos(a)*r,Math.sin(a)*r,.65+rnd()*.5)}
+ // Street furniture, lighting, crosswalk islands and planted public spaces.
+ for(let i=0;i<12;i++){const side=i%4,dist=22+Math.floor(i/4)*24,x=side===0?-dist:side===1?dist:(rnd()-.5)*12,z=side===2?-dist:side===3?dist:(rnd()-.5)*12;const pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,5,8),metal);pole.position.set(x,2.5,z);world.add(pole);box(world,.75,.12,.35,mats.gold,x+.28,4.9,z);const lamp=new THREE.PointLight(0xffdfaa,.35,10);lamp.position.set(x+.3,4.7,z);world.add(lamp)}
+ for(let i=0;i<5;i++){const x=-18+i*9;box(world,3,.18,.7,brickTrim,x,.65,22);for(const dx of [-1.25,1.25])box(world,.12,.65,.12,metal,x+dx,.35,22)}
+ const fountain=new THREE.Mesh(new THREE.CylinderGeometry(3.2,3.5,.6,32),mat(0x8b9b9e));fountain.position.set(9,.55,9);world.add(fountain);const water=new THREE.Mesh(new THREE.CylinderGeometry(2.8,2.8,.12,32),mat(0x4b9da9,.2,.3));water.position.set(9,.9,9);world.add(water);
+ // A walkable staircase at the civic hub. The movement controller follows its real-time rise.
+ for(let i=0;i<7;i++){const step=box(world,5,.18,1.05,sidewalk,-34,.12+i*.16,-38+i*1.05);step.position.y=.12+i*.16}
+ stairZones.push({minX:-37,maxX:-31,minZ:-38,maxZ:-30,baseY:0,rise:1.05});
  // Region-specific civic, industry and green-service landmarks.
  const hubs=[{x:-34,z:-22,name:"مرکز خدمات منطقه",color:0x7debd4},{x:36,z:-22,name:"کارگاه و صنعت مجازی",color:0xffcf78},{x:-34,z:34,name:"پارک و محیط‌زیست",color:0x80e6a8},{x:36,z:34,name:"مرکز داده و لجستیک",color:0x9bb8ff}];
  for(const h of hubs){box(world,12,7,10,mat(0x324d5c),h.x,3.5,h.z);obstacles.push({minX:h.x-7,maxX:h.x+7,minZ:h.z-6,maxZ:h.z+6});box(world,12.4,.3,10.4,mats.gold,h.x,7.15,h.z);marker(world,h.x+9,h.z,h.name,h.color)}
