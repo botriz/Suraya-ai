@@ -7,7 +7,7 @@ test("builds a bounded, read-only Overpass query for East Azerbaijan administrat
   assert.match(query, /boundary/);
   assert.match(query, /place/);
   assert.match(query, /out center geom/);
-  assert.match(query, /36\\.8,44,40,47\\.7/);
+  assert.match(query, /36\.8,44,40,47\.7/);
   assert.deepEqual(EAST_AZERBAIJAN_BBOX, { south: 36.8, west: 44.0, north: 40.0, east: 47.7 });
 });
 
