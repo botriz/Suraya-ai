@@ -2,7 +2,7 @@
   "world": "Suraya",
   "version": "0.23.0",
   "stage": "provincial-playable-prototype",
-  "defaultLocale": "azb-Arab",
+  "defaultLocale": "fa-IR",
   "availableLocales": [
     "fa-IR",
     "en"
@@ -55,7 +55,7 @@
     "virtualResidents": true,
     "virtualIndustry": true,
     "regionalPresence": true,
-    "avatars": false,
+    "avatars": true,
     "worldLedger": false,
     "realPayments": false,
     "autonomousCharacters": false,
