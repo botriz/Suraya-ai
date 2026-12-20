@@ -28,7 +28,7 @@ test("province atlas includes regional heritage and descriptive non-live environ
 test("server startup applies province atlas migration and public region API sorts county level", () => {
   assert.match(server,/018_east_azerbaijan_province_atlas\.sql/);
   assert.match(api,/worldVersion: "0\.21\.0"/);
-  assert.match(api,/region_type='county'\) THEN 3/);
+  assert.match(api,/WHEN 'county' THEN 3 WHEN 'city' THEN 4/);
   assert.match(explorer,/county:"شهرستان"/);
   assert.match(explorer,/tabriz-county/);
 });
