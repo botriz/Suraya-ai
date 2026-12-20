@@ -1,6 +1,6 @@
 {
   "world": "Suraya",
-  "version": "0.24.0",
+  "version": "0.25.0",
   "stage": "provincial-playable-prototype",
   "defaultLocale": "fa-IR",
   "availableLocales": [
@@ -58,6 +58,14 @@
     "countySeatReferencePointCount": 23,
     "regionalPresence": true,
     "avatars": true,
+    "humanProportions": true,
+    "articulatedCharacterActions": true,
+    "customizableControls": true,
+    "immersiveFullScreen": true,
+    "playerLifeHub": true,
+    "missionsFromLifeHub": true,
+    "persistentHomestead": true,
+    "realTimeTehranClock": true,
     "worldLedger": false,
     "realPayments": false,
     "autonomousCharacters": false,
