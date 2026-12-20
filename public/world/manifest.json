@@ -57,7 +57,7 @@
     "countySeatReferencePoints": true,
     "countySeatReferencePointCount": 23,
     "regionalPresence": true,
-    "avatars": true,
+    "avatars": true,\n    "characterProfileStudio": true,\n    "persistentCharacterAppearance": true,\n    "publicProfileOptIn": true,
     "humanProportions": true,
     "articulatedCharacterActions": true,
     "customizableControls": true,
