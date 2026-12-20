@@ -234,4 +234,59 @@ if(!onGround||player.position.y>0){velocityY-=18*dt;player.position.y+=velocityY
 near=null;let best=999;for(const p of interactables){const d=Math.hypot(player.position.x-p.data.x,player.position.z-p.data.z);if(d<5.4&&d<best){best=d;near=p}}if(near){$("hint").innerHTML="<b>"+near.data.name+"</b><br>برای ورود و تعامل، دکمه تعامل را بزن";$("hint").classList.add("show")}else $("hint").classList.remove("show");drawMini();renderer.render(scene,camera)}
 animate();addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight)});$("loading").classList.add("hide");
 </script>
+
+<style>
+#insightConsent{position:fixed;z-index:30;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:560px;margin:auto;padding:14px;background:#071522f2;border:1px solid #80f0d477;border-radius:17px;box-shadow:0 12px 40px #000b;font:12px Vazirmatn,sans-serif;display:none}
+#insightConsent p{margin:0 0 10px;line-height:1.8;color:#d4e6ed}#insightConsent .actions{display:flex;gap:8px;flex-wrap:wrap}
+#insightConsent button,#insightFeedback button,#insightFeedback select,#insightFeedback textarea{font:inherit;border-radius:10px;padding:9px 12px}
+#insightConsent button,#insightFeedback button{border:1px solid #80f0d477;background:#173448;color:#f2ffff}
+#insightConsent .accept,#insightFeedback .send{background:linear-gradient(120deg,#7ce8d1,#8eb3ff);color:#071622;border:0;font-weight:800}
+#insightFeedback{position:fixed;z-index:29;left:10px;bottom:max(12px,env(safe-area-inset-bottom));width:min(270px,78vw);padding:12px;background:#071522ed;border:1px solid #80f0d477;border-radius:16px;box-shadow:0 12px 40px #0008;font:12px Vazirmatn,sans-serif}
+#insightFeedback form{display:grid;gap:7px}#insightFeedback textarea,#insightFeedback select{width:100%;background:#10273a;color:white;border:1px solid #557487}
+#insightFeedback .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}#insightFeedback .head button{padding:4px 8px}
+#insightFeedback .small{font-size:10px;color:#a8c4d2;line-height:1.7}
+#insightFeedbackToggle{position:fixed;z-index:28;left:10px;bottom:max(12px,env(safe-area-inset-bottom));border:1px solid #80f0d477;background:#10273aee;color:#eaffff;border-radius:22px;padding:10px 13px;font:700 11px Vazirmatn}
+</style>
+<div id="insightConsent" role="dialog" aria-label="تنظیمات حریم خصوصی">
+ <p><b>به بهتر شدن جهان ثریا کمک می‌کنی؟</b><br>با اجازهٔ تو، فقط رویدادهای کلی بازی و ترجیحات انتخابی برای شناخت امکانات محبوب ثبت می‌شوند. شناسه تبلیغاتی، اثرانگشت دستگاه، موقعیت مکانی و نشانی IP در این سامانه ذخیره نمی‌شود. می‌توانی هر زمان رضایتت را پس بگیری.</p>
+ <div class="actions"><button class="accept" id="insightAccept">موافقم و کمک می‌کنم</button><button id="insightReject">فعلاً نه</button></div>
+</div>
+<button id="insightFeedbackToggle">پیشنهاد به ثریا</button>
+<section id="insightFeedback" hidden>
+ <div class="head"><b>نظر تو برای توسعه شهر</b><button type="button" id="insightFeedbackClose">بستن</button></div>
+ <form id="insightFeedbackForm">
+  <select id="insightCategory" aria-label="دسته پیشنهاد"><option value="idea">ایده جدید</option><option value="character">کاراکتر و ظاهر</option><option value="mission">مأموریت‌ها</option><option value="city">شهر و محیط</option><option value="controls">کنترل بازی</option><option value="problem">گزارش مشکل</option><option value="other">سایر</option></select>
+  <textarea id="insightMessage" rows="4" maxlength="1200" minlength="8" required placeholder="چه چیزی را دوست داری اضافه یا بهتر کنیم؟"></textarea>
+  <button class="send" type="submit">ارسال پیشنهاد</button><div class="small" id="insightFeedbackStatus">ارسال پیشنهاد اختیاری است؛ اطلاعات تماس درخواست نمی‌شود.</div>
+ </form>
+</section>
+<script>
+(()=>{
+ const cookieName="suraya_insights";
+ const readCookie=()=>document.cookie.split("; ").find(x=>x.startsWith(cookieName+"="))?.slice(cookieName.length+1)||"";
+ const writeCookie=(value)=>{document.cookie=cookieName+"="+value+"; Max-Age="+(value==="off"?31536000:7776000)+"; Path=/; SameSite=Lax; Secure"};
+ const uuid=()=>crypto.randomUUID();
+ let visitor=readCookie();
+ const consent=$("insightConsent"),feedback=$("insightFeedback");
+ if(!visitor)consent.style.display="block";
+ const send=(eventType,feature,value=null)=>{
+  if(!visitor||visitor==="off")return;
+  fetch("/api/world/v1/insights/events",{method:"POST",headers:{"Content-Type":"application/json"},keepalive:true,body:JSON.stringify({visitorId:visitor,eventType,feature,value})}).catch(()=>{});
+ };
+ $("insightAccept").onclick=()=>{visitor=uuid();writeCookie(visitor);consent.style.display="none";send("page_view","play")};
+ $("insightReject").onclick=()=>{visitor="off";writeCookie("off");consent.style.display="none"};
+ $("insightFeedbackToggle").onclick=()=>{feedback.hidden=!feedback.hidden};
+ $("insightFeedbackClose").onclick=()=>feedback.hidden=true;
+ const feedbackVisitor=()=>{let id=sessionStorage.getItem("surayaFeedbackVisitor");if(!id){id=uuid();sessionStorage.setItem("surayaFeedbackVisitor",id)}return id};
+ $("insightFeedbackForm").addEventListener("submit",async e=>{
+  e.preventDefault();const button=e.submitter,status=$("insightFeedbackStatus");button.disabled=true;status.textContent="در حال ارسال…";
+  try{const response=await fetch("/api/world/v1/insights/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({visitorId:feedbackVisitor(),category:$("insightCategory").value,message:$("insightMessage").value.trim(),page:"play"})});const result=await response.json();if(!response.ok)throw Error(result.error||"ارسال انجام نشد.");status.textContent="پیشنهاد ثبت شد؛ ممنون که در ساخت جهان نقش داری."; $("insightMessage").value="";}
+  catch(error){status.textContent=error.message}finally{button.disabled=false}
+ });
+ const featureMap={questsBtn:"missions",chatBtn:"social",mapBtn:"map",menuBtn:"settings",onlineBtn:"social",interact:"city",jump:"controls"};
+ for(const [id,feature] of Object.entries(featureMap)){const el=$(id);if(el)el.addEventListener("click",()=>send("feature_use",feature),{passive:true})}
+ window.addEventListener("pagehide",()=>{});
+})();
+</script>
+
 </body></html>
