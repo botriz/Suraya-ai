@@ -6,11 +6,11 @@ import { reputationPolicySummary } from "./reputation-policy.js";
 import { progressionFor } from "./game-progression.js";
 
 const manifest = {
-  world: "Suraya", apiVersion: "v1", worldVersion: "0.18.0", stage: "expansion",
+  world: "Suraya", apiVersion: "v1", worldVersion: "0.19.0", stage: "expansion",
   locale: { default: "azb-Arab", available: ["azb-Arab", "fa-IR", "en"] },
   officialLanguage: { name: "Azerbaijani Turkic", dialect: "Tabrizi", script: "Persian" },
   firstPlannedCity: { name: "Tabriz", status: "foundation" },
-  simulationLayers: ["nature", "time", "geography", "environment", "cities", "heritage", "water", "municipal-districts", "neighborhoods", "entity-hierarchy", "city-systems", "mobility", "public-services", "culture", "economy", "intelligent-entities", "agent-permissions", "simulation-scenarios", "simulation-engine", "citizens", "participation", "reputation", "self-controlled-identity", "identity-revocation", "city-life", "characters", "city-activities", "game-progression", "three-dimensional-city", "third-person-exploration", "mobile-game-controls"],
+  simulationLayers: ["nature", "time", "geography", "environment", "cities", "heritage", "water", "municipal-districts", "neighborhoods", "entity-hierarchy", "city-systems", "mobility", "public-services", "culture", "economy", "intelligent-entities", "agent-permissions", "simulation-scenarios", "simulation-engine", "citizens", "participation", "reputation", "self-controlled-identity", "identity-revocation", "city-life", "characters", "city-activities", "game-progression", "three-dimensional-city", "third-person-exploration", "mobile-game-controls", "online-player-presence", "city-chat"],
   activation: {
     publicReadApi: true, worldExplorer: true, publicRegions: true, publicEntities: true,
     municipalDistricts: true, neighborhoods: true, entityHierarchy: true, entityDetails: true, citySystemsCatalog: true, worldMetrics: true, sourceRegistry: true, dataProvenance: true, unverifiedSourcesNotApproved: true, agentCatalog: true, agentRuntime: false, agentExecution: false, agentWriteAccess: false, agentPrivateDataAccess: false, scenarioCatalog: true, scenarioPreviewEngine: true, scenarioRuns: false, liveSimulationData: false, externalScenarioEffects: false, systemOperations: false, liveCityData: false, neighborhoodCoverage: "districts-01-to-10-curated", geographicReferencePoints: true, geoJsonEntityGeometry: true, municipalBoundaryGeometry: false, simulationClock: true, environmentCatalog: true, visitorAccounts: false,
@@ -18,7 +18,7 @@ const manifest = {
     selfControlledIdentity: true, identityProofOfPossession: true, privateKeyServerStorage: false, realWorldIdentityVerification: false, identityRecovery: true, identityRevocation: true,
     participationPublicFeed: true, contributionModeration: true, reputationPoints: true, reputationScoringPolicy: true, humanReviewForReputation: true,
     financialValue: false, virtualLedger: false, realPayments: false,
-    characters: true, cityActivityCatalog: true, reviewedGameProgression: true, gameActivityHumanReview: true, gamePerksVirtualOnly: true, threeDimensionalCity: true, playableCityPrototype: true, realTimeMultiplayer: false, persistentWorldBuilding: false, liveEconomy: false, autonomousActions: false
+    characters: true, cityActivityCatalog: true, reviewedGameProgression: true, gameActivityHumanReview: true, gamePerksVirtualOnly: true, threeDimensionalCity: true, playableCityPrototype: true, realTimeMultiplayer: false, onlinePlayerPresence: true, cityChat: true, proximityChat: false, presenceTransport: "http-polling", persistentWorldBuilding: false, liveEconomy: false, autonomousActions: false
   }
 };
 
@@ -33,6 +33,24 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
   const unavailable = (res) => res.status(503).json({ ok: false, error: "پایگاه دادهٔ جهان هنوز آماده نیست." });
   const noRateLimit = (_req, _res, next) => next();
   const identityRateLimit = typeof rateLimit === "function" ? rateLimit : noRateLimit;
+  const gameChatWindows = new Map();
+  const gameReadWindows = new Map();
+  function allowGameRead(req,res) {
+    const now=Date.now(),key=req.ip||req.socket.remoteAddress||"unknown";
+    const bucket=gameReadWindows.get(key)||{start:now,count:0};
+    if(now-bucket.start>60000){bucket.start=now;bucket.count=0;}
+    bucket.count++;gameReadWindows.set(key,bucket);
+    if(gameReadWindows.size>5000)for(const [ip,value] of gameReadWindows)if(now-value.start>120000)gameReadWindows.delete(ip);
+    if(bucket.count>60){res.status(429).json({ok:false,error:"درخواست‌های بازی بیش از حد است؛ کمی بعد دوباره تلاش کنید."});return false;}
+    return true;
+  }
+  async function resolveGameSession(req) {
+    const match = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(String(req.get("authorization") || ""));
+    if (!match) return null;
+    const sessionHash = createHash("sha256").update(match[1]).digest("hex");
+    const result = await pool.query("SELECT session.session_id, session.citizen_id, citizen.public_id, citizen.public_alias, character.character_name, character.archetype, character.level FROM world_game_sessions session JOIN world_citizens citizen ON citizen.citizen_id=session.citizen_id JOIN world_game_characters character ON character.citizen_id=citizen.citizen_id WHERE session.session_hash=$1 AND session.revoked_at IS NULL AND session.expires_at>NOW() AND citizen.account_status='active' LIMIT 1", [sessionHash]);
+    return result.rows[0] || null;
+  }
 
   function decodeBase64Url(value, maxBytes) {
     if (typeof value !== "string" || !/^[A-Za-z0-9_-]+$/.test(value)) return null;
@@ -280,7 +298,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
     const purpose = req.body?.purpose;
     const publicKey = parseEd25519PublicKey(req.body?.publicKey);
     if (!publicKey) return res.status(400).json({ ok: false, error: "کلید عمومی Ed25519 معتبر نیست." });
-    if (!["register","contribution","profile","resolve","revoke","game-profile","game-activity"].includes(purpose)) return res.status(400).json({ ok: false, error: "هدف درخواست هویت معتبر نیست." });
+    if (!["register","contribution","profile","resolve","revoke","game-profile","game-activity","game-session"].includes(purpose)) return res.status(400).json({ ok: false, error: "هدف درخواست هویت معتبر نیست." });
     try {
       await pool.query("DELETE FROM world_identity_challenges WHERE expires_at < NOW() - INTERVAL '1 day' OR consumed_at < NOW() - INTERVAL '1 day'");
       if (purpose === "register") {
@@ -888,6 +906,102 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
       if(error.code==="23505") return res.status(409).json({ok:false,error:"این مأموریت هم‌اکنون ثبت یا تأیید شده است."});
       return publicError(res,error,"ثبت گزارش مأموریت ناموفق بود.");
     }finally{client?.release();}
+  });
+
+
+  router.post("/game/session", identityRateLimit, async (req,res) => {
+    if (!ready()) return unavailable(res);
+    const challengeId=String(req.body?.challengeId||"").toLowerCase();
+    const proof=validChallengeInput(req.body?.challenge,req.body?.signature);
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(challengeId)||!proof)
+      return res.status(400).json({ok:false,error:"چالش یا امضای ورود آنلاین معتبر نیست."});
+    let client;
+    try{
+      client=await pool.connect();await client.query("BEGIN");
+      const match=await client.query("SELECT challenge.challenge_hash,citizen.citizen_id,citizen.key_fingerprint,citizen.account_status,citizen.public_id,citizen.public_alias,character.character_name,character.archetype,character.level FROM world_identity_challenges challenge JOIN world_citizens citizen ON citizen.key_fingerprint=challenge.key_fingerprint JOIN world_game_characters character ON character.citizen_id=citizen.citizen_id WHERE challenge.challenge_id=$1 AND challenge.purpose='game-session' AND challenge.consumed_at IS NULL AND challenge.expires_at>NOW() FOR UPDATE OF challenge,citizen",[challengeId]);
+      if(!match.rowCount||match.rows[0].challenge_hash.trim()!==proof.challengeHash||match.rows[0].account_status!=="active"){
+        await client.query("ROLLBACK");return res.status(401).json({ok:false,error:"چالش نشست آنلاین نامعتبر یا منقضی است."});
+      }
+      const citizen=match.rows[0];
+      const keyRow=await client.query("SELECT public_key FROM world_citizens WHERE citizen_id=$1",[citizen.citizen_id]);
+      const key=parseEd25519PublicKey(keyRow.rows[0]?.public_key);
+      if(!key||key.fingerprint!==citizen.key_fingerprint.trim()||!verifySignature(null,identityProofMessage(proof.challengeBytes,"game-session",{}),key.key,proof.signatureBytes)){
+        await client.query("ROLLBACK");return res.status(401).json({ok:false,error:"امضای نشست آنلاین معتبر نیست."});
+      }
+      const sessionToken=randomBytes(32).toString("base64url");
+      const sessionHash=createHash("sha256").update(sessionToken).digest("hex");
+      const session=await client.query("INSERT INTO world_game_sessions(session_id,citizen_id,session_hash,expires_at) VALUES($1,$2,$3,NOW()+INTERVAL '24 hours') ON CONFLICT(citizen_id) DO UPDATE SET session_hash=EXCLUDED.session_hash,expires_at=EXCLUDED.expires_at,revoked_at=NULL,last_seen_at=NOW() RETURNING session_id,expires_at",[randomUUID(),citizen.citizen_id,sessionHash]);
+      await client.query("DELETE FROM world_game_presence WHERE citizen_id=$1",[citizen.citizen_id]);
+      await client.query("UPDATE world_identity_challenges SET consumed_at=NOW() WHERE challenge_id=$1",[challengeId]);
+      await appendIdentityAudit(client,"game.online_session_started",citizen.citizen_id,{sessionId:session.rows[0].session_id});
+      await client.query("COMMIT");
+      return res.set("Cache-Control","no-store").json({ok:true,sessionToken,expiresAt:session.rows[0].expires_at,player:{public_id:citizen.public_id,public_alias:citizen.public_alias,character_name:citizen.character_name,archetype:citizen.archetype,level:citizen.level},note:"نشست آنلاین ۲۴ ساعته است؛ فقط هش توکن در پایگاه داده نگهداری می‌شود."});
+    }catch(error){if(client)await client.query("ROLLBACK").catch(()=>{});return publicError(res,error,"ساخت نشست آنلاین ناموفق بود.");}
+    finally{client?.release();}
+  });
+
+  router.delete("/game/session", async (req,res) => {
+    if(!ready()) return unavailable(res);
+    try{
+      const session=await resolveGameSession(req);
+      if(!session)return res.status(401).json({ok:false,error:"نشست آنلاین معتبر نیست."});
+      await pool.query("UPDATE world_game_sessions SET revoked_at=NOW() WHERE session_id=$1",[session.session_id]);
+      await pool.query("DELETE FROM world_game_presence WHERE citizen_id=$1",[session.citizen_id]);
+      return res.json({ok:true,revoked:true});
+    }catch(error){return publicError(res,error,"خروج از نشست آنلاین ناموفق بود.");}
+  });
+
+  router.post("/game/presence", async (req,res) => {
+    if(!ready()) return unavailable(res);
+    const x=Number(req.body?.x),z=Number(req.body?.z),heading=Number(req.body?.heading);
+    if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(heading)||x < -120||x > 120||z < -120||z > 120||heading < -6.284||heading > 6.284)
+      return res.status(400).json({ok:false,error:"موقعیت کاراکتر خارج از محدوده شهر است."});
+    try{
+      const session=await resolveGameSession(req);
+      if(!session)return res.status(401).json({ok:false,error:"برای حضور آنلاین ابتدا وارد حساب شهروندی شوید."});
+      await pool.query("INSERT INTO world_game_presence(citizen_id,session_id,position_x,position_z,heading,last_seen_at) VALUES($1,$2,$3,$4,$5,NOW()) ON CONFLICT(citizen_id) DO UPDATE SET session_id=EXCLUDED.session_id,position_x=EXCLUDED.position_x,position_z=EXCLUDED.position_z,heading=EXCLUDED.heading,last_seen_at=NOW()",[session.citizen_id,session.session_id,x,z,heading]);
+      await pool.query("UPDATE world_game_sessions SET last_seen_at=NOW() WHERE session_id=$1",[session.session_id]);
+      return res.set("Cache-Control","no-store").json({ok:true,updated:true});
+    }catch(error){return publicError(res,error,"ثبت موقعیت بازی ممکن نشد.");}
+  });
+
+  router.get("/game/presence", async (req,res) => {
+    if(!ready()) return unavailable(res);
+    if(!allowGameRead(req,res))return;
+    try{
+      await pool.query("DELETE FROM world_game_presence WHERE last_seen_at<NOW()-INTERVAL '90 seconds'");
+      const result=await pool.query("SELECT citizen.public_id,citizen.public_alias,character.character_name,character.archetype,character.level,presence.position_x,presence.position_z,presence.heading,presence.last_seen_at FROM world_game_presence presence JOIN world_game_sessions session ON session.session_id=presence.session_id JOIN world_citizens citizen ON citizen.citizen_id=presence.citizen_id JOIN world_game_characters character ON character.citizen_id=citizen.citizen_id WHERE presence.last_seen_at>NOW()-INTERVAL '45 seconds' AND session.revoked_at IS NULL AND session.expires_at>NOW() AND citizen.account_status='active' ORDER BY presence.last_seen_at DESC LIMIT 40");
+      return res.set("Cache-Control","no-store").json({ok:true,players:result.rows,count:result.rowCount,transport:"http-polling",presenceTtlSeconds:45});
+    }catch(error){return publicError(res,error,"دریافت بازیکنان آنلاین ممکن نشد.");}
+  });
+
+  router.post("/game/chat", async (req,res) => {
+    if(!ready()) return unavailable(res);
+    const body=typeof req.body?.message==="string"?req.body.message.trim():"";
+    if(!body||body.length>280)return res.status(400).json({ok:false,error:"پیام باید بین ۱ تا ۲۸۰ نویسه باشد."});
+    try{
+      const session=await resolveGameSession(req);
+      if(!session)return res.status(401).json({ok:false,error:"برای گفت‌وگو ابتدا وارد شهر شوید."});
+      const now=Date.now(),window=gameChatWindows.get(session.citizen_id)||{start:now,count:0};
+      if(now-window.start>10000){window.start=now;window.count=0;}
+      if(window.count>=5)return res.status(429).json({ok:false,error:"برای جلوگیری از هرزپیام، کمی آهسته‌تر پیام بدهید."});
+      window.count++;gameChatWindows.set(session.citizen_id,window);
+      if(gameChatWindows.size>5000)for(const [id,value] of gameChatWindows)if(now-value.start>60000)gameChatWindows.delete(id);
+      const result=await pool.query("INSERT INTO world_game_chat(citizen_id,body) VALUES($1,$2) RETURNING message_id,body,created_at",[session.citizen_id,body]);
+      return res.status(201).json({ok:true,message:{...result.rows[0],public_alias:session.public_alias,character_name:session.character_name}});
+    }catch(error){return publicError(res,error,"ارسال پیام شهر ناموفق بود.");}
+  });
+
+  router.get("/game/chat", async (req,res) => {
+    if(!ready()) return unavailable(res);
+    if(!allowGameRead(req,res))return;
+    const sinceRaw=typeof req.query.since==="string"?req.query.since:"";
+    const parsed=sinceRaw?Date.parse(sinceRaw):Date.now()-15*60*1000;
+    const since=Number.isFinite(parsed)?new Date(parsed).toISOString():new Date(Date.now()-15*60*1000).toISOString();
+    try{
+      const result=await pool.query("SELECT chat.message_id,chat.body,chat.created_at,citizen.public_alias,character.character_name FROM world_game_chat chat JOIN world_citizens citizen ON citizen.citizen_id=chat.citizen_id JOIN world_game_characters character ON character.citizen_id=chat.citizen_id WHERE chat.created_at>$1::timestamptz ORDER BY chat.created_at ASC LIMIT 50",[since]);
+      return res.set("Cache-Control","no-store").json({ok:true,messages:result.rows});
+    }catch(error){return publicError(res,error,"دریافت گفت‌وگوی شهر ممکن نشد.");}
   });
 
   router.get("/metrics", async (_req, res) => {
