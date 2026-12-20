@@ -15,6 +15,7 @@ import { createAutonomousAgent } from "./ai/autonomous-agent.js";
 import { createAgentRouter } from "./routes/agent-api.js";
 import { createCustomerOrderRouter } from "./routes/customer-order-api.js";
 import { startCitySimulationScheduler } from "./world/city-agent-runtime.js";
+import { createGameInsightsRouter } from "./world/game-insights-api.js";
 
 dotenv.config();
 
@@ -152,6 +153,8 @@ async function initializeDatabase() {
       await pool.query(countySeatReferencePoints);
       const realTimeWorkshop = await readFile(path.join(__dirname, "migrations", "022_real_time_workshop_tools_business.sql"), "utf8");
       await pool.query(realTimeWorkshop);
+      const gameInsights = await readFile(path.join(__dirname, "migrations", "023_game_insights_consent.sql"), "utf8");
+      await pool.query(gameInsights);
       worldDatabaseReady = true;
       console.log("Suraya digital world schema ready");
     } catch (worldError) {
@@ -209,6 +212,7 @@ app.get("/api/capabilities", (_req, res) => {
 });
 
 app.use("/api/world/v1", createWorldRouter({ pool, isDatabaseReady: () => worldDatabaseReady, rateLimit }));
+app.use("/api/world/v1/insights", createGameInsightsRouter({ pool, isDatabaseReady: () => worldDatabaseReady }));
 app.use("/api/operator/v1", createOperatorRouter({ pool, getToken: () => process.env.SURAYA_OPERATOR_TOKEN }));
 app.use("/api/order", createCustomerOrderRouter({ pool, isDatabaseReady: () => databaseReady }));
 app.use("/api/creator/v1", createCreatorRouter({ engine: contentEngine, rateLimit }));
