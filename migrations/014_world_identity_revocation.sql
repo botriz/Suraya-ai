@@ -5,7 +5,7 @@ ALTER TABLE world_identity_challenges
   DROP CONSTRAINT IF EXISTS world_identity_challenges_purpose_check;
 ALTER TABLE world_identity_challenges
   ADD CONSTRAINT world_identity_challenges_purpose_check
-  CHECK (purpose IN ('register','contribution','profile','resolve','revoke'));
+  CHECK (purpose IN ('register','contribution','profile','resolve','revoke','game-profile','game-activity','game-presence'));
 
 INSERT INTO world_events(event_type, schema_version, visibility, actor_type, idempotency_key, payload)
 VALUES (
