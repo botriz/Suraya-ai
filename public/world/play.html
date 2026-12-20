@@ -262,29 +262,30 @@ animate();addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;ca
 </section>
 <script>
 (()=>{
+ const q=id=>document.getElementById(id);
  const cookieName="suraya_insights";
  const readCookie=()=>document.cookie.split("; ").find(x=>x.startsWith(cookieName+"="))?.slice(cookieName.length+1)||"";
  const writeCookie=(value)=>{document.cookie=cookieName+"="+value+"; Max-Age="+(value==="off"?31536000:7776000)+"; Path=/; SameSite=Lax; Secure"};
  const uuid=()=>crypto.randomUUID();
  let visitor=readCookie();
- const consent=$("insightConsent"),feedback=$("insightFeedback");
+ const consent=q("insightConsent"),feedback=q("insightFeedback");
  if(!visitor)consent.style.display="block";
  const send=(eventType,feature,value=null)=>{
   if(!visitor||visitor==="off")return;
   fetch("/api/world/v1/insights/events",{method:"POST",headers:{"Content-Type":"application/json"},keepalive:true,body:JSON.stringify({visitorId:visitor,eventType,feature,value})}).catch(()=>{});
  };
- $("insightAccept").onclick=()=>{visitor=uuid();writeCookie(visitor);consent.style.display="none";send("page_view","play")};
- $("insightReject").onclick=()=>{visitor="off";writeCookie("off");consent.style.display="none"};
- $("insightFeedbackToggle").onclick=()=>{feedback.hidden=!feedback.hidden};
- $("insightFeedbackClose").onclick=()=>feedback.hidden=true;
+ q("insightAccept").onclick=()=>{visitor=uuid();writeCookie(visitor);consent.style.display="none";send("page_view","play")};
+ q("insightReject").onclick=()=>{visitor="off";writeCookie("off");consent.style.display="none"};
+ q("insightFeedbackToggle").onclick=()=>{feedback.hidden=!feedback.hidden};
+ q("insightFeedbackClose").onclick=()=>feedback.hidden=true;
  const feedbackVisitor=()=>{let id=sessionStorage.getItem("surayaFeedbackVisitor");if(!id){id=uuid();sessionStorage.setItem("surayaFeedbackVisitor",id)}return id};
- $("insightFeedbackForm").addEventListener("submit",async e=>{
-  e.preventDefault();const button=e.submitter,status=$("insightFeedbackStatus");button.disabled=true;status.textContent="در حال ارسال…";
-  try{const response=await fetch("/api/world/v1/insights/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({visitorId:feedbackVisitor(),category:$("insightCategory").value,message:$("insightMessage").value.trim(),page:"play"})});const result=await response.json();if(!response.ok)throw Error(result.error||"ارسال انجام نشد.");status.textContent="پیشنهاد ثبت شد؛ ممنون که در ساخت جهان نقش داری."; $("insightMessage").value="";}
+ q("insightFeedbackForm").addEventListener("submit",async e=>{
+  e.preventDefault();const button=e.submitter,status=q("insightFeedbackStatus");button.disabled=true;status.textContent="در حال ارسال…";
+  try{const response=await fetch("/api/world/v1/insights/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({visitorId:feedbackVisitor(),category:q("insightCategory").value,message:q("insightMessage").value.trim(),page:"play"})});const result=await response.json();if(!response.ok)throw Error(result.error||"ارسال انجام نشد.");status.textContent="پیشنهاد ثبت شد؛ ممنون که در ساخت جهان نقش داری."; q("insightMessage").value="";}
   catch(error){status.textContent=error.message}finally{button.disabled=false}
  });
  const featureMap={questsBtn:"missions",chatBtn:"social",mapBtn:"map",menuBtn:"settings",onlineBtn:"social",interact:"city",jump:"controls"};
- for(const [id,feature] of Object.entries(featureMap)){const el=$(id);if(el)el.addEventListener("click",()=>send("feature_use",feature),{passive:true})}
+ for(const [id,feature] of Object.entries(featureMap)){const el=q(id);if(el)el.addEventListener("click",()=>send("feature_use",feature),{passive:true})}
  window.addEventListener("pagehide",()=>{});
 })();
 </script>
