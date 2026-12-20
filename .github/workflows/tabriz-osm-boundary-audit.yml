@@ -1,0 +1,34 @@
+name: Tabriz OSM boundary audit
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 4 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tabriz-osm-boundary-audit
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Discover OSM boundary candidates
+        run: node scripts/audit-tabriz-osm-boundaries.js tabriz-osm-boundary-audit.json
+      - name: Upload audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: tabriz-osm-boundary-audit
+          path: tabriz-osm-boundary-audit.json
+          if-no-files-found: error
+          retention-days: 30
