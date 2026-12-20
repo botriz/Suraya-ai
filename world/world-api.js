@@ -826,8 +826,10 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
     finally{client?.release();}
   });
 
-  router.get("/game/residents", async (_req,res) => {
+  router.get("/game/residents", async (req,res) => {
     if (!ready()) return unavailable(res);
+    const region=typeof req.query.region==="string"?req.query.region.trim().toLowerCase():"";
+    if(region&&!/^[a-z0-9-]{2,100}$/.test(region))return res.status(400).json({ok:false,error:"منطقهٔ شهروندان معتبر نیست."});
     try {
       const result = await pool.query(
         `SELECT resident.slug,resident.display_name,resident.resident_role,resident.profession,
@@ -843,8 +845,8 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
            WHERE work.assigned_resident_id=resident.resident_id AND work.status='running'
            ORDER BY work.updated_at DESC LIMIT 1
          ) active ON TRUE
-         WHERE resident.status<>'paused'
-         ORDER BY facility.display_name,resident.display_name LIMIT 100`
+         WHERE resident.status<>'paused' AND ($1::text='' OR resident.home_region_slug=$1)
+         ORDER BY facility.display_name,resident.display_name LIMIT 100`,[region]
       );
       return res.set("Cache-Control","public, max-age=15").json({
         ok:true,residents:result.rows,count:result.rowCount,
@@ -854,8 +856,10 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
     } catch(error) { return publicError(res,error,"دریافت شهروندان مجازی ممکن نشد."); }
   });
 
-  router.get("/game/industry", async (_req,res) => {
+  router.get("/game/industry", async (req,res) => {
     if (!ready()) return unavailable(res);
+    const region=typeof req.query.region==="string"?req.query.region.trim().toLowerCase():"";
+    if(region&&!/^[a-z0-9-]{2,100}$/.test(region))return res.status(400).json({ok:false,error:"منطقهٔ صنعت معتبر نیست."});
     try {
       const [facilities,orders,control] = await Promise.all([
         pool.query(
@@ -865,8 +869,9 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
            FROM world_city_facilities facility
            JOIN world_regions region ON region.slug=facility.region_slug
            LEFT JOIN world_city_residents resident ON resident.facility_id=facility.facility_id AND resident.status='active'
+           WHERE ($1::text='' OR facility.region_slug=$1)
            GROUP BY facility.facility_id,region.display_name
-           ORDER BY facility.facility_type,facility.display_name`
+           ORDER BY facility.facility_type,facility.display_name`,[region]
         ),
         pool.query(
           `SELECT work.slug,work.title,work.task_type,work.required_role,work.priority,
@@ -875,8 +880,9 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
            FROM world_city_work_orders work
            JOIN world_city_facilities facility ON facility.facility_id=work.facility_id
            LEFT JOIN world_city_residents resident ON resident.resident_id=work.assigned_resident_id
+           WHERE ($1::text='' OR facility.region_slug=$1)
            ORDER BY CASE work.status WHEN 'running' THEN 1 WHEN 'queued' THEN 2 WHEN 'completed' THEN 3 ELSE 4 END,
-                    work.priority DESC,work.title LIMIT 100`
+                    work.priority DESC,work.title LIMIT 100`,[region]
         ),
         pool.query("SELECT enabled,autonomy_mode,tick_interval_seconds,last_tick_at FROM world_city_simulation_control WHERE control_id=1")
       ]);
