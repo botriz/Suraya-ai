@@ -1,5 +1,5 @@
 import express from "express";
-import { validate as isUuid } from "node:crypto";
+const isUuid = (value) => typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 
 const EVENTS = new Set(["page_view","feature_open","feature_use","preference_set"]);
 const FEATURES = new Set(["play","character","wardrobe","emotes","missions","city","map","social","controls","profile","collection","settings"]);
