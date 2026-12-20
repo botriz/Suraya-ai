@@ -1107,6 +1107,35 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
     } finally { client?.release(); }
   });
 
+  router.get("/game/profiles/:publicId", async (req,res) => {
+    if(!ready()) return unavailable(res);
+    const publicId=typeof req.params.publicId==="string"?req.params.publicId.trim():"";
+    if(!/^[A-Za-z0-9_-]{3,100}$/.test(publicId))return res.status(400).json({ok:false,error:"شناسهٔ عمومی پروفایل معتبر نیست."});
+    try {
+      const result=await pool.query(
+        `SELECT profile.display_name,profile.biography,profile.avatar_style,profile.body_style,profile.hair_style,
+                profile.hair_color,profile.outfit_style,profile.outfit_color,profile.accent_color,
+                profile.companion_style,profile.banner_style,profile.profile_preferences,
+                character.level,character.city_role,citizen.public_id,citizen.citizen_id
+         FROM world_game_character_profiles profile
+         JOIN world_game_characters character ON character.citizen_id=profile.citizen_id
+         JOIN world_citizens citizen ON citizen.citizen_id=profile.citizen_id
+         WHERE citizen.public_id=$1 AND citizen.account_status='active'
+           AND profile.profile_visibility='public' LIMIT 1`,[publicId]);
+      if(!result.rowCount)return res.status(404).json({ok:false,error:"پروفایل عمومی پیدا نشد یا مالک نمایش عمومی را فعال نکرده است."});
+      const p=result.rows[0],prefs=p.profile_preferences||{};
+      const publicProfile={display_name:p.display_name,biography:p.biography,avatar_style:p.avatar_style,body_style:p.body_style,
+        hair_style:p.hair_style,hair_color:p.hair_color,outfit_style:p.outfit_style,outfit_color:p.outfit_color,
+        accent_color:p.accent_color,companion_style:p.companion_style,banner_style:p.banner_style,
+        level:p.level,city_role:p.city_role,public_id:p.public_id};
+      if(prefs.showAchievements===true){
+        const claims=await pool.query("SELECT COUNT(*)::int AS completed FROM world_game_activity_claims WHERE citizen_id=$1 AND review_status='approved'",[p.citizen_id]);
+        publicProfile.completed_missions=claims.rows[0]?.completed||0;
+      }
+      return res.set("Cache-Control","public, max-age=60").json({ok:true,profile:publicProfile});
+    } catch(error) { return publicError(res,error,"دریافت پروفایل عمومی ممکن نشد."); }
+  });
+
   router.get("/game/profile", async (req,res) => {
     if(!ready()) return unavailable(res);
     try {
@@ -1120,7 +1149,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
         `SELECT profile.display_name,profile.biography,profile.avatar_style,profile.body_style,
                 profile.hair_style,profile.hair_color,profile.outfit_style,profile.outfit_color,
                 profile.accent_color,profile.companion_style,profile.banner_style,
-                profile.profile_visibility,profile.profile_preferences,profile.created_at,profile.updated_at,
+                profile.profile_visibility,profile.profile_preferences,profile.created_at,profile.updated_at,citizen.public_id,
                 character.character_name,character.archetype,character.city_role,character.level,
                 character.total_xp,character.skill_points,
                 (SELECT COUNT(*)::int FROM world_game_activity_claims claim WHERE claim.citizen_id=character.citizen_id AND claim.review_status='approved') AS completed_missions,
@@ -1128,7 +1157,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
                 (SELECT COUNT(*)::int FROM world_game_homestead_buildings building WHERE building.citizen_id=character.citizen_id) AS placed_buildings
          FROM world_game_character_profiles profile
          JOIN world_game_characters character ON character.citizen_id=profile.citizen_id
-         WHERE profile.citizen_id=$1 LIMIT 1`,[session.citizen_id]);
+         JOIN world_citizens citizen ON citizen.citizen_id=profile.citizen_id\n         WHERE profile.citizen_id=$1 LIMIT 1`,[session.citizen_id]);
       return res.set("Cache-Control","no-store").json({ok:true,profile:result.rows[0],progress:progressionFor(Number(result.rows[0].total_xp)),
         privacy:{visibility:result.rows[0].profile_visibility,publicByDefault:false}});
     } catch(error) { return publicError(res,error,"دریافت پروفایل شهروند ممکن نشد."); }
