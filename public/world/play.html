@@ -257,7 +257,7 @@ animate();addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;ca
  <form id="insightFeedbackForm">
   <select id="insightCategory" aria-label="دسته پیشنهاد"><option value="idea">ایده جدید</option><option value="character">کاراکتر و ظاهر</option><option value="mission">مأموریت‌ها</option><option value="city">شهر و محیط</option><option value="controls">کنترل بازی</option><option value="problem">گزارش مشکل</option><option value="other">سایر</option></select>
   <textarea id="insightMessage" rows="4" maxlength="1200" minlength="8" required placeholder="چه چیزی را دوست داری اضافه یا بهتر کنیم؟"></textarea>
-  <button class="send" type="submit">ارسال پیشنهاد</button><div class="small" id="insightFeedbackStatus">ارسال پیشنهاد اختیاری است؛ اطلاعات تماس درخواست نمی‌شود.</div>
+  <button class="send" type="submit">ارسال پیشنهاد</button><div class="small" id="insightFeedbackStatus">ارسال پیشنهاد اختیاری است؛ اطلاعات تماس درخواست نمی‌شود.</div><button type="button" id="insightPrivacyDelete">لغو رضایت و حذف داده‌های من</button>
  </form>
 </section>
 <script>
@@ -278,7 +278,7 @@ animate();addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;ca
  q("insightReject").onclick=()=>{visitor="off";writeCookie("off");consent.style.display="none"};
  q("insightFeedbackToggle").onclick=()=>{feedback.hidden=!feedback.hidden};
  q("insightFeedbackClose").onclick=()=>feedback.hidden=true;
- const feedbackVisitor=()=>{let id=sessionStorage.getItem("surayaFeedbackVisitor");if(!id){id=uuid();sessionStorage.setItem("surayaFeedbackVisitor",id)}return id};
+ const feedbackVisitor=()=>{if(visitor&&visitor!=="off")return visitor;let id=sessionStorage.getItem("surayaFeedbackVisitor");if(!id){id=uuid();sessionStorage.setItem("surayaFeedbackVisitor",id)}return id};
  q("insightFeedbackForm").addEventListener("submit",async e=>{
   e.preventDefault();const button=e.submitter,status=q("insightFeedbackStatus");button.disabled=true;status.textContent="در حال ارسال…";
   try{const response=await fetch("/api/world/v1/insights/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({visitorId:feedbackVisitor(),category:q("insightCategory").value,message:q("insightMessage").value.trim(),page:"play"})});const result=await response.json();if(!response.ok)throw Error(result.error||"ارسال انجام نشد.");status.textContent="پیشنهاد ثبت شد؛ ممنون که در ساخت جهان نقش داری."; q("insightMessage").value="";}
