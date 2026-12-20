@@ -18,6 +18,7 @@ import { startCitySimulationScheduler } from "./world/city-agent-runtime.js";
 import { createGameInsightsRouter } from "./world/game-insights-api.js";
 import { createResourceRouter } from "./world/resource-api.js";
 import { listMaterialDefinitions } from "./world/resource-protocol.js";
+import { validateCharacterProfile, characterProfileDefaults } from "./world/character-profile.js";
 
 dotenv.config();
 
@@ -159,6 +160,8 @@ async function initializeDatabase() {
       await pool.query(gameInsights);
       const usefulWorkProtocol = await readFile(path.join(__dirname, "migrations", "024_world_useful_work_resource_protocol.sql"), "utf8");
       await pool.query(usefulWorkProtocol);
+      const characterProfileStudio = await readFile(path.join(__dirname, "migrations", "025_world_character_profile_studio.sql"), "utf8");
+      await pool.query(characterProfileStudio);
       for (const material of listMaterialDefinitions()) {
         const { code, name, family, algorithmVersion, specificationHash, ...specification } = material;
         await pool.query(
