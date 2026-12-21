@@ -53,6 +53,7 @@ add("ورود شهروند و وضعیت کاراکتر",login);add("خانه، 
 main.insertBefore(folder,claim||null);
 }
 function init(){
+if(location.pathname.endsWith("/play.html"))return;
 if(document.querySelector(".world-dock"))return;
 prepareGameFolders();
 if(location.pathname.endsWith("/play.html"))document.body.classList.add("world-play-page");
