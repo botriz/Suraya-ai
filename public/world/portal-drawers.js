@@ -27,12 +27,12 @@ const groups=[
 {title:"آزمایشگاه شهر",desc:"آزمایش سناریوهای شبیه‌سازی",href:"/world/lab.html"},
 {title:"پژوهشگاه طبیعت حسی",desc:"داده و استانداردهای SSP",href:"/world/sensory-nature.html"}]},
 {id:"game-tools",title:"ابزارهای داخل بازی",icon:"🎮",items:[
-{title:"مأموریت‌ها",desc:"فهرست مأموریت‌های قابل انجام",action:"questsBtn"},
-{title:"گفت‌وگوی شهر",desc:"گفت‌وگوی آنلاین شهروندان",action:"chatBtn"},
-{title:"نقشه کوچک",desc:"نمای سریع موقعیت",action:"mapBtn"},
-{title:"شهروندان",desc:"حضور شهروندان و عامل‌های مجازی",action:"residentBtn"},
-{title:"وضعیت آنلاین",desc:"اتصال و حضور آنلاین",action:"onlineBtn"},
-{title:"تنظیمات بازی",desc:"گزینه‌ها و کنترل‌های بازی",action:"menuBtn"}]}
+{title:"مأموریت‌ها",desc:"فهرست مأموریت‌های قابل انجام",action:"questsBtn",fallback:"/world/game.html#missions"},
+{title:"گفت‌وگوی شهر",desc:"گفت‌وگوی آنلاین شهروندان",action:"chatBtn",fallback:"/world/play.html"},
+{title:"نقشه کوچک",desc:"نمای سریع موقعیت",action:"mapBtn",fallback:"/world/explorer.html"},
+{title:"شهروندان",desc:"حضور شهروندان و عامل‌های مجازی",action:"residentBtn",fallback:"/world/visitors.html"},
+{title:"وضعیت آنلاین",desc:"اتصال و حضور آنلاین",action:"onlineBtn",fallback:"/world/play.html"},
+{title:"تنظیمات بازی",desc:"گزینه‌ها و کنترل‌های بازی",action:"menuBtn",fallback:"/world/profile.html"}]}
 ];
 const gameTools=groups.find(g=>g.id==="game-tools");groups.find(g=>g.id==="city").items.push(...gameTools.items);groups.splice(groups.indexOf(gameTools),1);
 const corners=[{id:"world",label:"جهان",icon:"🌐",corner:"rt"},{id:"city",label:"شهر",icon:"🏙️",corner:"lt"},{id:"citizen",label:"پروفایل",icon:"♙",corner:"rb"},{id:"create",label:"امکانات",icon:"✧",corner:"lb"}];
@@ -49,7 +49,7 @@ const rules=panels.find(x=>x.querySelector("h2")?.textContent.includes("قواع
 const claim=panels.find(x=>x.id==="claimPanel");
 const folder=el("section","world-entry-folders");
 const add=(label,node,open=false)=>{if(!node)return;const d=el("details","");if(open)d.open=true;const s=el("summary","",label),body=el("div","");body.append(node);d.append(s,body);folder.append(d)};
-add("ورود شهروند و وضعیت کاراکتر",login);add("خانه، سازه‌ها و فضای شخصی",home);add("مأموریت‌ها و پیشرفت شهری",missions);add("قواعد و امنیت جهان",rules);
+add("ورود شهروند و وضعیت کاراکتر",login);add("خانه، سازه‌ها و فضای شخصی",home);add("مأموریت‌ها و پیشرفت شهری",missions,location.hash==="#missions");add("قواعد و امنیت جهان",rules);
 main.insertBefore(folder,claim||null);
 }
 function init(){
@@ -78,7 +78,7 @@ for(const g of groups){
   const copy=el("span","");copy.append(el("span","",item.title),el("small","",item.desc));
   const enter=el("span","world-dock-enter","ورود ←");link.append(copy,enter);
   if(item.tab)link.addEventListener("click",e=>{e.preventDefault();if(openTab(item.tab))closePanel();else location.href="/world/profile.html"});
-  if(item.action)link.addEventListener("click",()=>{const target=document.getElementById(item.action);if(target){closePanel();target.click()}else closePanel()});
+  if(item.action)link.addEventListener("click",()=>{const target=document.getElementById(item.action);if(target){closePanel();target.click()}else{closePanel();if(item.fallback)location.href=item.fallback;}});
   items.append(link);
  }
  toggle.addEventListener("click",()=>{const expanded=wrap.classList.toggle("expanded");toggle.setAttribute("aria-expanded",String(expanded))});
