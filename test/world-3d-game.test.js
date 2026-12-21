@@ -150,3 +150,10 @@ test("clean gameplay hides all nonessential headings and uses compact controls",
     'aria-label="ارسال پیشنهاد به ثریا"'
   ]) assert.ok(html.includes(token), `Missing clean mobile interface feature: ${token}`);
 });
+
+test("player avatar has a layered anatomical face instead of dot-only facial marks", () => {
+  for (const token of [
+    "faceWhite", "irisMat", "pupilMat", "noseBridge", "upperLip",
+    "lowerLip", "const jaw=", "innerEar", "TorusGeometry(.046"
+  ]) assert.ok(html.includes(token), `Missing anatomical face detail: ${token}`);
+});
