@@ -88,6 +88,7 @@ before(async () => {
         return { rowCount: 1, rows: [{ world_time: "2026-12-19T12:00:00Z", speed: "1.000", paused: false }] };
       }
       if (sql.includes("COUNT(*)") && sql.includes("world_regions")) return { rowCount: 1, rows: [{ count: 4 }] };
+      if (sql.includes("verification_mode='shahpar-ai'")) return { rowCount: 1, rows: [{ active_activities: 10 }] };
       if (sql.includes("COUNT(*)") && sql.includes("world_entities")) return { rowCount: 2, rows: [{ entity_type: "nature", count: 2 }] };
       if (sql.includes("COUNT(*)") && sql.includes("world_events")) return { rowCount: 1, rows: [{ count: 2 }] };
       return { rowCount: 0, rows: [] };
@@ -174,6 +175,9 @@ test("manifest keeps autonomous execution and payments disabled", async () => {
   assert.equal(body.manifest.activation.gameActivityAutomaticScoring, true);
   assert.equal(body.manifest.activation.gameGovernanceEngine, "shahpar-central-ai");
   assert.equal(body.manifest.activation.gamePerksVirtualOnly, true);
+  assert.equal(body.manifest.activation.gameActivityHumanReview, false);
+  assert.equal(body.manifest.activation.gameActivityAutomaticScoring, true);
+  assert.equal(body.manifest.activation.gameGovernanceEngine, "shahpar-central-ai");
   assert.equal(body.manifest.activation.threeDimensionalCity, true);
   assert.equal(body.manifest.activation.playableCityPrototype, true);
   assert.equal(body.manifest.activation.realTimeMultiplayer, false);
@@ -470,4 +474,16 @@ test("virtual residents and industry APIs are public read-only simulation views"
   assert.equal(industry.ok, true);
   assert.equal(industry.simulationOnly, true);
   assert.equal(industry.realWorldControl, false);
+});
+
+test("public Shahpar governance policy is transparent and non-financial", async () => {
+  const response=await fetch(`${baseUrl}/game/governance`);
+  const body=await response.json();
+  assert.equal(response.status,200);
+  assert.equal(body.governance.engine,"shahpar-central-ai");
+  assert.equal(body.governance.automaticMissionScoring,true);
+  assert.equal(body.governance.humanReviewRequired,false);
+  assert.equal(body.governance.financialValue,false);
+  assert.equal(body.governance.ownerApprovalRequiredForPolicyChanges,true);
+  assert.equal(body.governance.activeActivities,10);
 });
