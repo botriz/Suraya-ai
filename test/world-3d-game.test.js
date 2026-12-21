@@ -96,8 +96,8 @@ test("3D city has an expanded multi-district environment and dimensional archite
     'Rooftop water tank / service equipment',
     'balconyZ',
     'MathUtils.clamp(player.position.x+dx,-255,255)',
-    'const nx=80+b.x*scale',
-    'const scale=.285'
+    'const x=80+b.x*scale',
+    'scale=.285'
   ]) {
     assert.ok(html.includes(token), `Missing city expansion feature: ${token}`);
   }
