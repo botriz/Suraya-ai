@@ -201,9 +201,29 @@ if(playerHairStyle===2){const bun=mesh(new THREE.SphereGeometry(.105,12,10),play
 const brows=[];for(const x of [-.085,.085]){const brow=mesh(new THREE.BoxGeometry(.075,.018,.025),playerMaterials.hair,body,x,2.245,.205);brow.rotation.z=x<0?-.08:.08;brows.push(brow)}
 const jacketZip=mesh(new THREE.BoxGeometry(.018,.48,.012),playerMaterials.accent,body,0,1.42,.245);
 for(let y=1.27;y<1.62;y+=.12)mesh(new THREE.SphereGeometry(.018,8,6),playerMaterials.accent,body,.045,y,.25);
-const eyes=[];for(const x of [-.085,.085]){const eye=mesh(new THREE.SphereGeometry(.027,10,8),playerMaterials.eye,body,x,2.2,.205);eyes.push(eye)}
-const nose=mesh(new THREE.SphereGeometry(.035,10,8),playerMaterials.skin,body,0,2.13,.22);nose.scale.set(.75,.85,.8);
-const mouth=mesh(new THREE.BoxGeometry(.07,.012,.012),playerMaterials.eye,body,0,2.075,.211);
+// Higher-detail facial anatomy: eye whites, irises, eyelids, nose bridge, nostrils, lips, jaw and ears.
+const faceWhite=new THREE.MeshStandardMaterial({color:0xf4eee5,roughness:.34});
+const irisMat=new THREE.MeshStandardMaterial({color:[0x49352c,0x263e50,0x3c5542][Math.floor(avatarRand(9)*3)],roughness:.24});
+const pupilMat=new THREE.MeshStandardMaterial({color:0x111820,roughness:.18});
+const lipMat=new THREE.MeshStandardMaterial({color:0x985e57,roughness:.72});
+const faceDetail=[];
+for(const x of [-.085,.085]){
+ const white=mesh(new THREE.SphereGeometry(.043,18,14),faceWhite,body,x,2.2,.204);white.scale.set(1.12,.78,.48);
+ const iris=mesh(new THREE.SphereGeometry(.021,14,12),irisMat,body,x,2.2,.222);iris.scale.set(1,.96,.52);
+ const pupil=mesh(new THREE.SphereGeometry(.010,12,10),pupilMat,body,x,2.2,.232);pupil.scale.set(1,1,.48);
+ const eyelid=mesh(new THREE.TorusGeometry(.046,.006,7,22),playerMaterials.skin,body,x,2.2,.211);eyelid.scale.set(1,.73,1);
+ const brow=mesh(new THREE.CapsuleGeometry(.012,.065,3,8),playerMaterials.hair,body,x,2.255,.204);brow.rotation.z=x<0?-.12:.12;
+ faceDetail.push(white,iris,pupil,eyelid,brow);
+}
+const noseBridge=mesh(new THREE.CapsuleGeometry(.022,.075,4,10),playerMaterials.skin,body,0,2.145,.219);noseBridge.scale.set(.82,1,.8);
+const nose=mesh(new THREE.SphereGeometry(.036,16,12),playerMaterials.skin,body,0,2.112,.244);nose.scale.set(.9,.72,.78);
+for(const x of [-.022,.022])mesh(new THREE.SphereGeometry(.008,8,6),playerMaterials.eye,body,x,2.098,.264);
+const upperLip=mesh(new THREE.CapsuleGeometry(.009,.045,3,8),lipMat,body,0,2.067,.226);upperLip.rotation.z=Math.PI/2;upperLip.scale.set(1,.7,.6);
+const lowerLip=mesh(new THREE.SphereGeometry(.028,12,8),lipMat,body,0,2.052,.224);lowerLip.scale.set(1,.35,.42);
+const jaw=mesh(new THREE.SphereGeometry(.15,16,12),playerMaterials.skin,body,0,2.045,.055);jaw.scale.set(1,.48,.78);
+for(const x of [-.17,.17]){const cheek=mesh(new THREE.SphereGeometry(.065,12,10),playerMaterials.skin,body,x,2.12,.145);cheek.scale.set(1,.7,.58)}
+for(const x of [-.245,.245]){const innerEar=mesh(new THREE.SphereGeometry(.028,10,8),lipMat,body,x,2.19,.018);innerEar.scale.set(.5,1.3,.55)}
+const eyes=faceDetail;
 const shoulderGeo=new THREE.SphereGeometry(.15,14,12),armGeo=new THREE.CapsuleGeometry(.085,.42,5,10);
 for(const x of [-.36,.36]){const sh=new THREE.Mesh(shoulderGeo,playerMaterials.coat);sh.position.set(x,1.72,0);body.add(sh)}
 const armL=new THREE.Group(),armR=new THREE.Group();
