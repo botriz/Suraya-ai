@@ -1,0 +1,31 @@
+:root{--wd-bg:#071522f2;--wd-line:#8cebd54d;--wd-text:#edfaff;--wd-muted:#a8c0ce}
+.world-dock{position:fixed;inset:0;z-index:65;pointer-events:none;font-family:Vazirmatn,sans-serif}
+.world-dock-trigger{position:absolute;pointer-events:auto;display:flex;align-items:center;gap:7px;border:1px solid #a9e8e34d;background:#071827eF;color:var(--wd-text);border-radius:14px;padding:9px 12px;font:700 11px Vazirmatn;box-shadow:0 8px 26px #0006;backdrop-filter:blur(14px);cursor:pointer}
+.world-dock-trigger .wd-icon{display:grid;place-items:center;width:25px;height:25px;border-radius:8px;background:#86ead51b;color:#a8f4e4;font-size:15px}
+.world-dock-trigger[data-corner="rt"]{top:max(12px,env(safe-area-inset-top));right:12px}
+.world-dock-trigger[data-corner="lt"]{top:max(12px,env(safe-area-inset-top));left:12px}
+.world-dock-trigger[data-corner="rb"]{bottom:max(14px,env(safe-area-inset-bottom));right:12px}
+.world-dock-trigger[data-corner="lb"]{bottom:max(14px,env(safe-area-inset-bottom));left:12px}
+.world-dock-trigger[aria-expanded="true"]{border-color:#8cebd5;background:#123347}
+.world-dock-overlay{position:fixed;inset:0;z-index:66;background:#020812a8;backdrop-filter:blur(5px);opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;pointer-events:auto}
+.world-dock-overlay.open{opacity:1;visibility:visible}
+.world-dock-panel{position:absolute;top:0;bottom:0;width:min(390px,88vw);overflow:auto;background:linear-gradient(165deg,#10283a,#081522 72%);border-inline-start:1px solid var(--wd-line);box-shadow:0 0 70px #0009;padding:calc(18px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom));transform:translateX(105%);transition:transform .24s ease}
+.world-dock-panel[data-side="left"]{left:0;right:auto;transform:translateX(-105%);border-inline-start:0;border-inline-end:1px solid var(--wd-line)}
+.world-dock-overlay.open .world-dock-panel{transform:translateX(0)}
+.world-dock-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.world-dock-head strong{font-size:17px}.world-dock-head small{display:block;color:var(--wd-muted);font-size:10px;margin-top:3px}
+.world-dock-close{border:1px solid #a9d8df44;background:#ffffff0b;color:var(--wd-text);border-radius:10px;padding:8px 11px;font:600 11px Vazirmatn}
+.world-dock-group{border:1px solid #a5d7e326;border-radius:15px;background:#ffffff06;margin:9px 0;overflow:hidden}
+.world-dock-group>button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px;border:0;background:transparent;color:var(--wd-text);font:700 13px Vazirmatn;text-align:right;cursor:pointer}
+.world-dock-group>button span:first-child{display:flex;align-items:center;gap:10px}
+.world-dock-group .wd-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#85e9d51b;color:#a5f4e3;font-size:18px}
+.world-dock-chevron{color:#8cebd5;transition:transform .2s}.world-dock-group.expanded .world-dock-chevron{transform:rotate(180deg)}
+.world-dock-items{display:none;padding:0 12px 12px}.world-dock-group.expanded .world-dock-items{display:grid;gap:7px}
+.world-dock-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 11px;border:1px solid #a5d7e31c;border-radius:11px;background:#071725;color:#d9edf4;text-decoration:none;font:600 11px Vazirmatn;text-align:right}
+.world-dock-item small{display:block;color:var(--wd-muted);font-size:9px;font-weight:400;margin-top:3px}
+.world-dock-enter{flex:none;color:#a5f4e3;border:1px solid #8cebd54d;border-radius:9px;padding:5px 8px;font-size:10px}
+.world-dock-foot{color:#829eaf;font-size:9px;line-height:1.8;padding:12px 4px}
+body.world-dock-enabled .sidebar{display:none!important}
+body.world-dock-enabled .layout{grid-template-columns:minmax(0,1fr)!important}
+@media(max-width:560px){.world-dock-trigger{padding:7px 9px;border-radius:12px;font-size:10px}.world-dock-trigger .wd-icon{width:23px;height:23px}.world-dock-trigger[data-corner="rt"]{right:7px}.world-dock-trigger[data-corner="lt"]{left:7px}.world-dock-trigger[data-corner="rb"]{right:7px}.world-dock-trigger[data-corner="lb"]{left:7px}.world-dock-panel{width:min(360px,91vw)}}
+@media(prefers-reduced-motion:reduce){.world-dock-panel,.world-dock-overlay,.world-dock-chevron{transition:none}}
