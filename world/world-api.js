@@ -1282,6 +1282,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit, env = proc
         {claimId:claim.rows[0].claim_id,activitySlug,attemptNo:claim.rows[0].attempt_no});
       await client.query("COMMIT");
       try {
+        await pool.query("UPDATE world_game_activity_claims SET review_attempts=review_attempts+1,review_next_attempt_at=NOW()+INTERVAL '5 minutes' WHERE claim_id=$1 AND review_status='pending'",[claim.rows[0].claim_id]);
         const activityRecord={displayName:activity.rows[0].display_name,description:activity.rows[0].description,
           instructions:activity.rows[0].instructions,baseXp:Number(activity.rows[0].base_xp)};
         const decision=await evaluateMissionEvidence({activity:activityRecord,evidenceText,evidenceUrl,env,fetchImpl});
@@ -1295,6 +1296,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit, env = proc
           audit,note:decision.status==="approved"?"شاهپر مأموریت را تأیید کرد و XP مجازی به‌صورت خودکار افزوده شد.":"شاهپر مأموریت را ارزیابی کرد؛ برای دریافت XP، مدرک را طبق راهنمای ارائه‌شده اصلاح کنید."});
       } catch(reviewError) {
         console.error("Shahpar game review unavailable:",reviewError.code||reviewError.message);
+        await pool.query("UPDATE world_game_activity_claims SET review_error_code=$2,review_next_attempt_at=NOW()+INTERVAL '1 minute' WHERE claim_id=$1 AND review_status='pending'",[claim.rows[0].claim_id,String(reviewError.code||"SHAHPAR_REVIEW_FAILED").slice(0,80)]).catch(()=>{});
         return res.status(202).set("Cache-Control","no-store").json({ok:true,claim:claim.rows[0],
           governance:{engine:"shahpar-central-ai",status:"queued",retryRequired:true},
           note:"گزارش ثبت شد اما سرویس هوش مرکزی موقتاً پاسخ نداد؛ امتیازی صادر نشده است."});
