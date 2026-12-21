@@ -72,6 +72,9 @@ test("migration and public manifest expose Shahpar AI governance without financi
  assert.ok(migration.includes("world_game_ai_review_events"));
  assert.ok(migration.includes("world_game_ai_review_events_immutable"));
  assert.ok(migration.includes("BEFORE UPDATE OR DELETE"));
+ assert.ok(migration.includes("AS $fn$"));
+ assert.ok(migration.includes("$fn$;"));
+ assert.ok(!migration.includes("\\n"));
  assert.ok(migration.includes("humanReviewForGameXp"));
  assert.ok(api.includes('gameActivityHumanReview: false'));
  assert.ok(api.includes('gameActivityAutomaticScoring: true'));
