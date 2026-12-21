@@ -102,7 +102,7 @@ export async function evaluateMissionEvidence({ activity, evidenceText, evidence
   }
   const payload = await response.json();
   const review = parseModelJson(payload?.choices?.[0]?.message?.content);
-  return scoreMissionEvidence({ activity, evidenceText, modelReview: review });
+  const decision=scoreMissionEvidence({ activity, evidenceText, modelReview: review });\n  decision.model=model;\n  return decision;
 }
 
 export async function applyShahparMissionDecision({ pool, claimId, citizenId, activity, evidenceText, decision }) {
@@ -140,7 +140,7 @@ export async function applyShahparMissionDecision({ pool, claimId, citizenId, ac
          WHERE citizen_id=$1 RETURNING character_name,total_xp,level,skill_points`,
         [citizenId, nextXp, progression.level]
       );
-      character = changed.rows[0];
+      character = { ...changed.rows[0], progress };
     }
     await client.query(
       `INSERT INTO world_game_ai_review_events
@@ -155,4 +155,65 @@ export async function applyShahparMissionDecision({ pool, claimId, citizenId, ac
     await client.query("ROLLBACK").catch(() => {});
     throw error;
   } finally { client.release(); }
+}
+
+
+export function startShahparReviewScheduler({ pool, isReady, env = process.env, logger = console }) {
+  let running = false;
+  const tick = async () => {
+    if (running || !isReady()) return;
+    running = true;
+    try {
+      const queued = await pool.query(
+        `SELECT claim.claim_id,claim.citizen_id,claim.evidence_text,claim.evidence_url,
+                activity.display_name,activity.description,activity.instructions,activity.base_xp
+         FROM world_game_activity_claims claim
+         JOIN world_game_activities activity ON activity.slug=claim.activity_slug
+         WHERE claim.review_status='pending' AND activity.verification_mode='shahpar-ai'
+           AND claim.review_next_attempt_at<=NOW()
+         ORDER BY claim.created_at ASC LIMIT 4`
+      );
+      for (const item of queued.rows) {
+        const reserved = await pool.query(
+          `UPDATE world_game_activity_claims
+           SET review_attempts=review_attempts+1,
+               review_next_attempt_at=NOW()+INTERVAL '5 minutes'
+           WHERE claim_id=$1 AND review_status='pending' AND review_next_attempt_at<=NOW()
+           RETURNING claim_id`, [item.claim_id]
+        );
+        if (!reserved.rowCount) continue;
+        try {
+          const activity = { displayName:item.display_name,description:item.description,
+            instructions:item.instructions,baseXp:Number(item.base_xp) };
+          const decision = await evaluateMissionEvidence({
+            activity,evidenceText:item.evidence_text,evidenceUrl:item.evidence_url,env
+          });
+          const applied = await applyShahparMissionDecision({
+            pool,claimId:item.claim_id,citizenId:item.citizen_id,activity,
+            evidenceText:item.evidence_text,decision
+          });
+          if (applied.applied) logger.info("Shahpar automatically evaluated a queued game mission", {
+            claimId:item.claim_id,decision:decision.status,xpAwarded:decision.xpAwarded
+          });
+        } catch (error) {
+          await pool.query(
+            `UPDATE world_game_activity_claims
+             SET review_error_code=$2,
+                 review_next_attempt_at=NOW()+make_interval(mins=>LEAST(60,POWER(2,LEAST(review_attempts,6))::int))
+             WHERE claim_id=$1 AND review_status='pending'`,
+            [item.claim_id,String(error.code||"SHAHPAR_REVIEW_FAILED").slice(0,80)]
+          );
+          logger.warn("Shahpar queued game mission review will retry", {
+            claimId:item.claim_id,code:error.code||"SHAHPAR_REVIEW_FAILED"
+          });
+        }
+      }
+    } catch (error) {
+      logger.error("Shahpar review scheduler failed:",error.message);
+    } finally { running=false; }
+  };
+  void tick();
+  const timer=setInterval(tick,60_000);
+  timer.unref?.();
+  return ()=>clearInterval(timer);
 }
