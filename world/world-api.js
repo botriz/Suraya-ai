@@ -795,7 +795,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit, env = proc
       );
       return res.set("Cache-Control","public, max-age=60").json({ok:true,activities:result.rows,count:result.rowCount,
         progressionVersion:"suraya-game-progression-v1",
-        note:"مأموریت‌ها به حوزه‌های شهری متصل‌اند؛ XP فقط پس از بازبینی انسانی ثبت می‌شود و ارزش مالی ندارد."});
+        note:"مأموریت‌ها به حوزه‌های شهری متصل‌اند؛ شاهپر با ارزیابی خودکار و سیاست نسخه‌بندی‌شده XP مجازی را محاسبه می‌کند؛ ارزش مالی ندارد."});
     } catch(error) { return publicError(res,error,"دریافت مأموریت‌های شهر ممکن نشد."); }
   });
 
