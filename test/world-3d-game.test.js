@@ -135,7 +135,7 @@ test("player appearance is persistent and distinct; citizens have walking animat
     'const avatarCoat=',
     'const playerHairStyle=',
     'player.userData.avatarFingerprint',
-    'g.userData.limbs={arms,legs,head}',
+    'g.userData.limbs={arms,legs,elbows,knees,head}',
     'joints.legs.forEach',
     'joints.arms.forEach'
   ]) assert.ok(html.includes(token), `Missing character identity feature: ${token}`);
