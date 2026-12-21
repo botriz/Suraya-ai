@@ -114,3 +114,39 @@ test("3D gameplay starts with a clear viewport and allows optional HUD overlays"
     assert.ok(html.includes(token), `Missing clean HUD feature: ${token}`);
   }
 });
+
+test("3D city uses textured streets, detailed facade maps and visible road markings", () => {
+  for (const token of [
+    'function surfaceTexture(base,seed,kind)',
+    'roadTexture=surfaceTexture',
+    'walkTexture=surfaceTexture',
+    'Fine masonry grain',
+    'Floor bands and facade corner trim',
+    'Lane separators and pedestrian crossings',
+    'crosswalkMat',
+    'repeat.set(5,5)'
+  ]) assert.ok(html.includes(token), `Missing visual depth feature: ${token}`);
+});
+
+test("player appearance is persistent and distinct; citizens have walking animation", () => {
+  for (const token of [
+    'suraya-avatar-style-seed',
+    'const avatarSkin=',
+    'const avatarCoat=',
+    'const playerHairStyle=',
+    'player.userData.avatarFingerprint',
+    'g.userData.limbs={arms,legs,head}',
+    'joints.legs.forEach',
+    'joints.arms.forEach'
+  ]) assert.ok(html.includes(token), `Missing character identity feature: ${token}`);
+});
+
+test("clean gameplay hides all nonessential headings and uses compact controls", () => {
+  for (const token of [
+    '.world-clean .top .brand,.world-clean .top .profile',
+    '.world-clean .top-actions .ui-btn:not(#hudToggle):not(#menuBtn)',
+    'aria-label="نمایش اطلاعات"',
+    'aria-label="منوی جهان"',
+    'aria-label="ارسال پیشنهاد به ثریا"'
+  ]) assert.ok(html.includes(token), `Missing clean mobile interface feature: ${token}`);
+});
