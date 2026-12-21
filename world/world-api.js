@@ -5,9 +5,10 @@ import { listSimulationModels, previewScenario } from "./simulation-engine.js";
 import { reputationPolicySummary } from "./reputation-policy.js";
 import { progressionFor } from "./game-progression.js";
 import { validateCharacterProfile, characterProfileDefaults } from "./character-profile.js";
+import { evaluateMissionEvidence, applyShahparMissionDecision, SHAHPAR_GAME_POLICY_VERSION } from "./shahpar-game-governance.js";
 
 const manifest = {
-  world: "Suraya", apiVersion: "v1", worldVersion: "0.30.0", stage: "expansion",
+  world: "Suraya", apiVersion: "v1", worldVersion: "0.36.0", stage: "expansion",
   locale: { default: "azb-Arab", available: ["azb-Arab", "fa-IR", "en"] },
   officialLanguage: { name: "Azerbaijani Turkic", dialect: "Tabrizi", script: "Persian" },
   firstPlannedCity: { name: "Tabriz", status: "foundation" },
@@ -19,7 +20,7 @@ const manifest = {
     selfControlledIdentity: true, identityProofOfPossession: true, privateKeyServerStorage: false, realWorldIdentityVerification: false, identityRecovery: true, identityRevocation: true,
     participationPublicFeed: true, contributionModeration: true, reputationPoints: true, reputationScoringPolicy: true, humanReviewForReputation: true,
     financialValue: false, virtualLedger: false, realPayments: false,
-    characters: true, characterProfileStudio: true, persistentCharacterAppearance: true, publicProfileOptIn: true, cityActivityCatalog: true, reviewedGameProgression: true, gameActivityHumanReview: true, gamePerksVirtualOnly: true, threeDimensionalCity: true, playableCityPrototype: true, humanProportionedAvatarRig: true, articulatedCharacterActions: ["walk","run","jump","sit","lie","sleep","climb","wave","cheer"], customizableTouchAndKeyboardControls: true, immersiveFullScreen: true, realTimeTehranClock: true, playerLifeHub: true, missionSubmissionFromLifeHub: true, persistentHomesteadCatalog: true, realTimeMultiplayer: false, onlinePlayerPresence: true, cityChat: true, proximityChat: false, presenceTransport: "http-polling", persistentWorldBuilding: true, personalHomesteads: true, realTimeWorkshopCrafting: true, persistentToolInventory: true, virtualBusinessCreation: true, virtualBusinessRevenue: false, paidTimeAcceleration: false, virtualAssetTransferability: false, liveEconomy: false, simulatedResidents: true, virtualIndustry: true, citySimulationRuntime: true, provincialTravel: true, regionalPresence: true, countyServiceHubs: true, virtualResidentCount: 138, sensoryNatureHabitats: true, sensoryProtocol: "SSP-0.1", sensoryGenomeSchema: "S-Genome-0.1", sensoryPublicCatalog: true, sensorySampleSubmission: false, physicalSensorsConnected: false, sensoryDataVerification: "human-review-required", sensoryFinancialValue: false, sensoryTokenIssuance: false, realWorldControl: false, autonomousActions: false
+    characters: true, characterProfileStudio: true, persistentCharacterAppearance: true, publicProfileOptIn: true, cityActivityCatalog: true, reviewedGameProgression: true, gameActivityHumanReview: false, gameActivityAutomaticScoring: true, gameGovernanceEngine: "shahpar-central-ai", gameGovernancePolicy: "shahpar-game-governance-v1", gamePerksVirtualOnly: true, threeDimensionalCity: true, playableCityPrototype: true, humanProportionedAvatarRig: true, articulatedCharacterActions: ["walk","run","jump","sit","lie","sleep","climb","wave","cheer"], customizableTouchAndKeyboardControls: true, immersiveFullScreen: true, realTimeTehranClock: true, playerLifeHub: true, missionSubmissionFromLifeHub: true, persistentHomesteadCatalog: true, realTimeMultiplayer: false, onlinePlayerPresence: true, cityChat: true, proximityChat: false, presenceTransport: "http-polling", persistentWorldBuilding: true, personalHomesteads: true, realTimeWorkshopCrafting: true, persistentToolInventory: true, virtualBusinessCreation: true, virtualBusinessRevenue: false, paidTimeAcceleration: false, virtualAssetTransferability: false, liveEconomy: false, simulatedResidents: true, virtualIndustry: true, citySimulationRuntime: true, provincialTravel: true, regionalPresence: true, countyServiceHubs: true, virtualResidentCount: 138, sensoryNatureHabitats: true, sensoryProtocol: "SSP-0.1", sensoryGenomeSchema: "S-Genome-0.1", sensoryPublicCatalog: true, sensorySampleSubmission: false, physicalSensorsConnected: false, sensoryDataVerification: "human-review-required", sensoryFinancialValue: false, sensoryTokenIssuance: false, realWorldControl: false, autonomousActions: false
   }
 };
 
@@ -28,7 +29,7 @@ const publicError = (res, error, message) => {
   return res.status(503).json({ ok: false, error: message });
 };
 
-export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
+export function createWorldRouter({ pool, isDatabaseReady, rateLimit, env = process.env, fetchImpl = globalThis.fetch }) {
   const router = express.Router();
   const ready = () => Boolean(pool && isDatabaseReady());
   const unavailable = (res) => res.status(503).json({ ok: false, error: "پایگاه دادهٔ جهان هنوز آماده نیست." });
@@ -767,6 +768,24 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
   });
 
 
+  router.get("/game/governance", async (_req,res) => {
+    if(!ready()) return unavailable(res);
+    try {
+      const result=await pool.query("SELECT COUNT(*)::int AS active_activities FROM world_game_activities WHERE is_active=TRUE AND verification_mode='shahpar-ai'");
+      return res.set("Cache-Control","public, max-age=60").json({
+        ok:true,governance:{ownerControlLayer:"Shahpar",engine:"shahpar-central-ai",
+          policyVersion:SHAHPAR_GAME_POLICY_VERSION,automaticMissionScoring:true,humanReviewRequired:false,
+          thresholds:{minimumConfidence:0.78,minimumRelevance:0.70,minimumEvidenceQuality:0.65,minimumCompositeScore:0.72},
+          xpFormula:"floor(baseXp * (0.55 + 0.45 * weightedQuality))",
+          maxAward:"mission base XP",lowConfidence:"no XP; resubmit improved evidence",
+          activeActivities:result.rows[0]?.active_activities||0,
+          financialValue:false,transferability:false,realWorldAuthority:false,externalActions:false,
+          ownerApprovalRequiredForPolicyChanges:true},
+        note:"شاهپر امتیاز مأموریت‌های مجازی را به‌صورت خودکار ارزیابی می‌کند؛ پول، توکن یا اختیار واقعی ایجاد نمی‌شود."
+      });
+    } catch(error) { return publicError(res,error,"دریافت سیاست مدیریت شاهپر ممکن نشد."); }
+  });
+
   router.get("/game/activities", async (_req,res) => {
     if (!ready()) return unavailable(res);
     try {
@@ -1231,7 +1250,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
         !verifySignature(null,identityProofMessage(proof.challengeBytes,"game-activity",{activitySlug,evidenceText,evidenceUrl}),key.key,proof.signatureBytes)){
         await client.query("ROLLBACK");return res.status(401).json({ok:false,error:"امضای مأموریت معتبر نیست."});
       }
-      const activity=await client.query("SELECT slug,base_xp,min_level FROM world_game_activities WHERE slug=$1 AND is_active=TRUE FOR SHARE",[activitySlug]);
+      const activity=await client.query("SELECT slug,display_name,description,instructions,base_xp,min_level,verification_mode FROM world_game_activities WHERE slug=$1 AND is_active=TRUE FOR SHARE",[activitySlug]);
       if(!activity.rowCount){await client.query("ROLLBACK");return res.status(404).json({ok:false,error:"مأموریت فعال پیدا نشد."});}
       const character=await client.query("SELECT level FROM world_game_characters WHERE citizen_id=$1 FOR UPDATE",[citizen.citizen_id]);
       if(!character.rowCount||Number(character.rows[0].level)<Number(activity.rows[0].min_level)){
@@ -1262,7 +1281,24 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit }) {
       const audit=await appendIdentityAudit(client,"game.activity_claim_submitted",citizen.citizen_id,
         {claimId:claim.rows[0].claim_id,activitySlug,attemptNo:claim.rows[0].attempt_no});
       await client.query("COMMIT");
-      return res.status(201).json({ok:true,claim:claim.rows[0],audit,note:"گزارش برای بررسی انسانی ثبت شد؛ تا زمان تأیید هیچ XP افزوده نمی‌شود."});
+      try {
+        const activityRecord={displayName:activity.rows[0].display_name,description:activity.rows[0].description,
+          instructions:activity.rows[0].instructions,baseXp:Number(activity.rows[0].base_xp)};
+        const decision=await evaluateMissionEvidence({activity:activityRecord,evidenceText,evidenceUrl,env,fetchImpl});
+        decision.model=env.SHAHPAR_GAME_REVIEW_MODEL||env.AI_MODEL||"gpt-4o-mini";
+        const applied=await applyShahparMissionDecision({pool,claimId:claim.rows[0].claim_id,
+          citizenId:citizen.citizen_id,activity:activityRecord,evidenceText,decision});
+        if(!applied.applied) return res.status(409).json({ok:false,error:"وضعیت این مأموریت هم‌زمان تغییر کرده است."});
+        return res.status(201).set("Cache-Control","no-store").json({ok:true,claim:applied.claim,
+          character:applied.character,governance:{engine:"shahpar-central-ai",policyVersion:SHAHPAR_GAME_POLICY_VERSION,
+            confidence:decision.confidence,score:decision.score,reason:decision.reason,guidance:decision.guidance},
+          audit,note:decision.status==="approved"?"شاهپر مأموریت را تأیید کرد و XP مجازی به‌صورت خودکار افزوده شد.":"شاهپر مأموریت را ارزیابی کرد؛ برای دریافت XP، مدرک را طبق راهنمای ارائه‌شده اصلاح کنید."});
+      } catch(reviewError) {
+        console.error("Shahpar game review unavailable:",reviewError.code||reviewError.message);
+        return res.status(202).set("Cache-Control","no-store").json({ok:true,claim:claim.rows[0],
+          governance:{engine:"shahpar-central-ai",status:"queued",retryRequired:true},
+          note:"گزارش ثبت شد اما سرویس هوش مرکزی موقتاً پاسخ نداد؛ امتیازی صادر نشده است."});
+      }
     }catch(error){
       if(client) await client.query("ROLLBACK").catch(()=>{});
       if(error.code==="23505") return res.status(409).json({ok:false,error:"این مأموریت هم‌اکنون ثبت یا تأیید شده است."});
