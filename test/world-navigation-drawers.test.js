@@ -34,6 +34,18 @@ test("citizen profile tabs are reached through expandable side navigation", asyn
   }
 });
 
+
+test("all world destinations expose the shared drawer without hiding their content", async () => {
+  const pages = ["businesses.html","creators.html","developers.html","explorer.html","identity.html","lab.html","observatory.html","participation-admin.html","province.html","sensory-habitat-3d.html","sensory-nature.html","tabriz-3d.html","tabriz-atlas.html","visitors.html"];
+  for (const page of pages) {
+    const html = await read(page);
+    assert.match(html, /portal-drawers\\.css/, "Missing drawer CSS on " + page);
+    assert.match(html, /portal-drawers\\.js/, "Missing drawer script on " + page);
+  }
+  const css = await read("portal-drawers.css");
+  assert.doesNotMatch(css, /body\\.world-dock-enabled \\.grid/);
+});
+
 test("drawer script is valid JavaScript and provides four corner triggers", async () => {
   const js = await read("portal-drawers.js");
   const checked = spawnSync(process.execPath, ["--check"], { input: js, encoding: "utf8" });
