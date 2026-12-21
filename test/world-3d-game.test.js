@@ -86,3 +86,19 @@ test("3D city supports zoom, seated bench interaction, collision and unique citi
   assert.doesNotMatch(html, /badgeCtx\.fillText\(String\(resident\.display_name\)/);
   assert.doesNotMatch(html, /labelCtx\.fillText\(String\(p\.public_alias/);
 });
+
+test("3D city has an expanded multi-district environment and dimensional architecture", () => {
+  for (const token of [
+    'new THREE.Fog(0x9bbac6,290,690)',
+    'new THREE.PlaneGeometry(560,560)',
+    'for(let z=-240;z<240;z+=48)',
+    'Outer boulevards and sidewalks',
+    'Rooftop water tank / service equipment',
+    'balconyZ',
+    'MathUtils.clamp(player.position.x+dx,-255,255)',
+    'const nx=80+b.x*scale',
+    'const scale=.285'
+  ]) {
+    assert.ok(html.includes(token), `Missing city expansion feature: ${token}`);
+  }
+});
