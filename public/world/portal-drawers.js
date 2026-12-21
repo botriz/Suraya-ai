@@ -56,7 +56,6 @@ function init(){
 if(location.pathname.endsWith("/play.html"))return;
 if(document.querySelector(".world-dock"))return;
 prepareGameFolders();
-if(location.pathname.endsWith("/play.html"))document.body.classList.add("world-play-page");
 document.body.classList.add("world-dock-enabled");
 const dock=el("div","world-dock");dock.setAttribute("aria-label","ناوبری کشویی جهان ثریا");
 const overlay=el("div","world-dock-overlay");overlay.setAttribute("aria-hidden","true");
@@ -81,7 +80,7 @@ for(const g of groups){
   if(item.action)link.addEventListener("click",()=>{const target=document.getElementById(item.action);if(target){closePanel();target.click()}else{closePanel();if(item.fallback)location.href=item.fallback;}});
   items.append(link);
  }
- toggle.addEventListener("click",()=>{const expanded=wrap.classList.toggle("expanded");toggle.setAttribute("aria-expanded",String(expanded))});
+ toggle.addEventListener("click",()=>{const expanded=!wrap.classList.contains("expanded");groupNodes.forEach((v,k)=>{const on=k===g.id&&expanded;v.wrap.classList.toggle("expanded",on);v.toggle.setAttribute("aria-expanded",String(on))})});
  wrap.append(toggle,items);panel.append(wrap);groupNodes.set(g.id,{wrap,toggle});
 }
 const foot=el("div","world-dock-foot","ناوبری جهان ثریا · هر بخش مستقل است. انتخاب مقصد شما را به صفحه یا ابزار مربوط منتقل می‌کند.");panel.append(foot);
