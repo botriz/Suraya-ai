@@ -172,14 +172,20 @@ const interactables=[];function marker(p){const group=new THREE.Group();group.po
 places.forEach(marker);
 // Human-proportioned player rig with articulated limbs and facial details.
 const player=new THREE.Group(),body=new THREE.Group();player.add(body);
+let avatarSeed=0;try{avatarSeed=Number(localStorage.getItem("suraya-avatar-style-seed"));if(!avatarSeed){avatarSeed=Math.floor(Math.random()*1000000)+1;localStorage.setItem("suraya-avatar-style-seed",String(avatarSeed))}}catch{avatarSeed=73129}
+const avatarRand=n=>{const v=Math.sin((avatarSeed+1)*127.1+n*311.7)*43758.5453;return v-Math.floor(v)};
+const avatarSkin=[0xc98f6c,0xb97958,0xd19a78,0x986b55,0xe0b18d][Math.floor(avatarRand(1)*5)];
+const avatarCoat=[0x263e58,0x385f60,0x694d68,0x76513d,0x31516f,0x596346][Math.floor(avatarRand(2)*6)];
+const avatarHair=[0x211d1b,0x40302a,0x78604a,0x292d38,0x9a8b78][Math.floor(avatarRand(3)*5)];
+const avatarAccent=[0x75dfcf,0xd9a94f,0xb5a0d8,0xd88c72,0x8db7e2][Math.floor(avatarRand(4)*5)];
 const playerMaterials={
- skin:new THREE.MeshStandardMaterial({color:0xc98f6c,roughness:.82}),
- coat:new THREE.MeshStandardMaterial({color:0x263e58,roughness:.62}),
- pants:new THREE.MeshStandardMaterial({color:0x26334a,roughness:.82}),
- shoe:new THREE.MeshStandardMaterial({color:0xe5e2d9,roughness:.7}),
- hair:new THREE.MeshStandardMaterial({color:0x30313c,roughness:.48}),
- accent:new THREE.MeshStandardMaterial({color:0x75dfcf,metalness:.18,roughness:.38}),
- eye:new THREE.MeshStandardMaterial({color:0x182b3b,roughness:.3})
+ skin:new THREE.MeshStandardMaterial({color:avatarSkin,roughness:.82}),
+ coat:new THREE.MeshStandardMaterial({color:avatarCoat,roughness:.62}),
+ pants:new THREE.MeshStandardMaterial({color:[0x26334a,0x4a4650,0x454c3c,0x343b52][Math.floor(avatarRand(5)*4)],roughness:.82}),
+ shoe:new THREE.MeshStandardMaterial({color:[0xe5e2d9,0x292f3b,0x735d4d][Math.floor(avatarRand(6)*3)],roughness:.7}),
+ hair:new THREE.MeshStandardMaterial({color:avatarHair,roughness:.48}),
+ accent:new THREE.MeshStandardMaterial({color:avatarAccent,metalness:.18,roughness:.38}),
+ eye:new THREE.MeshStandardMaterial({color:[0x182b3b,0x3c2b25,0x294638][Math.floor(avatarRand(7)*3)],roughness:.3})
 };
 const capsule=(radius,length,material,parent,x,y,z)=>{const m=new THREE.Mesh(new THREE.CapsuleGeometry(radius,length,5,12),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m};
 const torso=capsule(.34,.62,playerMaterials.coat,body,0,1.42,0);torso.scale.set(1.13,1.08,.72);
@@ -187,8 +193,14 @@ const pelvis=box(.52,.3,.34,playerMaterials.pants,0,.91,0,body);
 const neck=cyl(.105,.12,.19,playerMaterials.skin,0,1.91,0,body,16);
 const head=new THREE.Mesh(new THREE.SphereGeometry(1,24,20),playerMaterials.skin);head.scale.set(.245,.32,.225);head.position.set(0,2.18,0);head.castShadow=true;body.add(head);
 const ears=[];for(const x of [-.245,.245]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.065,12,10),playerMaterials.skin);ear.scale.set(.55,1,.65);ear.position.set(x,2.19,0);body.add(ear);ears.push(ear)}
-const hairCap=new THREE.Mesh(new THREE.SphereGeometry(1,24,16,0,Math.PI*2,0,Math.PI*.56),playerMaterials.hair);hairCap.scale.set(.25,.34,.23);hairCap.position.set(0,2.25,-.018);body.add(hairCap);
-const fringe=mesh(new THREE.BoxGeometry(.31,.09,.13),playerMaterials.hair,body,0,2.39,.12);
+const playerHairStyle=Math.floor(avatarRand(8)*4);
+const hairCap=new THREE.Mesh(new THREE.SphereGeometry(1,24,16,0,Math.PI*2,0,Math.PI*(playerHairStyle===2?.94:.56)),playerMaterials.hair);hairCap.scale.set(.25,.34,.23);hairCap.position.set(0,2.25,-.018);body.add(hairCap);
+const fringe=mesh(new THREE.BoxGeometry(playerHairStyle===1?.24:.31,.09,.13),playerMaterials.hair,body,playerHairStyle===1?.07:0,2.39,.12);
+if(playerHairStyle===1||playerHairStyle===3){for(const x of [-.21,.21]){const lock=mesh(new THREE.SphereGeometry(.075,12,10),playerMaterials.hair,body,x,2.16,-.005);lock.scale.set(.75,1.7,.8)}}
+if(playerHairStyle===2){const bun=mesh(new THREE.SphereGeometry(.105,12,10),playerMaterials.hair,body,0,2.47,-.16);bun.scale.set(1,1.15,1)}
+const brows=[];for(const x of [-.085,.085]){const brow=mesh(new THREE.BoxGeometry(.075,.018,.025),playerMaterials.hair,body,x,2.245,.205);brow.rotation.z=x<0?-.08:.08;brows.push(brow)}
+const jacketZip=mesh(new THREE.BoxGeometry(.018,.48,.012),playerMaterials.accent,body,0,1.42,.245);
+for(let y=1.27;y<1.62;y+=.12)mesh(new THREE.SphereGeometry(.018,8,6),playerMaterials.accent,body,.045,y,.25);
 const eyes=[];for(const x of [-.085,.085]){const eye=mesh(new THREE.SphereGeometry(.027,10,8),playerMaterials.eye,body,x,2.2,.205);eyes.push(eye)}
 const nose=mesh(new THREE.SphereGeometry(.035,10,8),playerMaterials.skin,body,0,2.13,.22);nose.scale.set(.75,.85,.8);
 const mouth=mesh(new THREE.BoxGeometry(.07,.012,.012),playerMaterials.eye,body,0,2.075,.211);
@@ -208,6 +220,8 @@ for(const x of [-.145,.145]){
 const belt=mesh(new THREE.BoxGeometry(.43,.07,.29),playerMaterials.accent,body,0,1.05,.02);
 const collar=mesh(new THREE.ConeGeometry(.15,.24,4),playerMaterials.accent,body,0,1.78,.16);collar.rotation.x=Math.PI;
 const backpack=mesh(new THREE.BoxGeometry(.34,.43,.16),playerMaterials.accent,body,0,1.43,-.23);
+for(const x of [-.23,.23]){const strap=mesh(new THREE.BoxGeometry(.055,.48,.035),playerMaterials.accent,body,x*.72,1.43,-.15);strap.rotation.z=x*.12}
+player.userData.avatarFingerprint="player-"+avatarSeed.toString(36);
 player.position.set(0,0,12);scene.add(player);
 const companionRig=new THREE.Group();player.add(companionRig);
 // Procedural citizens: deterministic visual fingerprints, varied proportions, hair, clothing and accessories.
@@ -228,13 +242,14 @@ function citizenRig(seed,palette){
  if(hairStyle===3){for(const x of [-.16,.16]){const curl=new THREE.Mesh(new THREE.SphereGeometry(.09*scale,10,8),hairMat);curl.position.set(x,2.04*scale,.02);g.add(curl)}}
  for(const x of [-.085,.085]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.023,8,8),new THREE.MeshStandardMaterial({color:0x20232b}));eye.position.set(x,1.91*scale,.205);g.add(eye)}
  const nose=new THREE.Mesh(new THREE.SphereGeometry(.026,8,8),skinMat);nose.position.set(0,1.86*scale,.215);g.add(nose);
- const limbMat=new THREE.MeshStandardMaterial({color:tone,roughness:.9});
+ const limbMat=new THREE.MeshStandardMaterial({color:tone,roughness:.9}),arms=[],legs=[];
  for(const x of [-.36*shoulder,.36*shoulder]){
-  const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.48*scale,4,8),clothMat);arm.position.set(x,1.22*scale,0);arm.rotation.z=x<0?-.08:.08;g.add(arm);
+  const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.48*scale,4,8),clothMat);arm.position.set(x,1.22*scale,0);arm.rotation.z=x<0?-.08:.08;g.add(arm);arms.push(arm);
   const hand=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),limbMat);hand.position.set(x,.88*scale,.02);g.add(hand);
-  const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.5*scale,4,8),trouserMat);leg.position.set(x*.42,.4*scale,0);g.add(leg);
+  const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.5*scale,4,8),trouserMat);leg.position.set(x*.42,.4*scale,0);g.add(leg);legs.push(leg);
   const shoe=new THREE.Mesh(new THREE.BoxGeometry(.19,.11,.29),new THREE.MeshStandardMaterial({color:0x242b35}));shoe.position.set(x*.42,.1*scale,.055);g.add(shoe);
  }
+ g.userData.limbs={arms,legs,head};
  const accent=new THREE.Mesh(new THREE.BoxGeometry(.34,.055,.31),new THREE.MeshStandardMaterial({color:[0xd8ad68,0x7dc7b6,0xb5a0d8,0xd88c72][Math.floor(rand(8)*4)],metalness:.2,roughness:.5}));accent.position.set(0,1.0*scale,.03);g.add(accent);
  g.scale.setScalar(scale);g.userData.fingerprint="citizen-"+seed.toString(36)+"-"+Math.floor(rand(9)*0xffffff).toString(16);
  return g;
@@ -417,7 +432,7 @@ function drawMini(){const c=$("mini"),ctx=c.getContext("2d"),scale=.285;ctx.clea
  ctx.fillStyle="#c6a878";for(const b of buildings){const x=80+b.x*scale,z=80+b.z*scale;ctx.fillRect(x-b.w*scale/2,z-b.d*scale/2,Math.max(1,b.w*scale),Math.max(1,b.d*scale))}
  ctx.fillStyle="#ffd37a";for(const p of places){ctx.beginPath();ctx.arc(80+p.x*scale,80+p.z*scale,2.1,0,Math.PI*2);ctx.fill()}
  ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(80+player.position.x*scale,80+player.position.z*scale,3.2,0,Math.PI*2);ctx.fill()}
-const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;for(const m of interactables){m.group.position.y=Math.sin(t*1.5+m.data.x)*.16;m.orb.rotation.y+=dt*.8;m.orb.rotation.x+=dt*.3}for(const n of npcs){n.mesh.position.x=n.origin.x+Math.sin(t*.38+n.phase)*3;n.mesh.position.z=n.origin.z+Math.cos(t*.32+n.phase)*3;n.mesh.rotation.y=Math.sin(t*.38+n.phase)*.5}for(const avatar of remotePlayers.values()){avatar.group.position.x=THREE.MathUtils.lerp(avatar.group.position.x,avatar.targetX,.18);avatar.group.position.z=THREE.MathUtils.lerp(avatar.group.position.z,avatar.targetZ,.18);avatar.group.rotation.y=avatar.targetHeading}for(let i=pickups.length-1;i>=0;i--){const g=pickups[i];g.rotation.y+=dt*1.8;g.position.y=1.15+Math.sin(t*2+i)*.22;if(g.position.distanceTo(player.position.clone().add(new THREE.Vector3(0,1,0)))<1.6){scene.remove(g);pickups.splice(i,1);shards++;$("shards").textContent=shards;toast("یک نور تزئینی پیدا کردی؛ فقط آیتم آزمایشی بازی.")}}
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;for(const m of interactables){m.group.position.y=Math.sin(t*1.5+m.data.x)*.16;m.orb.rotation.y+=dt*.8;m.orb.rotation.x+=dt*.3}for(const n of npcs){n.mesh.position.x=n.origin.x+Math.sin(t*.38+n.phase)*3;n.mesh.position.z=n.origin.z+Math.cos(t*.32+n.phase)*3;n.mesh.rotation.y=Math.sin(t*.38+n.phase)*.5;const joints=n.mesh.userData.limbs;if(joints){const step=Math.sin(t*2.2+n.phase);joints.legs.forEach((limb,i)=>limb.rotation.x=step*(i===0?-.28:.28));joints.arms.forEach((limb,i)=>limb.rotation.x=step*(i===0?.18:-.18));joints.head.rotation.y=Math.sin(t*.42+n.phase)*.08}}for(const avatar of remotePlayers.values()){avatar.group.position.x=THREE.MathUtils.lerp(avatar.group.position.x,avatar.targetX,.18);avatar.group.position.z=THREE.MathUtils.lerp(avatar.group.position.z,avatar.targetZ,.18);avatar.group.rotation.y=avatar.targetHeading}for(let i=pickups.length-1;i>=0;i--){const g=pickups[i];g.rotation.y+=dt*1.8;g.position.y=1.15+Math.sin(t*2+i)*.22;if(g.position.distanceTo(player.position.clone().add(new THREE.Vector3(0,1,0)))<1.6){scene.remove(g);pickups.splice(i,1);shards++;$("shards").textContent=shards;toast("یک نور تزئینی پیدا کردی؛ فقط آیتم آزمایشی بازی.")}}
 const forward=isSitting?0:(keys.has("w")||keys.has("arrowup")?1:0)+(keys.has("s")||keys.has("arrowdown")?-1:0)-joy.y;const side=isSitting?0:(keys.has("a")||keys.has("arrowleft")?-1:0)+(keys.has("d")||keys.has("arrowright")?1:0)+joy.x;const input=Math.hypot(forward,side);if(isSitting){legs[0].rotation.x=-1.15;legs[1].rotation.x=-1.15;armL.rotation.x=-.35;armR.rotation.x=-.35}else if(input>.08){const f=Math.max(-1,Math.min(1,forward/input)),s=Math.max(-1,Math.min(1,side/input)),speed=keys.has("shift")?10:6.3,dx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt;const nx=THREE.MathUtils.clamp(player.position.x+dx,-255,255),nz=THREE.MathUtils.clamp(player.position.z+dz,-255,255);if(!blocked(nx,player.position.z))player.position.x=nx;if(!blocked(player.position.x,nz))player.position.z=nz;player.rotation.y=Math.atan2(dx,dz);walk+=dt*10;legs[0].rotation.x=Math.sin(walk)*.65;legs[1].rotation.x=-Math.sin(walk)*.65;armL.rotation.x=-Math.sin(walk)*.42;armR.rotation.x=Math.sin(walk)*.42}else{legs[0].rotation.x*=.8;legs[1].rotation.x*=.8;armL.rotation.x*=.8;armR.rotation.x*=.8}
 if(!isSitting&&(!onGround||player.position.y>0)){velocityY-=18*dt;player.position.y+=velocityY*dt;if(player.position.y<=0){player.position.y=0;velocityY=0;onGround=true}}const target=new THREE.Vector3(player.position.x+Math.sin(yaw)*cameraDistance,player.position.y+2.2+cameraDistance*(.28+pitch*.45),player.position.z+Math.cos(yaw)*cameraDistance);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(player.position.x,player.position.y+1.4,player.position.z);
 near=null;let best=999;for(const p of interactables){const d=Math.hypot(player.position.x-p.data.x,player.position.z-p.data.z);if(d<5.4&&d<best){best=d;near=p}}nearBench=null;let benchBest=999;for(const b of benchObjects){const d=Math.hypot(player.position.x-b.x,player.position.z-(b.z+.93));if(d<2.1&&d<benchBest){benchBest=d;nearBench=b}}if(nearBench){$("hint").textContent=isSitting?"برای بلندشدن، تعامل را بزن":"نیمکت · برای نشستن، تعامل را بزن";$("hint").classList.add("show")}else if(near){$("hint").textContent=near.data.name+" · برای تعامل، دکمه را بزن";$("hint").classList.add("show")}else $("hint").classList.remove("show");drawMini();renderer.render(scene,camera)}
@@ -425,7 +440,7 @@ animate();addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;ca
 </script>
 
 <style>
-#insightConsent{position:fixed;z-index:30;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:560px;margin:auto;padding:14px;background:#071522f2;border:1px solid #80f0d477;border-radius:17px;box-shadow:0 12px 40px #000b;font:12px Vazirmatn,sans-serif;display:none}
+#insightConsent{position:fixed;z-index:30;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:430px;margin:auto;padding:10px 12px;background:#071522f2;border:1px solid #80f0d477;border-radius:17px;box-shadow:0 12px 40px #000b;font:12px Vazirmatn,sans-serif;display:none}
 #insightConsent p{margin:0 0 10px;line-height:1.8;color:#d4e6ed}#insightConsent .actions{display:flex;gap:8px;flex-wrap:wrap}
 #insightConsent button,#insightFeedback button,#insightFeedback select,#insightFeedback textarea{font:inherit;border-radius:10px;padding:9px 12px}
 #insightConsent button,#insightFeedback button{border:1px solid #80f0d477;background:#173448;color:#f2ffff}
@@ -434,13 +449,13 @@ animate();addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;ca
 #insightFeedback form{display:grid;gap:7px}#insightFeedback textarea,#insightFeedback select{width:100%;background:#10273a;color:white;border:1px solid #557487}
 #insightFeedback .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}#insightFeedback .head button{padding:4px 8px}
 #insightFeedback .small{font-size:10px;color:#a8c4d2;line-height:1.7}
-#insightFeedbackToggle{position:fixed;z-index:28;left:10px;bottom:max(12px,env(safe-area-inset-bottom));border:1px solid #80f0d477;background:#10273aee;color:#eaffff;border-radius:22px;padding:10px 13px;font:700 11px Vazirmatn}
+#insightFeedbackToggle{position:fixed;z-index:28;left:10px;bottom:max(12px,env(safe-area-inset-bottom));width:38px;height:38px;border:1px solid #80f0d477;background:#10273acc;color:#eaffff;border-radius:50%;padding:0;font:700 17px Vazirmatn;backdrop-filter:blur(10px)}
 </style>
 <div id="insightConsent" role="dialog" aria-label="تنظیمات حریم خصوصی">
- <p><b>به بهتر شدن جهان ثریا کمک می‌کنی؟</b><br>با اجازهٔ تو، فقط رویدادهای کلی بازی و ترجیحات انتخابی برای شناخت امکانات محبوب ثبت می‌شوند. شناسه تبلیغاتی، اثرانگشت دستگاه، موقعیت مکانی و نشانی IP در این سامانه ذخیره نمی‌شود. می‌توانی هر زمان رضایتت را پس بگیری.</p>
+ <p><b>بهبود تجربهٔ شهر</b><br>ثبت آمار کلی فقط با رضایت تو فعال می‌شود؛ بدون ردیابی تبلیغاتی یا موقعیت مکانی.</p>
  <div class="actions"><button class="accept" id="insightAccept">موافقم و کمک می‌کنم</button><button id="insightReject">فعلاً نه</button></div>
 </div>
-<button id="insightFeedbackToggle">پیشنهاد به ثریا</button>
+<button id="insightFeedbackToggle" aria-label="ارسال پیشنهاد به ثریا" title="پیشنهاد به ثریا">✦</button>
 <section id="insightFeedback" hidden>
  <div class="head"><b>نظر تو برای توسعه شهر</b><button type="button" id="insightFeedbackClose">بستن</button></div>
  <form id="insightFeedbackForm">
