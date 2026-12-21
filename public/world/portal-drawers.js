@@ -56,6 +56,10 @@ function init(){
 if(location.pathname.endsWith("/play.html"))return;
 if(document.querySelector(".world-dock"))return;
 prepareGameFolders();
+const path=location.pathname;
+if(path==="/world/"||path.endsWith("/index.html"))document.body.classList.add("world-portal-page");
+if(path.endsWith("/game.html"))document.body.classList.add("world-game-page");
+if(path.endsWith("/profile.html"))document.body.classList.add("world-profile-page");
 document.body.classList.add("world-dock-enabled");
 const dock=el("div","world-dock");dock.setAttribute("aria-label","ناوبری کشویی جهان ثریا");
 const overlay=el("div","world-dock-overlay");overlay.setAttribute("aria-hidden","true");
