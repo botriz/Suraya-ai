@@ -140,7 +140,7 @@ export async function applyShahparMissionDecision({ pool, claimId, citizenId, ac
          WHERE citizen_id=$1 RETURNING character_name,total_xp,level,skill_points`,
         [citizenId, nextXp, progression.level]
       );
-      character = { ...changed.rows[0], progress };
+      character = { ...changed.rows[0], progress: progression };
     }
     await client.query(
       `INSERT INTO world_game_ai_review_events
