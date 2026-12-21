@@ -177,3 +177,20 @@ test("citizens have individually seeded layered facial anatomy", () => {
     assert.ok(html.includes(token), `Missing citizen face feature: ${token}`);
   }
 });
+
+test("third-person character controls provide full mobile, keyboard, camera and gamepad input", () => {
+  for (const token of [
+    'id="lookPad"', 'id="runToggle"', 'id="crouchToggle"',
+    'id="cameraMode"', 'id="cameraReset"', 'aria-label="دسته حرکت"',
+    'function toggleRun()', 'function toggleCrouch()', 'function toggleCamera()',
+    'function resetCamera()', 'function readGamepad()', 'navigator.getGamepads',
+    'heldKeys.has("w")', 'heldKeys.has("shift")',
+    'camera.position.lerp(target', 'pinchStart',
+    'THREE.MathUtils.clamp(pitch+dy*.006,-.12,1.05)',
+    'const input=Math.hypot(forward,side)',
+    'const crouched=controlState.crouched',
+    'aria-pressed="false"'
+  ]) assert.ok(html.includes(token), `Missing full character control: ${token}`);
+  assert.match(html, /control-deck[\s\S]*?look-zone/);
+  assert.match(html, /gamepadButtons=\[\]/);
+});
