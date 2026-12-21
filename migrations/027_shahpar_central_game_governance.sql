@@ -47,17 +47,6 @@ CREATE INDEX IF NOT EXISTS world_game_ai_review_events_citizen_idx
 CREATE INDEX IF NOT EXISTS world_game_ai_review_events_claim_idx
   ON world_game_ai_review_events(claim_id,created_at DESC);
 
-CREATE OR REPLACE FUNCTION prevent_world_game_ai_review_event_mutation()
-RETURNS TRIGGER LANGUAGE plpgsql AS $fn$
-BEGIN
-  RAISE EXCEPTION 'Shahpar AI review events are append-only';
-END;
-$fn$;
-DROP TRIGGER IF EXISTS world_game_ai_review_events_immutable ON world_game_ai_review_events;
-CREATE TRIGGER world_game_ai_review_events_immutable
-BEFORE UPDATE OR DELETE ON world_game_ai_review_events
-FOR EACH ROW EXECUTE FUNCTION prevent_world_game_ai_review_event_mutation();
-
 INSERT INTO world_events(event_type,schema_version,visibility,actor_type,idempotency_key,payload)
 VALUES ('world.game.shahpar-central-ai-governance.enabled',1,'public','system',
  'world.game.shahpar-central-ai-governance.v0.36.0',
