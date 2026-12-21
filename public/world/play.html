@@ -33,6 +33,7 @@ const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,420);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;$("game").append(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdff7ff,0x35465b,2.1));const sun=new THREE.DirectionalLight(0xffe6c1,3.2);sun.position.set(-45,85,32);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;scene.add(sun);
 const mats={road:new THREE.MeshStandardMaterial({color:0x263746,roughness:.92}),walk:new THREE.MeshStandardMaterial({color:0x9babb0,roughness:1}),grass:new THREE.MeshStandardMaterial({color:0x3c725f,roughness:1}),white:new THREE.MeshStandardMaterial({color:0xe6e1d1,roughness:.9}),glass:new THREE.MeshStandardMaterial({color:0x4b8994,metalness:.45,roughness:.3}),dark:new THREE.MeshStandardMaterial({color:0x263a50,roughness:.8}),gold:new THREE.MeshStandardMaterial({color:0xd9a94f,metalness:.65,roughness:.27}),brick:new THREE.MeshStandardMaterial({color:0x9b6651,roughness:.9}),blue:new THREE.MeshStandardMaterial({color:0x397d91,roughness:.8})};
+const skin=new THREE.MeshStandardMaterial({color:0xc98f6c,roughness:.82});
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(260,260),new THREE.MeshStandardMaterial({color:0x637b72,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 function box(w,h,d,mat,x,y,z,parent=scene){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 function cyl(rt,rb,h,mat,x,y,z,parent=scene,segments=12){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,segments),mat);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
@@ -264,7 +265,7 @@ function disconnectOnline(notify){if(notify&&onlineToken)fetch("/api/world/v1/ga
 function missionElement(tag,className,text){const el=document.createElement(tag);if(className)el.className=className;if(text!==undefined)el.textContent=text;return el}
 async function openMissions(focusSlug=null){
  showSheet("مأموریت‌های شهر","");const root=$("sheetContent");root.replaceChildren();
- root.append(missionElement("p","", "مأموریت‌ها به فعالیت‌های واقعی و قابل بررسی متصل‌اند. تجربه فقط پس از بازبینی انسانی ثبت می‌شود و ارزش مالی ندارد."));
+ root.append(missionElement("p","", "مأموریت‌ها به فعالیت‌های واقعی و قابل بررسی متصل‌اند. شاهپر با معیارهای شفاف، گزارش را خودکار ارزیابی می‌کند؛ XP فقط در محدوده قواعد بازی ثبت می‌شود و ارزش مالی ندارد."));
  const loading=missionElement("div","notice","در حال دریافت مأموریت‌ها…");root.append(loading);
  try{
   const response=await fetch("/api/world/v1/game/activities",{cache:"no-store"}),data=await response.json();
@@ -308,7 +309,7 @@ function openMissionClaim(activity){
    const signature=await crypto.subtle.sign({name:"Ed25519"},privateKey,message);
    const response=await fetch("/api/world/v1/game/activities/claim",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({challengeId:challenge.challengeId,challenge:challenge.challenge,signature:encode64(signature),...payload})});
    const result=await response.json();if(!response.ok)throw Error(result.error||"ثبت گزارش ناموفق بود.");
-   status.textContent="گزارش با موفقیت ثبت شد و در انتظار بررسی انسانی است. تا زمان تأیید، XP اضافه نمی‌شود. شناسه: "+result.claim.claim_id;
+   status.textContent="گزارش ثبت شد و برای ارزیابی خودکار شاهپر در صف قرار گرفت. نتیجه و XP پس از ارزیابی نمایش داده می‌شود. شناسه: "+result.claim.claim_id;
    status.classList.add("success");submit.textContent="گزارش ثبت شد";password.value="";evidence.disabled=true;evidenceUrl.disabled=true;
   }catch(error){status.textContent=error.message;status.classList.add("error");submit.disabled=false}
  });
