@@ -229,11 +229,8 @@ $("residentBtn").onclick=openResidents;
 loadCityResidents();
 const remotePlayers=new Map();
 function createRemoteAvatar(p){
- const group=new THREE.Group(),coatMat=new THREE.MeshStandardMaterial({color:0x9bafff,roughness:.7}),headMat=new THREE.MeshStandardMaterial({color:0xd5a27e});
- const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.29,.72,3,8),coatMat);torso.position.y=1.05;group.add(torso);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),headMat);head.position.y=1.75;group.add(head);
- const labelCanvas=document.createElement("canvas");labelCanvas.width=256;labelCanvas.height=64;const labelCtx=labelCanvas.getContext("2d");labelCtx.fillStyle="#071522dd";labelCtx.fillRect(4,4,248,56);labelCtx.strokeStyle="#8be9d8";labelCtx.strokeRect(4,4,248,56);labelCtx.font="bold 25px sans-serif";labelCtx.textAlign="center";labelCtx.fillStyle="#f1ffff";labelCtx.fillText(String(p.public_alias||"شهروند").slice(0,14),128,40);
- const texture=new THREE.CanvasTexture(labelCanvas);texture.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));sprite.position.y=2.45;sprite.scale.set(3.2,.8,1);group.add(sprite);
+ const seed=String(p.public_id||p.public_alias||"remote").split("").reduce((a,c)=>a+c.charCodeAt(0),0)%900+2000;
+ const group=citizenRig(seed);
  group.position.set(Number(p.position_x),0,Number(p.position_z));scene.add(group);return {group,targetX:Number(p.position_x),targetZ:Number(p.position_z),targetHeading:Number(p.heading),publicAlias:p.public_alias};
 }
 // collectible luminous fragments are cosmetic prototype items, not currency
