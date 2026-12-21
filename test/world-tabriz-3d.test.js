@@ -19,3 +19,7 @@ test("3D city view is reachable from the world portal and playable city",()=>{
 test("3D Tabriz supports mobile joystick and third-person walking",()=>{
  for(const token of ['id="movePad"','id="moveStick"','function updateExplorer(dt)','new THREE.CapsuleGeometry(.34,.62','KeyW','ArrowUp','camera.lookAt(target)']) assert.ok(page.includes(token),token);
 });
+
+test("3D Tabriz exposes mapped heritage points and existing mission catalog",()=>{
+ for(const token of ['grand-bazaar','blue-mosque','/api/world/v1/game/activities','function updateNearbyLandmark()','id="interactBtn"','suraya-tabriz-discoveries-v1','تأیید انسانی لازم است']) assert.ok(page.includes(token),token);
+});
