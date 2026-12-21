@@ -11,7 +11,7 @@ ALTER TABLE world_game_activity_claims
   ADD COLUMN IF NOT EXISTS review_score NUMERIC(4,3),
   ADD COLUMN IF NOT EXISTS review_reason TEXT,
   ADD COLUMN IF NOT EXISTS evidence_hash CHAR(64),
-  ADD COLUMN IF NOT EXISTS review_model VARCHAR(100);
+  ADD COLUMN IF NOT EXISTS review_model VARCHAR(100),\n  ADD COLUMN IF NOT EXISTS review_attempts INTEGER NOT NULL DEFAULT 0,\n  ADD COLUMN IF NOT EXISTS review_next_attempt_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),\n  ADD COLUMN IF NOT EXISTS review_error_code VARCHAR(80);
 
 DO $migration$
 BEGIN
