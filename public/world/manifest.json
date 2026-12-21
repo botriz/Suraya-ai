@@ -1,6 +1,6 @@
 {
   "world": "Suraya",
-  "version": "0.30.0",
+  "version": "0.36.0",
   "stage": "provincial-playable-prototype",
   "defaultLocale": "fa-IR",
   "availableLocales": [
@@ -85,6 +85,13 @@
     "sensoryPublicCatalog": true,
     "physicalSensorsConnected": false,
     "sensoryFinancialValue": false,
-    "sensoryTokenIssuance": false
+    "sensoryTokenIssuance": false,
+    "shahparCentralGameGovernance": true,
+    "automaticMissionScoring": true,
+    "humanReviewForGameXp": false,
+    "gameXpFinancialValue": false,
+    "gameXpTransferable": false,
+    "ownerControlLayer": "Shahpar",
+    "missionReviewRetryQueue": true
   }
 }

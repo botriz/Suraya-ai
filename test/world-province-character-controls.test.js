@@ -54,10 +54,10 @@ test("player life hub connects to missions, private homestead and reviewed chara
 
 test("game clock uses real Tehran time and paid currency is not advertised as active", () => {
   assert.match(page,/timeZone:"Asia\/Tehran"/);
-  assert.match(api,/worldVersion: "0\.30\.0"/);
+  assert.match(api,/worldVersion: "0\.36\.0"/);
   assert.match(api,/humanProportionedAvatarRig: true/);
   assert.match(api,/customizableTouchAndKeyboardControls: true/);
-  assert.match(manifest,/"version": "0\.30\.0"/);
+  assert.match(manifest,/"version": "0\.36\.0"/);
   assert.match(manifest,/"realPayments": false/);
 });
 
