@@ -20,6 +20,7 @@ import { createGameInsightsRouter } from "./world/game-insights-api.js";
 import { createResourceRouter } from "./world/resource-api.js";
 import { listMaterialDefinitions } from "./world/resource-protocol.js";
 import { validateCharacterProfile, characterProfileDefaults } from "./world/character-profile.js";
+import { startShahparReviewScheduler } from "./world/shahpar-game-governance.js";
 
 dotenv.config();
 
@@ -331,10 +332,10 @@ app.use((_req, res) => {
 });
 
 let stopAutonomousAgent = () => {};
-let stopCitySimulation = () => {};
+let stopCitySimulation = () => {};\nlet stopShahparReview = () => {};
 await initializeDatabase();
 if (databaseReady) stopAutonomousAgent = await autonomousAgent.start();
-if (worldDatabaseReady) stopCitySimulation = startCitySimulationScheduler({ pool, isReady: () => worldDatabaseReady });
+if (worldDatabaseReady) stopCitySimulation = startCitySimulationScheduler({ pool, isReady: () => worldDatabaseReady });\nif (worldDatabaseReady) stopShahparReview = startShahparReviewScheduler({ pool, isReady: () => worldDatabaseReady });
 const server = app.listen(PORT, HOST, () => {
   console.log(`Suraya listening on ${HOST}:${server.address().port}`);
 });
@@ -342,7 +343,7 @@ const server = app.listen(PORT, HOST, () => {
 function shutdown(signal) {
   console.log(signal + " received; closing Suraya services");
   stopAutonomousAgent();
-  stopCitySimulation();
+  stopCitySimulation();\n  stopShahparReview();
   server.close(async () => {
     try { if (pool) await pool.end(); } catch (error) {
       console.error("Database shutdown failed:", error.message);
