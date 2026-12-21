@@ -77,7 +77,7 @@ test("3D city supports zoom, seated bench interaction, collision and unique citi
     'id="zoomIn"', 'id="zoomOut"', 'cameraDistance',
     'pinchStart', 'renderer.domElement.addEventListener("wheel"',
     'const benchObjects=[]', 'function blocked(x,z)',
-    'isSitting', 'روی نیمکت نشستی', 'بلندشوی',
+    'isSitting', 'روی نیمکت نشستی', 'از روی نیمکت بلند شدی.',
     'function citizenRig(seed,palette)', 'citizen-',
     'const group=citizenRig(seed)'
   ]) {
