@@ -185,7 +185,7 @@ test("third-person character controls provide full mobile, keyboard, camera and 
     'function toggleRun()', 'function toggleCrouch()', 'function toggleCamera()',
     'function resetCamera()', 'function readGamepad()', 'navigator.getGamepads',
     'heldKeys.has("w")', 'heldKeys.has("shift")',
-    'camera.position.lerp(target', 'pinchStart',
+    'camera.position.lerp(safeCameraPosition', 'cameraOcclusionRaycaster', 'cameraOccluders.push(bodyMesh)', 'cameraHit.distance-.38', 'pinchStart',
     'THREE.MathUtils.clamp(pitch+dy*.006,-.12,1.05)',
     'const input=Math.hypot(forward,side)',
     'const crouched=controlState.crouched',
