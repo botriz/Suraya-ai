@@ -9,7 +9,7 @@
 :root{color-scheme:dark;--bg:#07121f;--panel:#102238;--line:#29465b;--text:#eff8f7;--muted:#9bb3bd;--mint:#79e6cf;--gold:#e9c27b;--red:#f18f91}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 0,#24515a66,transparent 38%),var(--bg);color:var(--text);font:15px/1.8 Vazirmatn,system-ui,sans-serif}.wrap{max-width:900px;margin:auto;padding:18px 14px 50px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #ffffff20;padding-bottom:15px}.brand{font-weight:800;font-size:19px}.brand b{color:var(--mint)}a{color:var(--mint);text-decoration:none}.panel{background:linear-gradient(145deg,#132a40,#0c1b2b);border:1px solid var(--line);border-radius:18px;padding:17px;margin-top:15px}.muted{color:var(--muted);font-size:13px}.notice{border-right:3px solid var(--gold);padding:9px 12px;background:#e9c27b12;border-radius:8px;color:#e8d5b2;font-size:13px;margin-top:12px}.field{display:grid;gap:5px;margin:12px 0}.field label{font-size:13px;color:var(--muted)}select,input{width:100%;background:#081726;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit;min-height:46px}button{border:0;border-radius:11px;padding:12px 18px;background:var(--mint);color:#08211f;font:700 14px Vazirmatn;min-height:46px;width:100%;margin-top:8px}button:disabled{opacity:.55}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.result{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}.metric{border:1px solid var(--line);border-radius:12px;padding:12px;background:#071726}.metric strong{display:block;font-size:21px;color:var(--mint);direction:ltr;text-align:right}.metric span{display:block;color:var(--muted);font-size:12px}.status{margin-top:10px;color:var(--muted);font-size:13px}.error{color:var(--red)}.assessment{font-size:17px;font-weight:800;margin-top:12px}.assumptions{padding-right:20px;color:var(--muted);font-size:13px}footer{color:var(--muted);font-size:12px;text-align:center;padding:22px}@media(max-width:520px){.grid,.result{grid-template-columns:1fr}.wrap{padding-inline:11px}.panel{padding:14px}}
 </style>
-</head>
+<link rel="stylesheet" href="/world/portal-drawers.css"></head>
 <body><main class="wrap">
 <header class="top"><div class="brand">ثریا <b>· آزمایشگاه جهان</b></div><a href="/world/explorer.html">بازگشت به کاوشگر ←</a></header>
 <section class="panel"><h1>پیش‌نمایش سناریوهای جهان</h1><p class="muted">شش مدل محاسباتی قطعی برای بررسی فرضیه‌ها؛ پارامترها را تغییر بده و نتیجهٔ عددی را ببین.</p>
@@ -68,4 +68,4 @@
  });
  init();
 })();
-</script></body></html>
+</script><script src="/world/portal-drawers.js" defer></script></body></html>
