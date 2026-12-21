@@ -30,19 +30,21 @@ body.world-dock-enabled .layout{grid-template-columns:minmax(0,1fr)!important}
 @media(max-width:560px){.world-dock-trigger{padding:7px 9px;border-radius:12px;font-size:10px}.world-dock-trigger .wd-icon{width:23px;height:23px}.world-dock-trigger[data-corner="rt"]{right:7px}.world-dock-trigger[data-corner="lt"]{left:7px}.world-dock-trigger[data-corner="rb"]{right:7px}.world-dock-trigger[data-corner="lb"]{left:7px}.world-dock-panel{width:min(360px,91vw)}}
 @media(prefers-reduced-motion:reduce){.world-dock-panel,.world-dock-overlay,.world-dock-chevron{transition:none}}
 
-body.world-dock-enabled .navlinks{display:none!important}
-body.world-dock-enabled .hero .btn:not([href="/world/game.html"]){display:none!important}
-body.world-dock-enabled .grid{display:none!important}
-body.world-dock-enabled .world-entry-folders{display:grid;gap:10px;margin:12px 0}
-body.world-dock-enabled .world-entry-folders details{border:1px solid #9edbdc30;background:linear-gradient(145deg,#13283b,#0c1929);border-radius:16px;overflow:hidden}
-body.world-dock-enabled .world-entry-folders summary{list-style:none;display:flex;align-items:center;justify-content:space-between;padding:15px 16px;cursor:pointer;font:700 13px Vazirmatn;color:#eaf8ff}
-body.world-dock-enabled .world-entry-folders summary::-webkit-details-marker{display:none}
-body.world-dock-enabled .world-entry-folders summary:after{content:"⌄";color:#8cebd5;font-size:18px}
-body.world-dock-enabled .world-entry-folders details[open] summary:after{content:"⌃"}
-body.world-dock-enabled .world-entry-folders details>div{padding:0 12px 12px}
-body.world-dock-enabled .world-entry-folders .panel{margin:0 0 8px!important}
-body.world-dock-enabled .world-entry-folders .grid{display:grid!important}
-body.world-dock-enabled .world-entry-folders .muted{line-height:1.9}
+body.world-portal-page .navlinks{display:none!important}
+body.world-portal-page .hero>.btn:not([href="/world/game.html"]){display:none!important}
+body.world-portal-page .grid,body.world-game-page>.wrap>.grid{display:none!important}
+body.world-game-page .hero .actions a:not([href="/world/play.html"]){display:none!important}
+body.world-game-page .top .actions{display:none!important}
+body.world-game-page .world-entry-folders{display:grid;gap:10px;margin:12px 0}
+body.world-game-page .world-entry-folders details{border:1px solid #9edbdc30;background:linear-gradient(145deg,#13283b,#0c1929);border-radius:16px;overflow:hidden}
+body.world-game-page .world-entry-folders summary{list-style:none;display:flex;align-items:center;justify-content:space-between;padding:15px 16px;cursor:pointer;font:700 13px Vazirmatn;color:#eaf8ff}
+body.world-game-page .world-entry-folders summary::-webkit-details-marker{display:none}
+body.world-game-page .world-entry-folders summary:after{content:"⌄";color:#8cebd5;font-size:18px}
+body.world-game-page .world-entry-folders details[open] summary:after{content:"⌃"}
+body.world-game-page .world-entry-folders details>div{padding:0 12px 12px}
+body.world-game-page .world-entry-folders .panel{margin:0 0 8px!important}
+body.world-game-page .world-entry-folders .grid{display:grid!important}
+body.world-game-page .world-entry-folders .muted{line-height:1.9}
 body.world-dock-enabled .top .actions{display:none!important}
 body.world-dock-enabled .hero .actions a:not([href="/world/play.html"]){display:none!important}
 body.world-play-page .top-actions{display:none!important}
