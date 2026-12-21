@@ -26,6 +26,9 @@ test("unsafe or personal-data evidence never earns XP",()=>{
  const privateData=scoreMissionEvidence({activity,evidenceText:"نمونه",modelReview:{...strong,containsPersonalData:true}});
  assert.equal(privateData.status,"rejected");
  assert.equal(privateData.xpAwarded,0);
+ const phone=scoreMissionEvidence({activity,evidenceText:"شماره تماس 09123456789",modelReview:strong});
+ assert.equal(phone.status,"rejected");
+ assert.equal(phone.xpAwarded,0);
 });
 
 test("weak evidence is returned for revision without human approval",()=>{
