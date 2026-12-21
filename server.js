@@ -332,7 +332,8 @@ app.use((_req, res) => {
 });
 
 let stopAutonomousAgent = () => {};
-let stopCitySimulation = () => {};\nlet stopShahparReview = () => {};
+let stopCitySimulation = () => {};
+let stopShahparReview = () => {};
 await initializeDatabase();
 if (databaseReady) stopAutonomousAgent = await autonomousAgent.start();
 if (worldDatabaseReady) stopCitySimulation = startCitySimulationScheduler({ pool, isReady: () => worldDatabaseReady });\nif (worldDatabaseReady) stopShahparReview = startShahparReviewScheduler({ pool, isReady: () => worldDatabaseReady });
