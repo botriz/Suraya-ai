@@ -137,7 +137,7 @@ test("player appearance is persistent and distinct; citizens have walking animat
     'player.userData.avatarFingerprint',
     'g.userData.limbs={arms,legs,elbows,knees,head}',
     'joints.legs.forEach',
-    'joints.arms.forEach'
+    'joints.arms.forEach', 'g.userData.motion={torso,hips}', 'n.walkPhase', 'const gait=Math.sin(n.walkPhase)', 'motion.torso.rotation.z', 'Math.atan2(dx,dz)'
   ]) assert.ok(html.includes(token), `Missing character identity feature: ${token}`);
 });
 
