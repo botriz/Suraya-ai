@@ -9,7 +9,7 @@
 .world-dock-trigger[aria-expanded="true"]{border-color:#8cebd5;background:#123347}
 .world-dock-overlay{position:fixed;inset:0;z-index:66;background:#020812a8;backdrop-filter:blur(5px);opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;pointer-events:auto}
 .world-dock-overlay.open{opacity:1;visibility:visible}
-.world-dock-panel{position:absolute;top:0;bottom:0;width:min(390px,88vw);overflow:auto;background:linear-gradient(165deg,#10283a,#081522 72%);border-inline-start:1px solid var(--wd-line);box-shadow:0 0 70px #0009;padding:calc(18px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom));transform:translateX(105%);transition:transform .24s ease}
+.world-dock-panel{position:absolute;top:0;bottom:0;right:0;left:auto;width:min(390px,88vw);overflow:auto;background:linear-gradient(165deg,#10283a,#081522 72%);border-inline-start:1px solid var(--wd-line);box-shadow:0 0 70px #0009;padding:calc(18px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom));transform:translateX(105%);transition:transform .24s ease}
 .world-dock-panel[data-side="left"]{left:0;right:auto;transform:translateX(-105%);border-inline-start:0;border-inline-end:1px solid var(--wd-line)}
 .world-dock-overlay.open .world-dock-panel{transform:translateX(0)}
 .world-dock-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
