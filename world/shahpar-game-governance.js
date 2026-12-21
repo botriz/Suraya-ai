@@ -130,7 +130,8 @@ export async function applyShahparMissionDecision({ pool, claimId, citizenId, ac
       guidance:"شرح و شواهد اختصاصی همان مأموریت را ارسال کنید." };
     const updated = await client.query(
       `UPDATE world_game_activity_claims
-       SET review_status=$2, xp_awarded=$3, reviewer_note=$4, reviewed_at=NOW(),\n           review_error_code=NULL, review_next_attempt_at=NOW(),
+       SET review_status=$2, xp_awarded=$3, reviewer_note=$4, reviewed_at=NOW(),
+           review_error_code=NULL, review_next_attempt_at=NOW(),
            review_engine=$5, review_policy_version=$6, review_confidence=$7,
            review_score=$8, review_reason=$9, evidence_hash=$10, review_model=$11
        WHERE claim_id=$1
