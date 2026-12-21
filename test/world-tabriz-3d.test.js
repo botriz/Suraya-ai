@@ -21,5 +21,5 @@ test("3D Tabriz supports mobile joystick and third-person walking",()=>{
 });
 
 test("3D Tabriz exposes mapped heritage points and existing mission catalog",()=>{
- for(const token of ['grand-bazaar','blue-mosque','/api/world/v1/game/activities','function updateNearbyLandmark()','id="interactBtn"','suraya-tabriz-discoveries-v1','تأیید انسانی لازم است']) assert.ok(page.includes(token),token);
+ for(const token of ['grand-bazaar','blue-mosque','/api/world/v1/game/activities','function updateNearbyLandmark()','id="interactBtn"','suraya-tabriz-discoveries-v1','ارزیابی خودکار شاهپر']) assert.ok(page.includes(token),token);
 });
