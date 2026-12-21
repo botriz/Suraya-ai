@@ -260,8 +260,25 @@ function citizenRig(seed,palette){
  const hairStyle=Math.floor(rand(7)*4),cap=new THREE.Mesh(new THREE.SphereGeometry(.242*scale,18,14,0,Math.PI*2,0,Math.PI*(hairStyle===2?.95:.58)),hairMat);cap.position.set(0,1.98*scale,-.018);g.add(cap);
  if(hairStyle===1){const back=new THREE.Mesh(new THREE.SphereGeometry(.16*scale,12,10),hairMat);back.scale.set(.8,1.4,.8);back.position.set(0,1.78*scale,-.13);g.add(back)}
  if(hairStyle===3){for(const x of [-.16,.16]){const curl=new THREE.Mesh(new THREE.SphereGeometry(.09*scale,10,8),hairMat);curl.position.set(x,2.04*scale,.02);g.add(curl)}}
- for(const x of [-.085,.085]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.023,8,8),new THREE.MeshStandardMaterial({color:0x20232b}));eye.position.set(x,1.91*scale,.205);g.add(eye)}
- const nose=new THREE.Mesh(new THREE.SphereGeometry(.026,8,8),skinMat);nose.position.set(0,1.86*scale,.215);g.add(nose);
+ // Individually seeded facial features for every citizen: eyes, irises, brows, nose, lips, cheeks and ears.
+ const eyeWhite=new THREE.MeshStandardMaterial({color:0xf2eee6,roughness:.38});
+ const iris=new THREE.MeshStandardMaterial({color:[0x49352c,0x263e50,0x3c5542][Math.floor(rand(10)*3)],roughness:.28});
+ const pupil=new THREE.MeshStandardMaterial({color:0x111820,roughness:.2});
+ const lips=new THREE.MeshStandardMaterial({color:0x985e57,roughness:.72});
+ const faceParts=[];
+ for(const x of [-.085,.085]){
+  const white=new THREE.Mesh(new THREE.SphereGeometry(.034*scale,14,10),eyeWhite);white.position.set(x,1.91*scale,.205);white.scale.set(1.15,.78,.5);g.add(white);
+  const irisMesh=new THREE.Mesh(new THREE.SphereGeometry(.017*scale,12,10),iris);irisMesh.position.set(x,1.91*scale,.222);irisMesh.scale.z=.5;g.add(irisMesh);
+  const pupilMesh=new THREE.Mesh(new THREE.SphereGeometry(.008*scale,10,8),pupil);pupilMesh.position.set(x,1.91*scale,.231);g.add(pupilMesh);
+  const brow=new THREE.Mesh(new THREE.CapsuleGeometry(.009*scale,.052*scale,3,7),hairMat);brow.position.set(x,1.955*scale,.204);brow.rotation.z=x<0?-.12:.12;g.add(brow);
+  faceParts.push(white,irisMesh,pupilMesh,brow);
+ }
+ const noseBridge=new THREE.Mesh(new THREE.CapsuleGeometry(.014*scale,.06*scale,3,8),skinMat);noseBridge.position.set(0,1.875*scale,.215);g.add(noseBridge);
+ const nose=new THREE.Mesh(new THREE.SphereGeometry(.027*scale,12,10),skinMat);nose.position.set(0,1.85*scale,.235);nose.scale.set(.9,.7,.8);g.add(nose);
+ const mouth=new THREE.Mesh(new THREE.CapsuleGeometry(.006*scale,.035*scale,3,7),lips);mouth.position.set(0,1.805*scale,.211);mouth.rotation.z=Math.PI/2;g.add(mouth);
+ const jaw=new THREE.Mesh(new THREE.SphereGeometry(.115*scale,12,10),skinMat);jaw.position.set(0,1.805*scale,.045);jaw.scale.set(1,.48,.8);g.add(jaw);
+ for(const x of [-.22,.22]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.027*scale,10,8),skinMat);ear.position.set(x,1.9*scale,0);ear.scale.set(.55,1.2,.7);g.add(ear)}
+ g.userData.faceParts=faceParts;
  const limbMat=new THREE.MeshStandardMaterial({color:tone,roughness:.9}),arms=[],legs=[];
  for(const x of [-.36*shoulder,.36*shoulder]){
   const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.48*scale,4,8),clothMat);arm.position.set(x,1.22*scale,0);arm.rotation.z=x<0?-.08:.08;g.add(arm);arms.push(arm);
