@@ -1176,7 +1176,8 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit, env = proc
                 (SELECT COUNT(*)::int FROM world_game_homestead_buildings building WHERE building.citizen_id=character.citizen_id) AS placed_buildings
          FROM world_game_character_profiles profile
          JOIN world_game_characters character ON character.citizen_id=profile.citizen_id
-         JOIN world_citizens citizen ON citizen.citizen_id=profile.citizen_id\n         WHERE profile.citizen_id=$1 LIMIT 1`,[session.citizen_id]);
+         JOIN world_citizens citizen ON citizen.citizen_id=profile.citizen_id
+         WHERE profile.citizen_id=$1 LIMIT 1`,[session.citizen_id]);
       return res.set("Cache-Control","no-store").json({ok:true,profile:result.rows[0],progress:progressionFor(Number(result.rows[0].total_xp)),
         privacy:{visibility:result.rows[0].profile_visibility,publicByDefault:false}});
     } catch(error) { return publicError(res,error,"دریافت پروفایل شهروند ممکن نشد."); }
