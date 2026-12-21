@@ -49,7 +49,7 @@ test("3D city landmarks connect to the reviewed citizen mission system", () => {
     'green-city',
     'neighborhood-story',
     'ارزیابی خودکار شاهپر',
-    'در صف ارزیابی خودکار شاهپر قرار گرفت'
+    'برای ارزیابی خودکار شاهپر در صف قرار گرفت'
   ]) {
     assert.ok(html.includes(token), `Missing mission integration: ${token}`);
   }
