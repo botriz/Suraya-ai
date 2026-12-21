@@ -135,7 +135,7 @@ test("player appearance is persistent and distinct; citizens have walking animat
     'const avatarCoat=',
     'const playerHairStyle=',
     'player.userData.avatarFingerprint',
-    'g.userData.limbs={arms,legs,head}',
+    'g.userData.limbs={arms,legs,elbows,knees,head}',
     'joints.legs.forEach',
     'joints.arms.forEach'
   ]) assert.ok(html.includes(token), `Missing character identity feature: ${token}`);
@@ -158,8 +158,39 @@ test("player avatar has a layered anatomical face instead of dot-only facial mar
   ]) assert.ok(html.includes(token), `Missing anatomical face detail: ${token}`);
 });
 
+test("citizens use articulated anatomical body rigs with elbow and knee joints", () => {
+  for (const token of [
+    "Anatomical silhouette: shaped chest/waist",
+    "const arms=[],legs=[],elbows=[],knees=[]",
+    "const shoulderJoint=new THREE.Group()",
+    "const elbow=new THREE.Group()",
+    "const hip=new THREE.Group()",
+    "const knee=new THREE.Group()",
+    "g.userData.limbs={arms,legs,elbows,knees,head}",
+    "joints.knees?.forEach",
+    "joints.elbows?.forEach"
+  ]) assert.ok(html.includes(token), `Missing articulated body feature: ${token}`);
+});
+
 test("citizens have individually seeded layered facial anatomy", () => {
   for (const token of ["eyeWhite", "const iris=", "const pupil=", "faceParts", "noseBridge", "const mouth=", "const jaw=", "g.userData.faceParts"]) {
     assert.ok(html.includes(token), `Missing citizen face feature: ${token}`);
   }
+});
+
+test("third-person character controls provide full mobile, keyboard, camera and gamepad input", () => {
+  for (const token of [
+    'id="lookPad"', 'id="runToggle"', 'id="crouchToggle"',
+    'id="cameraMode"', 'id="cameraReset"', 'aria-label="دسته حرکت"',
+    'function toggleRun()', 'function toggleCrouch()', 'function toggleCamera()',
+    'function resetCamera()', 'function readGamepad()', 'navigator.getGamepads',
+    'heldKeys.has("w")', 'heldKeys.has("shift")',
+    'camera.position.lerp(target', 'pinchStart',
+    'THREE.MathUtils.clamp(pitch+dy*.006,-.12,1.05)',
+    'const input=Math.hypot(forward,side)',
+    'const crouched=controlState.crouched',
+    'aria-pressed="false"'
+  ]) assert.ok(html.includes(token), `Missing full character control: ${token}`);
+  assert.match(html, /control-deck[\s\S]*?look-zone/);
+  assert.match(html, /gamepadButtons=\[\]/);
 });
