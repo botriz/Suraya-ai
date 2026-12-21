@@ -128,7 +128,7 @@ test("3D city uses textured streets, detailed facade maps and visible road marki
   ]) assert.ok(html.includes(token), `Missing visual depth feature: ${token}`);
 });
 
-test("player appearance is persistent and distinct; citizens have walking animation", () => {
+test("pedestrians navigate connected sidewalk loops with movement-based walking speed", () => {\n  for (const token of [\n    "function pedestrianRoute(seed)",\n    "const loops=[",\n    "route,routeIndex:1,pace:",\n    "const target=n.route[n.routeIndex%n.route.length]",\n    "n.mesh.position.x+=dx/distance*step",\n    "n.routeIndex=(n.routeIndex+1)%n.route.length"\n  ]) assert.ok(html.includes(token), `Missing pedestrian navigation feature: ${token}`);\n});\n\ntest("player appearance is persistent and distinct; citizens have walking animation", () => {
   for (const token of [
     'suraya-avatar-style-seed',
     'const avatarSkin=',
