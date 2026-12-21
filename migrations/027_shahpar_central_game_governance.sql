@@ -16,18 +16,12 @@ ALTER TABLE world_game_activity_claims
   ADD COLUMN IF NOT EXISTS review_next_attempt_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   ADD COLUMN IF NOT EXISTS review_error_code VARCHAR(80);
 
-DO $migration$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='world_game_claim_review_confidence_range' AND conrelid='world_game_activity_claims'::regclass) THEN
-    ALTER TABLE world_game_activity_claims ADD CONSTRAINT world_game_claim_review_confidence_range
-      CHECK (review_confidence IS NULL OR review_confidence BETWEEN 0 AND 1);
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='world_game_claim_review_score_range' AND conrelid='world_game_activity_claims'::regclass) THEN
-    ALTER TABLE world_game_activity_claims ADD CONSTRAINT world_game_claim_review_score_range
-      CHECK (review_score IS NULL OR review_score BETWEEN 0 AND 1);
-  END IF;
-END
-$migration$;
+ALTER TABLE world_game_activity_claims DROP CONSTRAINT IF EXISTS world_game_claim_review_confidence_range;
+ALTER TABLE world_game_activity_claims ADD CONSTRAINT world_game_claim_review_confidence_range
+  CHECK (review_confidence IS NULL OR review_confidence BETWEEN 0 AND 1);
+ALTER TABLE world_game_activity_claims DROP CONSTRAINT IF EXISTS world_game_claim_review_score_range;
+ALTER TABLE world_game_activity_claims ADD CONSTRAINT world_game_claim_review_score_range
+  CHECK (review_score IS NULL OR review_score BETWEEN 0 AND 1);
 
 CREATE TABLE IF NOT EXISTS world_game_ai_review_events (
   review_event_id BIGSERIAL PRIMARY KEY,
