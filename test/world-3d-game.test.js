@@ -135,7 +135,7 @@ test("player appearance is persistent and distinct; citizens have walking animat
     'const avatarCoat=',
     'const playerHairStyle=',
     'player.userData.avatarFingerprint',
-    'g.userData.limbs={arms,legs,head}',
+    'g.userData.limbs={arms,legs,elbows,knees,head}',
     'joints.legs.forEach',
     'joints.arms.forEach'
   ]) assert.ok(html.includes(token), `Missing character identity feature: ${token}`);
@@ -156,6 +156,20 @@ test("player avatar has a layered anatomical face instead of dot-only facial mar
     "faceWhite", "irisMat", "pupilMat", "noseBridge", "upperLip",
     "lowerLip", "const jaw=", "innerEar", "TorusGeometry(.046"
   ]) assert.ok(html.includes(token), `Missing anatomical face detail: ${token}`);
+});
+
+test("citizens use articulated anatomical body rigs with elbow and knee joints", () => {
+  for (const token of [
+    "Anatomical silhouette: shaped chest/waist",
+    "const arms=[],legs=[],elbows=[],knees=[]",
+    "const shoulderJoint=new THREE.Group()",
+    "const elbow=new THREE.Group()",
+    "const hip=new THREE.Group()",
+    "const knee=new THREE.Group()",
+    "g.userData.limbs={arms,legs,elbows,knees,head}",
+    "joints.knees?.forEach",
+    "joints.elbows?.forEach"
+  ]) assert.ok(html.includes(token), `Missing articulated body feature: ${token}`);
 });
 
 test("citizens have individually seeded layered facial anatomy", () => {
