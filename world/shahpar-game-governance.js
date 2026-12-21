@@ -29,7 +29,7 @@ export function scoreMissionEvidence({ activity, evidenceText, modelReview, poli
   const minRelevance = policy.minRelevance ?? 0.70;
   const minEvidenceQuality = policy.minEvidenceQuality ?? 0.65;
   const text = String(evidenceText || "");
-  const detectedPersonalData = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i.test(text) || /(?:\\+98|0098|0)9\\d{9}\\b/.test(text);
+  const detectedPersonalData = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(text) || /(?:\+98|0098|0)9\d{9}\b/.test(text);
   let status = "needs_revision";
   let xpAwarded = 0;
   let reason = String(modelReview.summary || "").trim().slice(0, 500);
