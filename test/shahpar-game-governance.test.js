@@ -69,7 +69,9 @@ test("AI provider outage does not issue XP",async()=>{
 test("migration and public manifest expose Shahpar AI governance without financial value",async()=>{
  const migration=await readFile(new URL("../migrations/027_shahpar_central_game_governance.sql",import.meta.url),"utf8");
  const api=await readFile(new URL("../world/world-api.js",import.meta.url),"utf8");
- assert.ok(migration.includes("world_game_ai_review_events"));\n assert.ok(migration.includes("world_game_ai_review_events_immutable"));\n assert.ok(migration.includes("BEFORE UPDATE OR DELETE"));
+ assert.ok(migration.includes("world_game_ai_review_events"));
+ assert.ok(migration.includes("world_game_ai_review_events_immutable"));
+ assert.ok(migration.includes("BEFORE UPDATE OR DELETE"));
  assert.ok(migration.includes("humanReviewForGameXp"));
  assert.ok(api.includes('gameActivityHumanReview: false'));
  assert.ok(api.includes('gameActivityAutomaticScoring: true'));
