@@ -157,3 +157,9 @@ test("player avatar has a layered anatomical face instead of dot-only facial mar
     "lowerLip", "const jaw=", "innerEar", "TorusGeometry(.046"
   ]) assert.ok(html.includes(token), `Missing anatomical face detail: ${token}`);
 });
+
+test("citizens have individually seeded layered facial anatomy", () => {
+  for (const token of ["eyeWhite", "const iris=", "const pupil=", "faceParts", "noseBridge", "const mouth=", "const jaw=", "g.userData.faceParts"]) {
+    assert.ok(html.includes(token), `Missing citizen face feature: ${token}`);
+  }
+});
