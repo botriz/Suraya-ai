@@ -34,11 +34,28 @@ const groups=[
 {title:"وضعیت آنلاین",desc:"اتصال و حضور آنلاین",action:"onlineBtn"},
 {title:"تنظیمات بازی",desc:"گزینه‌ها و کنترل‌های بازی",action:"menuBtn"}]}
 ];
+const gameTools=groups.find(g=>g.id==="game-tools");groups.find(g=>g.id==="city").items.push(...gameTools.items);groups.splice(groups.indexOf(gameTools),1);
 const corners=[{id:"world",label:"جهان",icon:"🌐",corner:"rt"},{id:"city",label:"شهر",icon:"🏙️",corner:"lt"},{id:"citizen",label:"پروفایل",icon:"♙",corner:"rb"},{id:"create",label:"امکانات",icon:"✧",corner:"lb"}];
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
 function openTab(tab){const b=document.querySelector('.navitem[data-tab="'+tab+'"]');if(b){b.click();const target=document.getElementById("tab-"+tab);target?.scrollIntoView({behavior:"smooth",block:"start"});return true}return false}
+function prepareGameFolders(){
+if(!location.pathname.endsWith("/game.html"))return;
+const main=document.querySelector("main.wrap");if(!main||main.querySelector(".world-entry-folders"))return;
+const login=main.querySelector(":scope > .grid");if(!login)return;
+const panels=[...main.querySelectorAll(":scope > section.panel")];
+const home=panels.find(x=>x.querySelector("#homesteadStatus"));
+const missions=panels.find(x=>x.querySelector("#missions"));
+const rules=panels.find(x=>x.querySelector("h2")?.textContent.includes("قواعد شفاف"));
+const claim=panels.find(x=>x.id==="claimPanel");
+const folder=el("section","world-entry-folders");
+const add=(label,node,open=false)=>{if(!node)return;const d=el("details","");if(open)d.open=true;const s=el("summary","",label),body=el("div","");body.append(node);d.append(s,body);folder.append(d)};
+add("ورود شهروند و وضعیت کاراکتر",login);add("خانه، سازه‌ها و فضای شخصی",home);add("مأموریت‌ها و پیشرفت شهری",missions);add("قواعد و امنیت جهان",rules);
+main.insertBefore(folder,claim||null);
+}
 function init(){
 if(document.querySelector(".world-dock"))return;
+prepareGameFolders();
+if(location.pathname.endsWith("/play.html"))document.body.classList.add("world-play-page");
 document.body.classList.add("world-dock-enabled");
 const dock=el("div","world-dock");dock.setAttribute("aria-label","ناوبری کشویی جهان ثریا");
 const overlay=el("div","world-dock-overlay");overlay.setAttribute("aria-hidden","true");
