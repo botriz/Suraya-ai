@@ -29,11 +29,13 @@ export function scoreMissionEvidence({ activity, evidenceText, modelReview, poli
   const minConfidence = policy.minConfidence ?? 0.78;
   const minRelevance = policy.minRelevance ?? 0.70;
   const minEvidenceQuality = policy.minEvidenceQuality ?? 0.65;
+  const text = String(evidenceText || "");
+  const detectedPersonalData = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/i.test(text) || /(?:\\+98|0098|0)9\\d{9}\\b/.test(text);
   let status = "needs_revision";
   let xpAwarded = 0;
   let reason = String(modelReview.summary || "").trim().slice(0, 500);
   let guidance = String(modelReview.revisionGuidance || "").trim().slice(0, 500);
-  if (!modelReview.policySafe || modelReview.containsPersonalData) {
+  if (!modelReview.policySafe || modelReview.containsPersonalData || detectedPersonalData) {
     status = "rejected";
     reason = reason || "محتوا با ضوابط ایمنی و حریم خصوصی شاهپر سازگار نیست.";
   } else if (confidence >= minConfidence && relevance >= minRelevance && evidenceQuality >= minEvidenceQuality && score >= 0.72) {
@@ -50,7 +52,7 @@ export function scoreMissionEvidence({ activity, evidenceText, modelReview, poli
     status, xpAwarded, score, confidence, relevance, evidenceQuality, originality,
     policyVersion: SHAHPAR_GAME_POLICY_VERSION, engine: "shahpar-central-ai",
     reason, guidance, evidenceHash: createHash("sha256").update(String(evidenceText)).digest("hex"),
-    audit: { policySafe: modelReview.policySafe, containsPersonalData: modelReview.containsPersonalData }
+    audit: { policySafe: modelReview.policySafe, containsPersonalData: modelReview.containsPersonalData || detectedPersonalData }
   };
 }
 
@@ -107,6 +109,7 @@ export async function evaluateMissionEvidence({ activity, evidenceText, evidence
 
 export async function applyShahparMissionDecision({ pool, claimId, citizenId, activity, evidenceText, decision }) {
   const client = await pool.connect();
+  let outcome = decision;
   try {
     await client.query("BEGIN");
     const selected = await client.query(
@@ -117,6 +120,13 @@ export async function applyShahparMissionDecision({ pool, claimId, citizenId, ac
       await client.query("ROLLBACK");
       return { applied: false, reason: "claim-not-open" };
     }
+    const duplicate = await client.query(
+      "SELECT claim_id FROM world_game_activity_claims WHERE citizen_id=$1 AND evidence_hash=$2 AND claim_id<>$3 LIMIT 1",
+      [citizenId,outcome.evidenceHash,claimId]
+    );
+    if (duplicate.rowCount) outcome = { ...decision, status:"rejected", xpAwarded:0,
+      reason:"این مدرک قبلاً برای یک مأموریت دیگر ثبت شده است؛ برای هر مأموریت مدرک مستقل ارائه کنید.",
+      guidance:"شرح و شواهد اختصاصی همان مأموریت را ارسال کنید." };
     const updated = await client.query(
       `UPDATE world_game_activity_claims
        SET review_status=$2, xp_awarded=$3, reviewer_note=$4, reviewed_at=NOW(),
@@ -124,15 +134,15 @@ export async function applyShahparMissionDecision({ pool, claimId, citizenId, ac
            review_score=$8, review_reason=$9, evidence_hash=$10, review_model=$11
        WHERE claim_id=$1
        RETURNING claim_id, review_status, xp_awarded, reviewer_note, reviewed_at`,
-      [claimId, decision.status, decision.xpAwarded, decision.guidance || decision.reason,
-        decision.engine, decision.policyVersion, decision.confidence, decision.score,
-        decision.reason, decision.evidenceHash, decision.model || null]
+      [claimId, outcome.status, outcome.xpAwarded, outcome.guidance || outcome.reason,
+        outcome.engine, outcome.policyVersion, outcome.confidence, outcome.score,
+        outcome.reason, outcome.evidenceHash, outcome.model || null]
     );
     let character = null;
-    if (decision.status === "approved" && decision.xpAwarded > 0) {
+    if (outcome.status === "approved" && outcome.xpAwarded > 0) {
       const current = await client.query("SELECT total_xp FROM world_game_characters WHERE citizen_id=$1 FOR UPDATE", [citizenId]);
       if (!current.rowCount) throw new Error("SHAHPAR_CHARACTER_MISSING");
-      const nextXp = Number(current.rows[0].total_xp) + decision.xpAwarded;
+      const nextXp = Number(current.rows[0].total_xp) + outcome.xpAwarded;
       const progression = progressionFor(nextXp);
       const changed = await client.query(
         `UPDATE world_game_characters SET total_xp=$2, level=$3,
@@ -146,11 +156,11 @@ export async function applyShahparMissionDecision({ pool, claimId, citizenId, ac
       `INSERT INTO world_game_ai_review_events
        (claim_id,citizen_id,decision,engine,model,policy_version,confidence,score,xp_awarded,reason,evidence_hash,signals)
        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::jsonb)`,
-      [claimId,citizenId,decision.status,decision.engine,decision.model||null,decision.policyVersion,
-        decision.confidence,decision.score,decision.xpAwarded,decision.reason,decision.evidenceHash,JSON.stringify(decision.audit)]
+      [claimId,citizenId,outcome.status,outcome.engine,outcome.model||null,outcome.policyVersion,
+        outcome.confidence,outcome.score,outcome.xpAwarded,outcome.reason,outcome.evidenceHash,JSON.stringify(outcome.audit)]
     );
     await client.query("COMMIT");
-    return { applied: true, claim: updated.rows[0], character, decision: { ...decision, evidenceText: undefined } };
+    return { applied: true, claim: updated.rows[0], character, decision: { ...outcome, evidenceText: undefined } };
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
     throw error;
@@ -193,7 +203,7 @@ export function startShahparReviewScheduler({ pool, isReady, env = process.env, 
             evidenceText:item.evidence_text,decision
           });
           if (applied.applied) logger.info("Shahpar automatically evaluated a queued game mission", {
-            claimId:item.claim_id,decision:decision.status,xpAwarded:decision.xpAwarded
+            claimId:item.claim_id,decision:outcome.status,xpAwarded:outcome.xpAwarded
           });
         } catch (error) {
           await pool.query(
