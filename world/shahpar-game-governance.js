@@ -103,7 +103,9 @@ export async function evaluateMissionEvidence({ activity, evidenceText, evidence
   }
   const payload = await response.json();
   const review = parseModelJson(payload?.choices?.[0]?.message?.content);
-  const decision=scoreMissionEvidence({ activity, evidenceText, modelReview: review });\n  decision.model=model;\n  return decision;
+  const decision=scoreMissionEvidence({ activity, evidenceText, modelReview: review });
+  decision.model=model;
+  return decision;
 }
 
 export async function applyShahparMissionDecision({ pool, claimId, citizenId, activity, evidenceText, decision }) {
