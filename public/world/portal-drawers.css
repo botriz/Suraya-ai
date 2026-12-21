@@ -43,14 +43,4 @@ body.world-game-page .world-entry-folders details>div{padding:0 12px 12px}
 body.world-game-page .world-entry-folders .panel{margin:0 0 8px!important}
 body.world-game-page .world-entry-folders .grid{display:grid!important}
 body.world-game-page .world-entry-folders .muted{line-height:1.9}
-body.world-dock-enabled .top .actions{display:none!important}
-body.world-dock-enabled .hero .actions a:not([href="/world/play.html"]){display:none!important}
-body.world-play-page .top-actions{display:none!important}
-body.world-play-page .world-dock-trigger[data-corner="rt"]{top:68px;right:8px}
-body.world-play-page .world-dock-trigger[data-corner="lt"]{top:68px;left:8px}
-body.world-play-page .world-dock-trigger[data-corner="rb"]{bottom:138px;right:8px}
-body.world-play-page .world-dock-trigger[data-corner="lb"]{bottom:138px;left:8px}
-body.world-play-page .world-dock-panel{z-index:2}
-body.world-play-page .world-dock-overlay{z-index:30}
-
-body.world-dock-enabled .toplinks{display:none!important}
+body.world-profile-page .toplinks{display:none!important}
