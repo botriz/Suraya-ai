@@ -76,3 +76,14 @@ test("migration and public manifest expose Shahpar AI governance without financi
  assert.ok(api.includes('router.get("/game/governance"'));
  assert.ok(api.includes('worldVersion: "0.36.0"'));
 });
+
+test("player and operator interfaces no longer require manual game XP approval",async()=>{
+ const game=await readFile(new URL("../public/world/game.html",import.meta.url),"utf8");
+ const admin=await readFile(new URL("../public/world/participation-admin.html",import.meta.url),"utf8");
+ const operator=await readFile(new URL("../routes/operator-api.js",import.meta.url),"utf8");
+ assert.ok(game.includes("هوش مرکزی شاهپر"));
+ assert.ok(game.includes("نیازی به تأیید انسانی نیست"));
+ assert.ok(admin.includes("تأیید دستی"));
+ assert.ok(!admin.includes("تأیید و اعطای XP"));
+ assert.ok(operator.includes("بازبینی دستی غیرفعال است"));
+});
