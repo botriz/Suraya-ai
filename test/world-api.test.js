@@ -119,7 +119,7 @@ test("manifest keeps autonomous execution and payments disabled", async () => {
   assert.equal(body.manifest.activation.autonomousActions, false);
   assert.equal(body.manifest.activation.realPayments, false);
   assert.equal(body.manifest.firstPlannedCity.name, "Tabriz");
-  assert.equal(body.manifest.worldVersion, "0.30.0");
+  assert.equal(body.manifest.worldVersion, "0.36.0");
   assert.equal(body.manifest.activation.simulatedResidents, true);
   assert.equal(body.manifest.activation.virtualIndustry, true);
   assert.equal(body.manifest.activation.citySimulationRuntime, true);
@@ -170,7 +170,9 @@ test("manifest keeps autonomous execution and payments disabled", async () => {
   assert.equal(body.manifest.activation.characters, true);
   assert.equal(body.manifest.activation.cityActivityCatalog, true);
   assert.equal(body.manifest.activation.reviewedGameProgression, true);
-  assert.equal(body.manifest.activation.gameActivityHumanReview, true);
+  assert.equal(body.manifest.activation.gameActivityHumanReview, false);
+  assert.equal(body.manifest.activation.gameActivityAutomaticScoring, true);
+  assert.equal(body.manifest.activation.gameGovernanceEngine, "shahpar-central-ai");
   assert.equal(body.manifest.activation.gamePerksVirtualOnly, true);
   assert.equal(body.manifest.activation.threeDimensionalCity, true);
   assert.equal(body.manifest.activation.playableCityPrototype, true);
@@ -306,7 +308,7 @@ test("world metrics expose data quality and disabled live operations", async () 
   const response = await fetch(`${baseUrl}/metrics`);
   const body = await response.json();
   assert.equal(response.status, 200);
-  assert.equal(body.worldVersion, "0.30.0");
+  assert.equal(body.worldVersion, "0.36.0");
   assert.equal(body.counts.citySystems, 12);
   assert.equal(body.counts.dataSources, 5);
   assert.equal(body.quality.liveCityDataAvailable, false);
