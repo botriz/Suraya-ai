@@ -4,8 +4,7 @@ import { progressionFor } from "./game-progression.js";
 export const SHAHPAR_GAME_POLICY_VERSION = "shahpar-game-governance-v1";
 
 function bounded(value) {
-  const number = Number(value);
-  return Number.isFinite(number) ? Math.max(0, Math.min(1, number)) : null;
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1 ? value : null;
 }
 
 function parseModelJson(content) {
