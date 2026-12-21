@@ -70,3 +70,19 @@ test("3D city renders centrally simulated virtual residents and industry status"
     assert.ok(html.includes(token), `Missing resident simulation feature: ${token}`);
   }
 });
+
+
+test("3D city supports zoom, seated bench interaction, collision and unique citizens", () => {
+  for (const token of [
+    'id="zoomIn"', 'id="zoomOut"', 'cameraDistance',
+    'pinchStart', 'renderer.domElement.addEventListener("wheel"',
+    'const benchObjects=[]', 'function blocked(x,z)',
+    'isSitting', 'روی نیمکت نشستی', 'از روی نیمکت بلند شدی.',
+    'function citizenRig(seed,palette)', 'citizen-',
+    'const group=citizenRig(seed)'
+  ]) {
+    assert.ok(html.includes(token), `Missing interaction feature: ${token}`);
+  }
+  assert.doesNotMatch(html, /badgeCtx\.fillText\(String\(resident\.display_name\)/);
+  assert.doesNotMatch(html, /labelCtx\.fillText\(String\(p\.public_alias/);
+});
