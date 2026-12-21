@@ -25,6 +25,6 @@ test("profile studio uses WebGL preview and valid JavaScript syntax",()=>{
 });
 test("profile migration is registered at startup and version is exposed",()=>{
  assert.match(server,/025_world_character_profile_studio\.sql/);
- assert.match(api,/worldVersion: "0\.29\.0"/);
+ assert.match(api,/worldVersion: "0\.30\.0"/);
  assert.match(api,/characterProfileStudio: true/);
 });

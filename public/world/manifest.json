@@ -1,6 +1,6 @@
 {
   "world": "Suraya",
-  "version": "0.29.0",
+  "version": "0.30.0",
   "stage": "provincial-playable-prototype",
   "defaultLocale": "fa-IR",
   "availableLocales": [
@@ -78,6 +78,13 @@
     "realPayments": false,
     "autonomousCharacters": false,
     "analytics": false,
-    "optionalCookies": true
+    "optionalCookies": true,
+    "sensoryNatureHabitats": true,
+    "sensoryProtocol": "SSP-0.1",
+    "sensoryGenomeSchema": "S-Genome-0.1",
+    "sensoryPublicCatalog": true,
+    "physicalSensorsConnected": false,
+    "sensoryFinancialValue": false,
+    "sensoryTokenIssuance": false
   }
 }
