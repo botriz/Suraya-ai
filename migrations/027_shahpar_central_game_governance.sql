@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS world_game_ai_review_events (
   signals JSONB NOT NULL DEFAULT '{}'::jsonb,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
-CREATE INDEX IF NOT EXISTS world_game_ai_review_events_citizen_idx
+CREATE INDEX IF NOT EXISTS world_game_claim_evidence_hash_idx\n  ON world_game_activity_claims(citizen_id,evidence_hash) WHERE evidence_hash IS NOT NULL;\n\nCREATE INDEX IF NOT EXISTS world_game_ai_review_events_citizen_idx
   ON world_game_ai_review_events(citizen_id,created_at DESC);
 CREATE INDEX IF NOT EXISTS world_game_ai_review_events_claim_idx
   ON world_game_ai_review_events(claim_id,created_at DESC);
