@@ -52,3 +52,5 @@ body.world-play-page .world-dock-trigger[data-corner="rb"]{bottom:138px;right:8p
 body.world-play-page .world-dock-trigger[data-corner="lb"]{bottom:138px;left:8px}
 body.world-play-page .world-dock-panel{z-index:2}
 body.world-play-page .world-dock-overlay{z-index:30}
+
+body.world-dock-enabled .toplinks{display:none!important}
