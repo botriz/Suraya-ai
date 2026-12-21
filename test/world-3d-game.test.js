@@ -102,3 +102,15 @@ test("3D city has an expanded multi-district environment and dimensional archite
     assert.ok(html.includes(token), `Missing city expansion feature: ${token}`);
   }
 });
+
+test("3D gameplay starts with a clear viewport and allows optional HUD overlays", () => {
+  for (const token of [
+    'id="hudToggle"',
+    'document.body.classList.add("world-clean")',
+    '.world-clean .hud,.world-clean .wallet,.world-clean .mini',
+    'classList.toggle("world-clean")',
+    'aria-pressed'
+  ]) {
+    assert.ok(html.includes(token), `Missing clean HUD feature: ${token}`);
+  }
+});
