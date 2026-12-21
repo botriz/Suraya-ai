@@ -38,3 +38,13 @@ test("operator API validates order history identifiers",async()=>{
  const r=await fetch(baseUrl+"/api/operator/v1/orders/not-an-id/events",{headers:{Authorization:"Bearer test-secret"}});
  assert.equal(r.status,400);
 });
+
+test("operator cannot manually approve game XP; Shahpar owns automatic scoring",async()=>{
+ const r=await fetch(baseUrl+"/api/operator/v1/world/game/claims/123e4567-e89b-42d3-a456-426614174000/review",{
+  method:"PATCH",headers:{Authorization:"Bearer test-secret","Content-Type":"application/json"},
+  body:JSON.stringify({status:"approved",xpAwarded:100,reviewerNote:"manual"})
+ });
+ const body=await r.json();
+ assert.equal(r.status,409);
+ assert.match(body.error,/شاهپر/);
+});
