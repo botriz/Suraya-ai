@@ -45,7 +45,7 @@ jobs:
             ara3d-data-0.28.0-
 
       - name: Generate the player character
-        run: npx --yes ara3d@0.28.0 export --params public/world/characters/suraya-player.json --formats glb --detail medium --animations idle,walk,run --out /tmp/suraya-hero
+        run: npx --yes ara3d@0.28.0 export --params public/world/characters/suraya-player.json --formats glb --detail medium --new-face 20261223 --animations idle,walk,run --out /tmp/suraya-hero
 
       - name: Generate varied citizen characters
         run: npx --yes ara3d@0.28.0 export --random 100-111 --formats glb --detail low --animations idle,walk --out /tmp/suraya-citizens
