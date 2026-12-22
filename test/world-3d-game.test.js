@@ -267,7 +267,7 @@ test("player and citizens use a generated rigged human GLB pipeline instead of r
     'function fitHumanModel(',
     'function replaceCitizenVisual(',
     'loadHumanCharacterAssets();',
-    'window.__surayaHumanAssetStatus={status:"loaded",citizens:crowdCharacterSources.length',
+    'window.__surayaHumanAssetStatus={status:"loaded",manifestVersion:manifest.version',
     'heroProbe=await fetch(heroAssetUrl,{method:"HEAD",cache:"no-store"})',
     '/world/assets/characters/suraya-human.glb',
     '/world/assets/characters/manifest.json',
@@ -302,6 +302,9 @@ test("mobile browser smoke verifies generated human GLB assets when they are pub
     "expectHumanAssets && !hasPublishedHumanAssets",
     "window.__surayaHumanAssetStatus?.status === 'loaded'",
     "characterStatus.citizens < 4",
+    "characterStatus.manifestVersion >= 2",
+    "characterStatus.citizenAnimations",
+    "Generated ${label} is missing animation",
     "humanAssets: await page.evaluate",
     "Set expected human asset state",
     "EXPECT_HUMAN_ASSETS=true"
