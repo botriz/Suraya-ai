@@ -22,6 +22,10 @@ page.on('console', message => {
     warnings.push('Generated human GLB assets are not part of this pre-publication PR checkout');
     return;
   }
+  if (/cdn\.jsdelivr\.net\/npm\/ara3d@|ara3dgen\.com/.test(detail)) {
+    warnings.push('Optional Ara character generation CDN unavailable; profile keeps its local GLB/procedural fallback');
+    return;
+  }
   errors.push(detail);
 });
 await page.goto('http://127.0.0.1:10000/world/play.html?mobile-smoke=1', { waitUntil: 'domcontentloaded', timeout: 60000 });
