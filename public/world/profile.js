@@ -7,7 +7,7 @@ const encoder = new TextEncoder();
 let sessionToken = sessionStorage.getItem("surayaGameSessionToken") || null;
 let currentProfile = null;
 let renderer = null, scene = null, camera = null, avatarRoot = null, companionRoot = null;
-let humanModelTemplate=null,humanModelMixer=null,humanModelAction=null,profileYaw=0,profileDragging=false,profileLastX=0;
+let humanModelTemplate=null,humanModelMixer=null,humanModelAction=null,araCharacterApi=null,araActiveCharacter=null,araBuildSequence=0,profileYaw=0,profileDragging=false,profileLastX=0;
 let profileDirty = false;
 const defaults = {
  displayName:"شهروند ثریا",biography:"",avatarStyle:"traveler",bodyStyle:"athletic",hairStyle:"short",
@@ -212,7 +212,7 @@ function initAvatar(){
   const resize=()=>{const w=canvas.clientWidth||300,h=canvas.clientHeight||260;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
   new ResizeObserver(resize).observe(canvas);resize();
   const clock=new THREE.Clock();
-  const animate=()=>{requestAnimationFrame(animate);const t=clock.getElapsedTime();if(avatarRoot){avatarRoot.rotation.y=profileYaw+(profileDragging?0:Math.sin(t*.25)*.08);avatarRoot.position.y=-.12+Math.sin(t*1.6)*.025;}if(humanModelMixer)humanModelMixer.update(Math.min(clock.getDelta(),.05));if(companionRoot){companionRoot.position.y=.35+Math.sin(t*2)*.05;companionRoot.rotation.y=Math.sin(t*.7)*.25;}renderer.render(scene,camera);};
+  const animate=()=>{requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;if(avatarRoot){avatarRoot.rotation.y=profileYaw+(profileDragging?0:Math.sin(t*.25)*.08);avatarRoot.position.y=-.12+Math.sin(t*1.6)*.025;}if(humanModelMixer)humanModelMixer.update(delta);araActiveCharacter?.update?.(delta);if(companionRoot){companionRoot.position.y=.35+Math.sin(t*2)*.05;companionRoot.rotation.y=Math.sin(t*.7)*.25;}renderer.render(scene,camera);};
   animate();
   canvas.addEventListener("pointerdown",event=>{profileDragging=true;profileLastX=event.clientX;canvas.setPointerCapture?.(event.pointerId);});
   canvas.addEventListener("pointermove",event=>{if(!profileDragging)return;profileYaw+=(event.clientX-profileLastX)*.012;profileLastX=event.clientX;});
@@ -221,7 +221,61 @@ function initAvatar(){
   loadProfileHumanModel();
  }catch(error){const ctx=canvas.getContext("2d");if(ctx){ctx.fillStyle="#13283c";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#b8f5e8";ctx.font="14px sans-serif";ctx.fillText("پیش‌نمایش سه‌بعدی در این دستگاه در دسترس نیست",12,40);}}
 }
+function araPresetFor(profile){
+ const presets={traveler:"The Adventurer",artisan:"The Chef",guardian:"The Bodyguard",scholar:"The Doctor",ranger:"The Explorer",engineer:"The Road Worker"};
+ return presets[profile.avatarStyle]||"The Adventurer";
+}
+function araOutfitFor(profile){
+ const outfits={explorer:null,urban:"male_casualsuit01",artisan:"male_worksuit01",guardian:"male_elegantsuit01",scholar:"male_elegantsuit01",sport:"male_casualsuit04"};
+ return outfits[profile.outfitStyle]??null;
+}
+function araCharacterInput(profile){
+ const body={athletic:{muscle:.72,weight:.42},slim:{muscle:.3,weight:.27},strong:{muscle:.92,weight:.68},average:{muscle:.5,weight:.5}}[profile.bodyStyle]||{muscle:.65,weight:.45};
+ const hair={short:"short01",long:"long01",curly:"afro01",tied:"ponytail01",shaved:"skin_cut"}[profile.hairStyle]||"short01";
+ const params={name:profile.displayName||"Suraya Citizen",ageYears:27,muscle:body.muscle,weight:body.weight,hair,hairTint:profile.hairColor||"#20242b",hairColor:profile.hairColor||"#20242b",outfitTint:profile.outfitColor||"#233b57",outfitPattern:"solid",skin:"auto",eyes:"darkbrown",faceBones:true,faceShapes:true,speechShapes:true,rig:"game",animations:true};
+ const outfit=araOutfitFor(profile);if(outfit)params.outfit=outfit;
+ return {kind:"ara-character",version:1,preset:araPresetFor(profile),params};
+}
+async function regenerateAraProfileCharacter(profile){
+ if(!araCharacterApi||!scene)return false;
+ const sequence=++araBuildSequence;
+ status("profileStatus","در حال ساخت چهره و بدن اختصاصی با مدل انسانی…");
+ const mobile=matchMedia("(max-width:700px)").matches;
+ const hero=await araCharacterApi.createCharacter(araCharacterInput(profile),{detail:mobile?"low":"medium",animations:["idle"]});
+ if(sequence!==araBuildSequence){hero.dispose?.();return false;}
+ if(avatarRoot)scene.remove(avatarRoot);
+ if(companionRoot){scene.remove(companionRoot);companionRoot=null;}
+ if(araActiveCharacter)araActiveCharacter.dispose?.();
+ araActiveCharacter=hero;
+ avatarRoot=new THREE.Group();scene.add(avatarRoot);
+ const visual=hero.scene;
+ const bounds=new THREE.Box3().setFromObject(visual),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+ const scale=2.12/Math.max(size.y,.001);visual.scale.setScalar(scale);visual.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+ avatarRoot.add(visual);
+ humanModelMixer=new THREE.AnimationMixer(visual);
+ const idle=hero.clip?.("idle")||hero.animations?.find(clip=>/idle/i.test(clip.name));
+ if(idle){humanModelAction=humanModelMixer.clipAction(idle);humanModelAction.play();}
+ if(profile.companionStyle!=="none"){
+  companionRoot=new THREE.Group();scene.add(companionRoot);companionRoot.position.set(.9,.35,.15);
+  const color=profile.companionStyle==="fox"?0xd77b3f:profile.companionStyle==="owl"?0x9a8b76:profile.companionStyle==="cat"?0x778a9a:profile.companionStyle==="hawk"?0x7d8d9c:0x57c9ca;
+  const material=makeMaterial(color,.55),white=makeMaterial(0xf4eee2,.6);
+  mesh(new THREE.SphereGeometry(.22,16,12),material,companionRoot,0,.2,0);mesh(new THREE.SphereGeometry(.14,16,12),material,companionRoot,0,.48,0);
+  for(const x of [-.1,.1])mesh(new THREE.ConeGeometry(.07,.18,8),material,companionRoot,x,.62,0);
+  mesh(new THREE.SphereGeometry(.025,8,8),white,companionRoot,-.05,.5,.12);mesh(new THREE.SphereGeometry(.025,8,8),white,companionRoot,.05,.5,.12);
+ }
+ setBanner(profile.bannerStyle||"aurora");
+ const stageLabel=document.querySelector(".stage-label");if(stageLabel)stageLabel.textContent="شخصیت انسانی اختصاصی · قابل چرخش و بزرگ‌نمایی";
+ status("profileStatus","مدل انسانی و ظاهر انتخابی آماده شد.");
+ return true;
+}
 async function loadProfileHumanModel(){
+ try{
+  const module=await import("https://cdn.jsdelivr.net/npm/ara3d@0.28.0/+esm");
+  if(typeof module.createCharacter!=="function")throw new Error("مولد شخصیت در دسترس نیست.");
+  araCharacterApi=module;
+  await regenerateAraProfileCharacter(currentProfile||defaults);
+  return;
+ }catch(error){console.warn("Ara character builder unavailable; loading the published human GLB fallback.",error);araCharacterApi=null;}
  try{
   const loader=new GLTFLoader();
   const response=await fetch("/world/assets/characters/suraya-human.glb",{method:"HEAD",cache:"no-store"});
@@ -229,11 +283,10 @@ async function loadProfileHumanModel(){
   const gltf=await loader.loadAsync("/world/assets/characters/suraya-human.glb");
   humanModelTemplate=gltf.scene;humanModelTemplate.animations=gltf.animations||[];
   buildAvatar(currentProfile||defaults);
-  const stageLabel=document.querySelector(".stage-label");
-  if(stageLabel)stageLabel.textContent="مدل انسانی سه‌بعدی ثریا · پیش‌نمایش زنده";
+  const stageLabel=document.querySelector(".stage-label");if(stageLabel)stageLabel.textContent="مدل انسانی سه‌بعدی ثریا · پیش‌نمایش زنده";
  }catch(error){console.warn("Profile human model unavailable; procedural preview remains active.",error);}
 }
-function updateAvatar(p){if(!scene)initAvatar();if(scene)buildAvatar(p);}
+function updateAvatar(p){if(!scene)initAvatar();if(araCharacterApi){regenerateAraProfileCharacter(p).catch(error=>{console.warn("Character regeneration failed.",error);status("profileStatus","ساخت مدل جدید ناموفق بود؛ مدل قبلی حفظ شد.",true);});}else if(scene)buildAvatar(p);}
 function markDirty(){profileDirty=true;}
 for(const id of [...fields,"showAchievements","showActivity","showBusiness","reducedMotion","soundEffects"]){$(id)?.addEventListener("change",()=>{markDirty();if(fields.includes(id)){const p=readForm();updateAvatar(p);$("heroName").textContent=p.displayName;$("heroBio").textContent=p.biography;}});}
 async function loadProfile(){
