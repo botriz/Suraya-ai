@@ -225,3 +225,13 @@ test("3D renderer adapts pixel density for mobile and desktop viewports", () => 
     'renderer.setPixelRatio(renderPixelRatio)'
   ]) assert.ok(html.includes(token), `Missing adaptive render quality setting: ${token}`);
 });
+
+test("citizens have subtle breathing and deterministic eye-blink animation", () => {
+  for (const token of [
+    "blinkPhase:rand(12)*4.7",
+    "motion.chest.scale.y=.28*(1+breath*.018)",
+    "const blinkClock=(t+(motion.blinkPhase||0))%4.7",
+    "motion.faceParts.slice(eye*4,eye*4+3)",
+    "parts[0].scale.y=.78*blink"
+  ]) assert.ok(html.includes(token), `Missing citizen expression animation: ${token}`);
+});
