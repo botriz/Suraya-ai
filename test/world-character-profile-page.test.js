@@ -19,6 +19,7 @@ test("profile studio connects to authenticated profile endpoints and persists us
  assert.match(api,/router\.get\("\/game\/profile"/);
  assert.match(api,/router\.patch\("\/game\/profile"/);
  assert.match(api,/router\.get\("\/game\/profiles\/:publicId"/);
+ assert.match(api,/preferences:\{faceSeed:Number\(prefs\.faceSeed\?\?1\)\}/);
 });
 test("profile studio uses WebGL preview and valid JavaScript syntax",()=>{
  assert.match(js,/new THREE\.WebGLRenderer/);
