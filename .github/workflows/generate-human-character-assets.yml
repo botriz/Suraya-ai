@@ -45,10 +45,10 @@ jobs:
             ara3d-data-0.28.0-
 
       - name: Generate the player character
-        run: npx --yes ara3d@0.28.0 export --params public/world/characters/suraya-player.json --formats glb --detail medium --animations idle,walk,run --out /tmp/suraya-hero
+        run: npx --yes ara3d@0.28.0 export --params public/world/characters/suraya-player.json --formats glb --detail medium --animations idle,walk,run,jump,sit_idle,talk_gestures,wave --out /tmp/suraya-hero
 
       - name: Generate varied citizen characters
-        run: npx --yes ara3d@0.28.0 export --random 100-103 --formats glb --detail low --animations idle,walk --out /tmp/suraya-citizens
+        run: npx --yes ara3d@0.28.0 export --random 100-103 --formats glb --detail low --animations idle,walk,talk_gestures,look_around,wave,sit_idle --out /tmp/suraya-citizens
 
       - name: Validate and assemble generated GLB assets
         shell: bash
@@ -88,8 +88,8 @@ jobs:
             console.log(file, "meshes=" + gltf.meshes.length, "skins=" + gltf.skins.length, "animations=" + clips.join(","));
           }
           if (citizens.length < 4) throw new Error("Too few citizen GLBs");
-          inspectGlb("suraya-human.glb", ["idle", "walk", "run"]);
-          for (const citizen of citizens) inspectGlb(citizen, ["idle", "walk"]);
+          inspectGlb("suraya-human.glb", ["idle", "walk", "run", "jump_start", "jump_air", "jump_land", "sit_idle", "talk_gestures", "wave"]);
+          for (const citizen of citizens) inspectGlb(citizen, ["idle", "walk", "talk_gestures", "look_around", "wave", "sit_idle"]);
           const manifest = { version: 1, generator: "Ara 3D Gen 0.28.0", hero: "suraya-human.glb", citizens };
           fs.writeFileSync(dir + "/manifest.json", JSON.stringify(manifest, null, 2) + "\n");
           NODE
