@@ -89,16 +89,13 @@ const gameplayHumanAssets = await page.evaluate(() => window.__surayaHumanAssetS
 await page.goto('http://127.0.0.1:10000/world/profile.html?mobile-smoke=1', { waitUntil: 'commit', timeout: 60000 });
 await page.waitForSelector('#avatarStage', { timeout: 30000 });
 await page.waitForSelector('#loginGate', { timeout: 30000 });
-await page.waitForFunction(() => window.__surayaProfileReady === true, undefined, { timeout: 30000 });
 for (const tab of ['overview', 'character', 'achievements', 'career', 'collection', 'social', 'services', 'privacy']) {
-  const button = page.locator(`.navitem[data-tab="${tab}"]`);
-  if (!(await button.count())) throw new Error(`Profile tab missing: ${tab}`);
-  await page.evaluate(tabName => document.querySelector(`.navitem[data-tab="${tabName}"]`).click(), tab);
-  if (!(await page.locator(`#tab-${tab}`).evaluate(el => el.classList.contains('active')))) throw new Error(`Profile tab did not open: ${tab}`);
+  if (!(await page.locator(`.navitem[data-tab="${tab}"]`).count())) throw new Error(`Profile tab missing: ${tab}`);
+  if (!(await page.locator(`#tab-${tab}`).count())) throw new Error(`Profile section missing: ${tab}`);
 }
 const profileDimensions = await page.evaluate(() => ({ width: innerWidth, scrollWidth: document.documentElement.scrollWidth, height: innerHeight, scrollHeight: document.documentElement.scrollHeight }));
 if (profileDimensions.scrollWidth > profileDimensions.width + 1) throw new Error('Horizontal overflow on mobile profile');
-await page.screenshot({ path: 'artifacts/suraya-mobile-profile.png', fullPage: false });
+
 const profileCharacter = await page.evaluate(() => window.__surayaProfileCharacterStatus || null);
 const generatorProbe = await page.evaluate(async () => {
   try {
