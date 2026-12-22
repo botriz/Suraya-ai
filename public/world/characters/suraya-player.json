@@ -3,7 +3,6 @@
   "kind": "ara-character",
   "version": 1,
   "preset": "The Adventurer",
-  "newFace": 20261223,
   "params": {
     "name": "Suraya Hero",
     "ageYears": 29
