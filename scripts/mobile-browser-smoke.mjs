@@ -21,6 +21,17 @@ page.on('console', message => {
 });
 await page.goto('http://127.0.0.1:10000/world/play.html?mobile-smoke=1', { waitUntil: 'domcontentloaded', timeout: 60000 });
 await page.waitForSelector('#game canvas', { timeout: 30000 });
+const hasPublishedHumanAssets = await page.evaluate(async () => {
+  const response = await fetch('/world/assets/characters/suraya-human.glb', { method: 'HEAD', cache: 'no-store' });
+  return response.ok;
+});
+if (hasPublishedHumanAssets) {
+  await page.waitForFunction(() => window.__surayaHumanAssetStatus?.status === 'loaded', { timeout: 45000 });
+  const characterStatus = await page.evaluate(() => window.__surayaHumanAssetStatus);
+  if (characterStatus.citizens < 4) throw new Error('Generated human citizen variants did not load');
+} else {
+  await page.waitForFunction(() => ['fallback', 'loaded'].includes(window.__surayaHumanAssetStatus?.status), { timeout: 15000 });
+}
 await page.waitForTimeout(5000);
 // First visits intentionally show a privacy-consent dialog. Decline optional analytics
 // so the smoke test exercises the actual touch controls without bypassing consent.
@@ -57,5 +68,5 @@ await page.mouse.down();
 await page.mouse.move(joyX + 28, joyY, { steps: 4 });
 await page.mouse.up();
 if (errors.length) throw new Error('Browser errors: ' + errors.join(' | '));
-await fs.writeFile('artifacts/suraya-mobile-smoke.json', JSON.stringify({ ok: true, viewport: dimensions, canvas, touchControls: ['joystick', 'camera-look', 'drawer', 'camera-mode', 'run', 'crouch', 'jump', 'interact'], browserErrors: errors, environmentWarnings: warnings }, null, 2));
+await fs.writeFile('artifacts/suraya-mobile-smoke.json', JSON.stringify({ ok: true, viewport: dimensions, canvas, touchControls: ['joystick', 'camera-look', 'drawer', 'camera-mode', 'run', 'crouch', 'jump', 'interact'], browserErrors: errors, environmentWarnings: warnings, humanAssets: await page.evaluate(() => window.__surayaHumanAssetStatus || null) }, null, 2));
 await browser.close();
