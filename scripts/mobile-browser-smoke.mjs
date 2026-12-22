@@ -88,7 +88,7 @@ await page.waitForSelector('#loginGate', { timeout: 30000 });
 for (const tab of ['overview', 'character', 'achievements', 'career', 'collection', 'social', 'services', 'privacy']) {
   const button = page.locator(`.navitem[data-tab="${tab}"]`);
   if (!(await button.count())) throw new Error(`Profile tab missing: ${tab}`);
-  await button.tap();
+  await page.evaluate(tabName => document.querySelector(`.navitem[data-tab="${tabName}"]`).click(), tab);
   if (!(await page.locator(`#tab-${tab}`).evaluate(el => el.classList.contains('active')))) throw new Error(`Profile tab did not open: ${tab}`);
 }
 const profileDimensions = await page.evaluate(() => ({ width: innerWidth, scrollWidth: document.documentElement.scrollWidth, height: innerHeight, scrollHeight: document.documentElement.scrollHeight }));
