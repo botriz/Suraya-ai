@@ -205,3 +205,15 @@ test("third-person character controls provide full mobile, keyboard, camera and 
   assert.match(html, /control-deck[\s\S]*?look-zone/);
   assert.match(html, /gamepadButtons=\[\]/);
 });
+
+test("3D city uses a lightweight atmospheric sky with horizon-matched fog", () => {
+  for (const token of [
+    "function createAtmosphericSky()",
+    "c.width=1024;c.height=512",
+    "THREE.EquirectangularReflectionMapping",
+    "sky.addColorStop(0",
+    "sky.addColorStop(1",
+    "scene.background=createAtmosphericSky()",
+    "scene.fog=new THREE.Fog(0xb9cbd0,290,690)"
+  ]) assert.ok(html.includes(token), `Missing atmospheric rendering feature: ${token}`);
+});

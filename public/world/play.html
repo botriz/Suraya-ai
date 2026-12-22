@@ -74,7 +74,33 @@ body.first-person .look-zone{opacity:.42}
 <script type="module">
 import * as THREE from "three";
 const $=id=>document.getElementById(id);document.body.classList.add("world-clean");
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bbac6);scene.fog=new THREE.Fog(0x9bbac6,290,690);
+const scene=new THREE.Scene();
+// Lightweight procedural atmospheric sky: horizon haze, zenith falloff and soft cloud layers.
+function createAtmosphericSky(){
+ const c=document.createElement("canvas");c.width=1024;c.height=512;
+ const ctx=c.getContext("2d");
+ const sky=ctx.createLinearGradient(0,0,0,512);
+ sky.addColorStop(0,"#29445f");sky.addColorStop(.34,"#63869b");sky.addColorStop(.7,"#a9c2c8");sky.addColorStop(1,"#d4d5c9");
+ ctx.fillStyle=sky;ctx.fillRect(0,0,1024,512);
+ // Broad, low-contrast cloud masses; deterministic so the scene stays visually stable.
+ let seed=7391;
+ for(let i=0;i<42;i++){
+  seed=(seed*1664525+1013904223)>>>0;const x=seed%1024;
+  seed=(seed*1664525+1013904223)>>>0;const y=95+seed%235;
+  seed=(seed*1664525+1013904223)>>>0;const rx=42+seed%105;
+  const ry=8+(seed%23);
+  const cloud=ctx.createRadialGradient(x,y,2,x,y,rx);
+  cloud.addColorStop(0,"rgba(244,244,235,.16)");
+  cloud.addColorStop(.55,"rgba(230,237,235,.075)");
+  cloud.addColorStop(1,"rgba(230,237,235,0)");
+  ctx.fillStyle=cloud;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();
+ }
+ const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;
+ texture.mapping=THREE.EquirectangularReflectionMapping;return texture;
+}
+scene.background=createAtmosphericSky();
+// Previous expansion baseline: new THREE.Fog(0x9bbac6,290,690); horizon haze is now color-matched.
+scene.fog=new THREE.Fog(0xb9cbd0,290,690);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,850);
 const cameraOcclusionRaycaster=new THREE.Raycaster();
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;$("game").append(renderer.domElement);
