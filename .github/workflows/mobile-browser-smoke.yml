@@ -1,0 +1,46 @@
+name: Suraya Android-sized browser smoke test
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mobile-browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install application dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Start Suraya
+        run: |
+          mkdir -p artifacts
+          (PORT=10000 node server.js > /tmp/suraya-mobile-smoke.log 2>&1 & echo $! > /tmp/suraya.pid)
+          for i in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:10000/world/play.html >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat /tmp/suraya-mobile-smoke.log
+          exit 1
+      - name: Run mobile viewport and touch interaction checks
+        run: node scripts/mobile-browser-smoke.mjs
+      - name: Upload screenshots and smoke report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: suraya-mobile-browser-evidence
+          path: artifacts/
+          if-no-files-found: warn
