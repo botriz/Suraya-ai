@@ -10,6 +10,11 @@ page.on('console', message => { if (message.type() === 'error') errors.push(mess
 await page.goto('http://127.0.0.1:10000/world/play.html?mobile-smoke=1', { waitUntil: 'domcontentloaded', timeout: 60000 });
 await page.waitForSelector('#game canvas', { timeout: 30000 });
 await page.waitForTimeout(5000);
+// First visits intentionally show a privacy-consent dialog. Decline optional analytics
+// so the smoke test exercises the actual touch controls without bypassing consent.
+const consent = page.locator('#insightConsent');
+if (await consent.isVisible()) await page.locator('#insightReject').tap();
+await page.waitForFunction(() => getComputedStyle(document.querySelector('#insightConsent')).display === 'none');
 const canvas = await page.locator('#game canvas').count();
 const joy = page.locator('#joy');
 const menu = page.locator('#menuBtn');
