@@ -76,6 +76,7 @@ import * as THREE from "three";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {clone as cloneSkeleton} from "three/addons/utils/SkeletonUtils.js";
 import {createAraCharacter} from "./character-builder.js";
+// The same saved character recipe powers the profile studio, public card and live player avatar.
 const $=id=>document.getElementById(id);document.body.classList.add("world-clean");
 const scene=new THREE.Scene();
 // Lightweight procedural atmospheric sky: horizon haze, zenith falloff and soft cloud layers.
