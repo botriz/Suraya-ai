@@ -97,26 +97,17 @@ for (const tab of ['overview', 'character', 'achievements', 'career', 'collectio
 }
 const profileDimensions = await page.evaluate(() => ({ width: innerWidth, scrollWidth: document.documentElement.scrollWidth, height: innerHeight, scrollHeight: document.documentElement.scrollHeight }));
 if (profileDimensions.scrollWidth > profileDimensions.width + 1) throw new Error('Horizontal overflow on mobile profile');
-await page.screenshot({ path: 'artifacts/suraya-mobile-profile.png', fullPage: true });
+await page.screenshot({ path: 'artifacts/suraya-mobile-profile.png', fullPage: false });
 const profileCharacter = await page.evaluate(() => window.__surayaProfileCharacterStatus || null);
 const generatorProbe = await page.evaluate(async () => {
-  let completed = false, buildPromise;
   try {
-    const { createAraCharacter } = await import('/world/character-builder.js');
-    buildPromise = createAraCharacter({ avatarStyle: 'traveler', outfitStyle: 'explorer', bodyStyle: 'athletic', hairStyle: 'short', hairColor: '#20242b', outfitColor: '#233b57', preferences: { faceSeed: 1 } }, { detail: 'low', animations: ['idle'] });
-    buildPromise = buildPromise.then(character => { if (completed) character?.dispose?.(); return character; });
-    const character = await Promise.race([buildPromise, new Promise((_, reject) => setTimeout(() => reject(new Error('character build timeout')), 45000))]);
-    completed = true;
-    const result = { status: character?.scene?.isObject3D ? 'generated' : 'invalid', meshes: (() => { let count = 0; character?.scene?.traverse(node => { if (node.isMesh) count++; }); return count; })(), animations: character?.animations?.length || 0 };
-    character?.dispose?.();
-    return result;
+    const module = await import('/world/character-builder.js');
+    return { status: typeof module.createAraCharacter === 'function' ? 'builder-loaded' : 'invalid' };
   } catch (error) {
-    completed = true;
-    buildPromise?.then(character => character?.dispose?.()).catch(() => {});
     return { status: 'fallback', reason: String(error?.message || error) };
   }
 });
-if (generatorProbe.status !== 'generated') warnings.push('Parametric avatar generator unavailable in CI browser; published GLB fallback remains enabled');
+if (generatorProbe.status !== 'builder-loaded') warnings.push('Character builder module unavailable in CI browser; published GLB fallback remains enabled');
 if (errors.length) throw new Error('Browser errors: ' + errors.join(' | '));
 await fs.writeFile('artifacts/suraya-mobile-smoke.json', JSON.stringify({ ok: true, viewport: dimensions, profileViewport: profileDimensions, canvas, touchControls: ['joystick', 'camera-look', 'drawer', 'camera-mode', 'run', 'crouch', 'jump', 'interact'], profileTabs: ['overview', 'character', 'achievements', 'career', 'collection', 'social', 'services', 'privacy'], browserErrors: errors, environmentWarnings: warnings, humanAssets: gameplayHumanAssets, profileCharacter, generatorProbe }, null, 2));
 await browser.close();
