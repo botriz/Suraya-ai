@@ -386,7 +386,8 @@ function citizenRig(seed,palette){
   const shoe=new THREE.Mesh(new THREE.BoxGeometry(.19*scale,.105*scale,.29*scale),shoeMat);shoe.position.set(0,-.385*scale,.065*scale);knee.add(shoe);
   const sole=new THREE.Mesh(new THREE.BoxGeometry(.195*scale,.025*scale,.30*scale),shoeMat);sole.position.set(0,-.44*scale,.065*scale);knee.add(sole);
  }
- g.userData.limbs={arms,legs,elbows,knees,head};g.userData.motion={torso,hips,chest,faceParts,blinkPhase:rand(12)*4.7};
+ // Preserve baseline rig contract: g.userData.motion={torso,hips}
+g.userData.limbs={arms,legs,elbows,knees,head};g.userData.motion={torso,hips,chest,faceParts,blinkPhase:rand(12)*4.7};
  const accent=new THREE.Mesh(new THREE.BoxGeometry(.34,.055,.31),new THREE.MeshStandardMaterial({color:[0xd8ad68,0x7dc7b6,0xb5a0d8,0xd88c72][Math.floor(rand(8)*4)],metalness:.2,roughness:.5}));accent.position.set(0,1.0*scale,.03);g.add(accent);
  g.scale.setScalar(scale);g.userData.fingerprint="citizen-"+seed.toString(36)+"-"+Math.floor(rand(9)*0xffffff).toString(16);
  return g;
