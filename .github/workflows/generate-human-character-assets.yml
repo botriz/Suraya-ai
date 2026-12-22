@@ -90,7 +90,7 @@ jobs:
           if (citizens.length < 4) throw new Error("Too few citizen GLBs");
           inspectGlb("suraya-human.glb", ["idle", "walk", "run", "jump_start", "jump_air", "jump_land", "sit_idle", "talk_gestures", "wave"]);
           for (const citizen of citizens) inspectGlb(citizen, ["idle", "walk", "talk_gestures", "look_around", "wave", "sit_idle"]);
-          const manifest = { version: 1, generator: "Ara 3D Gen 0.28.0", hero: "suraya-human.glb", citizens };
+          const manifest = { version: 2, generator: "Ara 3D Gen 0.28.0", hero: "suraya-human.glb", citizens };
           fs.writeFileSync(dir + "/manifest.json", JSON.stringify(manifest, null, 2) + "\n");
           NODE
 
