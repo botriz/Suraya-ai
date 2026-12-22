@@ -225,3 +225,32 @@ test("3D renderer adapts pixel density for mobile and desktop viewports", () => 
     'renderer.setPixelRatio(renderPixelRatio)'
   ]) assert.ok(html.includes(token), `Missing adaptive render quality setting: ${token}`);
 });
+
+test("citizens have subtle breathing and deterministic eye-blink animation", () => {
+  for (const token of [
+    "blinkPhase:rand(12)*4.7",
+    "motion.chest.scale.y=.28*(1+breath*.018)",
+    "const blinkClock=(t+(motion.blinkPhase||0))%4.7",
+    "motion.faceParts.slice(eye*4,eye*4+3)",
+    "parts[0].scale.y=.78*blink"
+  ]) assert.ok(html.includes(token), `Missing citizen expression animation: ${token}`);
+});
+
+test("nearby citizens subtly orient their heads toward the player", () => {
+  for (const token of [
+    "const playerDx=player.position.x-n.mesh.position.x",
+    "relativeLook=Math.atan2(Math.sin(",
+    "attention=THREE.MathUtils.clamp(1-playerDistance/9,0,1)",
+    "THREE.MathUtils.clamp(relativeLook,-.5,.5)*attention*.65"
+  ]) assert.ok(html.includes(token), `Missing proximity-aware citizen attention: ${token}`);
+});
+
+test("players can open clearly labeled scripted conversations with nearby virtual citizens", () => {
+  for (const token of [
+    'showSheet("گفت‌وگو با شهروند مجازی","")',
+    "npcs.map(n=>({n,distance:",
+    "citizen.distance<=3.8",
+    "این شهروند یک شخصیت شبیه‌سازی‌شده است",
+    "برای رسیدن به میدان مرکزی از مسیر پیاده‌روهای اصلی برو"
+  ]) assert.ok(html.includes(token), `Missing virtual citizen conversation behavior: ${token}`);
+});
