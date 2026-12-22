@@ -7,6 +7,8 @@ const html=await readFile(new URL("../public/world/profile.html",import.meta.url
 const js=await readFile(new URL("../public/world/profile.js",import.meta.url),"utf8");
 const api=await readFile(new URL("../world/world-api.js",import.meta.url),"utf8");
 const server=await readFile(new URL("../server.js",import.meta.url),"utf8");
+const game=await readFile(new URL("../public/world/play.html",import.meta.url),"utf8");
+const builder=await readFile(new URL("../public/world/character-builder.js",import.meta.url),"utf8");
 
 test("profile studio is mobile-first and includes dedicated profile sections",()=>{
  for(const token of ['id="avatarStage"','data-tab="overview"','data-tab="character"','data-tab="achievements"','data-tab="career"','data-tab="collection"','data-tab="social"','data-tab="services"','data-tab="privacy"','/world/play.html','/world/businesses.html'])assert.ok(html.includes(token),token);
