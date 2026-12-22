@@ -27,6 +27,8 @@ test("profile studio uses WebGL preview and valid JavaScript syntax",()=>{
  assert.match(js,/outfitTint/);
  assert.match(js,/muscle:/);
  assert.match(js,/The Adventurer/);
+ assert.match(html,/id="newFaceButton"/);
+ assert.match(js,/newFace:Number\(profile\.preferences\?\.faceSeed/);
  assert.match(js,/cloneSkeleton\(humanModelTemplate\)/);
  assert.match(js,/careerMissions/);
  assert.match(js,/copyProfileLink/);
