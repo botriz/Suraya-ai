@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import {createAraCharacter} from "./character-builder.js";
 import {GLTFLoader} from "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js";
 const $=id=>document.getElementById(id);
 const id=new URLSearchParams(location.search).get("id");
@@ -17,7 +18,12 @@ async function main(){
  scene.add(new THREE.HemisphereLight(0xc9f4ff,0x263044,2.2));const key=new THREE.DirectionalLight(0xffe6c6,3);key.position.set(-3,6,5);scene.add(key);
  const floor=new THREE.Mesh(new THREE.CylinderGeometry(1.35,1.5,.12,48),new THREE.MeshStandardMaterial({color:0x243b51,roughness:.5}));floor.position.y=-.02;scene.add(floor);
  const resize=()=>{const w=canvas.clientWidth||240,h=canvas.clientHeight||280;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};new ResizeObserver(resize).observe(canvas);resize();
- let root=null,mixer=null;try{const gltf=await new GLTFLoader().loadAsync("/world/assets/characters/suraya-human.glb");root=gltf.scene;const box=new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());const scale=2.12/Math.max(size.y,.001);root.scale.setScalar(scale);root.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);scene.add(root);if(gltf.animations?.length){mixer=new THREE.AnimationMixer(root);const clip=gltf.animations.find(x=>/idle/i.test(x.name))||gltf.animations[0];mixer.clipAction(clip).play();}}catch(error){$("message").textContent="مدل سه‌بعدی در این دستگاه بارگذاری نشد؛ اطلاعات عمومی قابل مشاهده است.";}
- const clock=new THREE.Clock();function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);if(root)root.rotation.y=Math.sin(clock.elapsedTime*.25)*.16;if(mixer)mixer.update(dt);renderer.render(scene,camera);}frame();
+ let root=null,mixer=null,character=null;try{
+  try{character=await createAraCharacter(p,{detail:"low",animations:["idle"]});root=character.scene;}
+  catch(error){console.warn("Public profile parametric avatar fallback:",error);const gltf=await new GLTFLoader().loadAsync("/world/assets/characters/suraya-human.glb");root=gltf.scene;character={animations:gltf.animations||[]};}
+  const box=new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());const scale=2.12/Math.max(size.y,.001);root.scale.setScalar(scale);root.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);scene.add(root);
+  if(character.animations?.length){mixer=new THREE.AnimationMixer(root);const clip=character.animations.find(x=>/idle/i.test(x.name))||character.animations[0];mixer.clipAction(clip).play();}
+ }catch(error){$("message").textContent="مدل سه‌بعدی در این دستگاه بارگذاری نشد؛ اطلاعات عمومی قابل مشاهده است.";}
+ const clock=new THREE.Clock();function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);if(root)root.rotation.y=Math.sin(clock.elapsedTime*.25)*.16;if(mixer)mixer.update(dt);character?.update?.(dt);renderer.render(scene,camera);}frame();
 }
 main().catch(error=>{$("message").textContent=error.message;});
