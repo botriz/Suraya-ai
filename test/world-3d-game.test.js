@@ -315,7 +315,7 @@ test("published Suraya human character bundle contains real skinned GLB models a
   const root = new URL("../public/world/assets/characters/", import.meta.url);
   const manifest = JSON.parse(await readFile(new URL("manifest.json", root), "utf8"));
   assert.equal(manifest.generator, "Ara 3D Gen 0.28.0");
-  assert.ok(manifest.version === 1 || manifest.version === 2);
+  assert.equal(manifest.version, 2, "main branch must publish the expanded human animation bundle");
   assert.ok(Array.isArray(manifest.citizens) && manifest.citizens.length >= 4);
   const inspect = async (file, requiredClips) => {
     const data = await readFile(new URL(file, root));
