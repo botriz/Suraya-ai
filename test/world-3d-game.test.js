@@ -297,3 +297,24 @@ test("mobile browser smoke verifies generated human GLB assets when they are pub
     "EXPECT_HUMAN_ASSETS=true"
   ]) assert.ok((token.includes("EXPECT_HUMAN") || token.includes("Set expected")) ? workflow.includes(token) : smoke.includes(token), `Missing real character asset browser verification: ${token}`);
 });
+
+test("published Suraya human character bundle contains real skinned GLB models and required animation clips", async () => {
+  const root = new URL("../public/world/assets/characters/", import.meta.url);
+  const manifest = JSON.parse(await readFile(new URL("manifest.json", root), "utf8"));
+  assert.equal(manifest.generator, "Ara 3D Gen 0.28.0");
+  assert.ok(Array.isArray(manifest.citizens) && manifest.citizens.length >= 4);
+  const inspect = async (file, requiredClips) => {
+    const data = await readFile(new URL(file, root));
+    assert.equal(data.toString("ascii", 0, 4), "glTF", `${file} must be a GLB file`);
+    assert.equal(data.readUInt32LE(4), 2, `${file} must use glTF 2.0`);
+    const jsonLength = data.readUInt32LE(12);
+    assert.equal(data.readUInt32LE(16), 0x4e4f534a);
+    const gltf = JSON.parse(data.toString("utf8", 20, 20 + jsonLength));
+    assert.ok(gltf.meshes?.length, `${file} must contain a mesh`);
+    assert.ok(gltf.skins?.length, `${file} must contain a rigged skin`);
+    const clips = (gltf.animations || []).map(animation => String(animation.name || "").toLowerCase());
+    for (const clip of requiredClips) assert.ok(clips.some(name => name.includes(clip)), `${file} must include ${clip}`);
+  };
+  await inspect(manifest.hero, ["idle", "walk", "run"]);
+  for (const citizen of manifest.citizens) await inspect(citizen, ["idle", "walk"]);
+});
