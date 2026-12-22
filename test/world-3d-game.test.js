@@ -305,7 +305,7 @@ test("mobile browser smoke verifies generated human GLB assets when they are pub
     "characterStatus.manifestVersion >= 2",
     "characterStatus.citizenAnimations",
     "Generated ${label} is missing animation",
-    "humanAssets: await page.evaluate",
+    "humanAssets: gameplayHumanAssets",
     "Set expected human asset state",
     "EXPECT_HUMAN_ASSETS=true"
   ]) assert.ok((token.includes("EXPECT_HUMAN") || token.includes("Set expected")) ? workflow.includes(token) : smoke.includes(token), `Missing real character asset browser verification: ${token}`);
