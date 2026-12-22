@@ -509,7 +509,10 @@ function replaceCitizenVisual(npc,source,seed){
 async function loadHumanCharacterAssets(){
  const loader=new GLTFLoader();
  try{
-  const hero=await loader.loadAsync("/world/assets/characters/suraya-human.glb");
+  const heroAssetUrl="/world/assets/characters/suraya-human.glb";
+  const heroProbe=await fetch(heroAssetUrl,{method:"HEAD",cache:"no-store"});
+  if(!heroProbe.ok)throw new Error("Generated hero GLB is not published yet");
+  const hero=await loader.loadAsync(heroAssetUrl);
   const heroVisual=fitHumanModel(hero,2.08);
   body.visible=false;player.add(heroVisual);
   player.userData.avatarFingerprint="suraya-human-player";
