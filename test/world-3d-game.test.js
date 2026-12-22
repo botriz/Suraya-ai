@@ -217,3 +217,11 @@ test("3D city uses a lightweight atmospheric sky with horizon-matched fog", () =
     "scene.fog=new THREE.Fog(0xb9cbd0,290,690)"
   ]) assert.ok(html.includes(token), `Missing atmospheric rendering feature: ${token}`);
 });
+
+test("3D renderer adapts pixel density for mobile and desktop viewports", () => {
+  for (const token of [
+    'matchMedia("(max-width: 700px)")',
+    'mobileViewport?1.15:1.5',
+    'renderer.setPixelRatio(renderPixelRatio)'
+  ]) assert.ok(html.includes(token), `Missing adaptive render quality setting: ${token}`);
+});
