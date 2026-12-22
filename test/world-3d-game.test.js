@@ -267,6 +267,7 @@ test("player and citizens use a generated rigged human GLB pipeline instead of r
     'function fitHumanModel(',
     'function replaceCitizenVisual(',
     'loadHumanCharacterAssets();',
+    'heroProbe=await fetch(heroAssetUrl,{method:"HEAD",cache:"no-store"})',
     '/world/assets/characters/suraya-human.glb',
     '/world/assets/characters/manifest.json',
     'playerAnimationController.mixer.update(dt)',
