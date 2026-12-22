@@ -240,6 +240,7 @@ async function regenerateAraProfileCharacter(profile){
  if(!araCharacterApi||!scene)return false;
  const sequence=++araBuildSequence;
  status("profileStatus","در حال ساخت چهره و بدن اختصاصی با مدل انسانی…");
+ window.__surayaProfileCharacterStatus={status:"building",engine:"ara3d"};
  const mobile=matchMedia("(max-width:700px)").matches;
  const hero=await araCharacterApi.createCharacter(araCharacterInput(profile),{detail:mobile?"low":"medium",animations:["idle"]});
  if(sequence!==araBuildSequence){hero.dispose?.();return false;}
@@ -266,6 +267,7 @@ async function regenerateAraProfileCharacter(profile){
  setBanner(profile.bannerStyle||"aurora");
  const stageLabel=document.querySelector(".stage-label");if(stageLabel)stageLabel.textContent="شخصیت انسانی اختصاصی · قابل چرخش و بزرگ‌نمایی";
  status("profileStatus","مدل انسانی و ظاهر انتخابی آماده شد.");
+ window.__surayaProfileCharacterStatus={status:"generated",engine:"ara3d",detail:mobile?"low":"medium",animations:hero.animations?.map(clip=>clip.name)||[]};
  return true;
 }
 async function loadProfileHumanModel(){
@@ -275,7 +277,7 @@ async function loadProfileHumanModel(){
   araCharacterApi=module;
   await regenerateAraProfileCharacter(currentProfile||defaults);
   return;
- }catch(error){console.warn("Ara character builder unavailable; loading the published human GLB fallback.",error);araCharacterApi=null;}
+ }catch(error){console.warn("Ara character builder unavailable; loading the published human GLB fallback.",error);window.__surayaProfileCharacterStatus={status:"fallback-glb",engine:"published-glb"};araCharacterApi=null;}
  try{
   const loader=new GLTFLoader();
   const response=await fetch("/world/assets/characters/suraya-human.glb",{method:"HEAD",cache:"no-store"});
@@ -284,7 +286,8 @@ async function loadProfileHumanModel(){
   humanModelTemplate=gltf.scene;humanModelTemplate.animations=gltf.animations||[];
   buildAvatar(currentProfile||defaults);
   const stageLabel=document.querySelector(".stage-label");if(stageLabel)stageLabel.textContent="مدل انسانی سه‌بعدی ثریا · پیش‌نمایش زنده";
- }catch(error){console.warn("Profile human model unavailable; procedural preview remains active.",error);}
+  window.__surayaProfileCharacterStatus={status:"fallback-glb",engine:"published-glb",animations:gltf.animations?.map(clip=>clip.name)||[]};
+ }catch(error){window.__surayaProfileCharacterStatus={status:"fallback-procedural",engine:"procedural"};console.warn("Profile human model unavailable; procedural preview remains active.",error);}
 }
 function updateAvatar(p){if(!scene)initAvatar();if(araCharacterApi){regenerateAraProfileCharacter(p).catch(error=>{console.warn("Character regeneration failed.",error);status("profileStatus","ساخت مدل جدید ناموفق بود؛ مدل قبلی حفظ شد.",true);});}else if(scene)buildAvatar(p);}
 function markDirty(){profileDirty=true;}
