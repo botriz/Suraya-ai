@@ -235,3 +235,12 @@ test("citizens have subtle breathing and deterministic eye-blink animation", () 
     "parts[0].scale.y=.78*blink"
   ]) assert.ok(html.includes(token), `Missing citizen expression animation: ${token}`);
 });
+
+test("nearby citizens subtly orient their heads toward the player", () => {
+  for (const token of [
+    "const playerDx=player.position.x-n.mesh.position.x",
+    "relativeLook=Math.atan2(Math.sin(",
+    "attention=THREE.MathUtils.clamp(1-playerDistance/9,0,1)",
+    "THREE.MathUtils.clamp(relativeLook,-.5,.5)*attention*.65"
+  ]) assert.ok(html.includes(token), `Missing proximity-aware citizen attention: ${token}`);
+});
