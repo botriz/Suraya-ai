@@ -5,6 +5,11 @@
   "preset": "The Adventurer",
   "params": {
     "name": "Suraya Hero",
-    "ageYears": 29
+    "ageYears": 29,
+    "faceBones": true,
+    "faceShapes": true,
+    "speechShapes": true,
+    "rig": "game",
+    "animations": true
   }
 }
