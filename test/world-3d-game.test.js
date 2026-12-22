@@ -254,3 +254,46 @@ test("players can open clearly labeled scripted conversations with nearby virtua
     "برای رسیدن به میدان مرکزی از مسیر پیاده‌روهای اصلی برو"
   ]) assert.ok(html.includes(token), `Missing virtual citizen conversation behavior: ${token}`);
 });
+
+test("player and citizens use a generated rigged human GLB pipeline instead of relying on primitive-only avatars", async () => {
+  for (const token of [
+    'three/addons/loaders/GLTFLoader.js',
+    'three/addons/utils/SkeletonUtils.js',
+    'function collectHumanFaceMorphs(',
+    'function updateHumanFaceAnimation(',
+    'eyeBlinkLeft',
+    'eyeBlinkRight',
+    'function makeCharacterAnimationController(',
+    'function fitHumanModel(',
+    'function replaceCitizenVisual(',
+    'loadHumanCharacterAssets();',
+    'window.__surayaHumanAssetStatus={status:"loaded",citizens:crowdCharacterSources.length',
+    'heroProbe=await fetch(heroAssetUrl,{method:"HEAD",cache:"no-store"})',
+    '/world/assets/characters/suraya-human.glb',
+    '/world/assets/characters/manifest.json',
+    'playerAnimationController.mixer.update(dt)',
+    'n.animationController.mixer.update(dt)'
+  ]) assert.ok(html.includes(token), `Missing realistic character pipeline feature: ${token}`);
+  const config = JSON.parse(await readFile(new URL("../public/world/characters/suraya-player.json", import.meta.url), "utf8"));
+  assert.equal(config.kind, "ara-character");
+  assert.equal(config.preset, "The Adventurer");
+  const workflow = await readFile(new URL("../.github/workflows/generate-human-character-assets.yml", import.meta.url), "utf8");
+  for (const token of ["ara3d@0.28.0", "--detail medium", "--animations idle,walk,run", "--random 100-103", "contents: write", "suraya-human.glb", "manifest.json", "inspectGlb(", "skins="]) {
+    assert.ok(workflow.includes(token), `Missing reproducible human asset generation step: ${token}`);
+  }
+});
+
+test("mobile browser smoke verifies generated human GLB assets when they are published", async () => {
+  const smoke = await readFile(new URL("../scripts/mobile-browser-smoke.mjs", import.meta.url), "utf8");
+  const workflow = await readFile(new URL("../.github/workflows/mobile-browser-smoke.yml", import.meta.url), "utf8");
+  for (const token of [
+    "hasPublishedHumanAssets",
+    "EXPECT_HUMAN_ASSETS",
+    "expectHumanAssets && !hasPublishedHumanAssets",
+    "window.__surayaHumanAssetStatus?.status === 'loaded'",
+    "characterStatus.citizens < 4",
+    "humanAssets: await page.evaluate",
+    "Set expected human asset state",
+    "EXPECT_HUMAN_ASSETS=true"
+  ]) assert.ok((token.includes("EXPECT_HUMAN") || token.includes("Set expected")) ? workflow.includes(token) : smoke.includes(token), `Missing real character asset browser verification: ${token}`);
+});

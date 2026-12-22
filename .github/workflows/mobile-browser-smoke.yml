@@ -35,6 +35,13 @@ jobs:
           done
           cat /tmp/suraya-mobile-smoke.log
           exit 1
+      - name: Set expected human asset state
+        run: |
+          if [ -s public/world/assets/characters/suraya-human.glb ] && [ -s public/world/assets/characters/manifest.json ]; then
+            echo "EXPECT_HUMAN_ASSETS=true" >> "$GITHUB_ENV"
+          else
+            echo "EXPECT_HUMAN_ASSETS=false" >> "$GITHUB_ENV"
+          fi
       - name: Run mobile viewport and touch interaction checks
         run: node scripts/mobile-browser-smoke.mjs
       - name: Upload screenshots and smoke report

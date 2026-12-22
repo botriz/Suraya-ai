@@ -6,6 +6,7 @@ const context = await browser.newContext({ ...devices['iPhone 13'], reducedMotio
 const page = await context.newPage();
 const errors = [];
 const warnings = [];
+const expectHumanAssets = process.env.EXPECT_HUMAN_ASSETS === 'true';
 page.on('pageerror', error => errors.push(error.message));
 page.on('console', message => {
   if (message.type() !== 'error') return;
@@ -17,10 +18,26 @@ page.on('console', message => {
     warnings.push('Optional residents API unavailable in standalone smoke environment');
     return;
   }
+  if (!expectHumanAssets && /404/.test(detail) && /\/world\/assets\/characters\/(suraya-human\.glb|manifest\.json|citizen-\d+\.glb)/.test(detail)) {
+    warnings.push('Generated human GLB assets are not part of this pre-publication PR checkout');
+    return;
+  }
   errors.push(detail);
 });
 await page.goto('http://127.0.0.1:10000/world/play.html?mobile-smoke=1', { waitUntil: 'domcontentloaded', timeout: 60000 });
 await page.waitForSelector('#game canvas', { timeout: 30000 });
+const hasPublishedHumanAssets = await page.evaluate(async () => {
+  const response = await fetch('/world/assets/characters/suraya-human.glb', { method: 'HEAD', cache: 'no-store' });
+  return response.ok;
+});
+if (expectHumanAssets && !hasPublishedHumanAssets) throw new Error('Main branch expects generated human GLB assets but the hero model is missing');
+if (hasPublishedHumanAssets) {
+  await page.waitForFunction(() => window.__surayaHumanAssetStatus?.status === 'loaded', undefined, { timeout: 45000 });
+  const characterStatus = await page.evaluate(() => window.__surayaHumanAssetStatus);
+  if (characterStatus.citizens < 4) throw new Error('Generated human citizen variants did not load');
+} else {
+  await page.waitForFunction(() => ['fallback', 'loaded'].includes(window.__surayaHumanAssetStatus?.status), undefined, { timeout: 15000 });
+}
 await page.waitForTimeout(5000);
 // First visits intentionally show a privacy-consent dialog. Decline optional analytics
 // so the smoke test exercises the actual touch controls without bypassing consent.
@@ -57,5 +74,5 @@ await page.mouse.down();
 await page.mouse.move(joyX + 28, joyY, { steps: 4 });
 await page.mouse.up();
 if (errors.length) throw new Error('Browser errors: ' + errors.join(' | '));
-await fs.writeFile('artifacts/suraya-mobile-smoke.json', JSON.stringify({ ok: true, viewport: dimensions, canvas, touchControls: ['joystick', 'camera-look', 'drawer', 'camera-mode', 'run', 'crouch', 'jump', 'interact'], browserErrors: errors, environmentWarnings: warnings }, null, 2));
+await fs.writeFile('artifacts/suraya-mobile-smoke.json', JSON.stringify({ ok: true, viewport: dimensions, canvas, touchControls: ['joystick', 'camera-look', 'drawer', 'camera-mode', 'run', 'crouch', 'jump', 'interact'], browserErrors: errors, environmentWarnings: warnings, humanAssets: await page.evaluate(() => window.__surayaHumanAssetStatus || null) }, null, 2));
 await browser.close();

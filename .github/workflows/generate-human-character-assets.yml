@@ -1,0 +1,119 @@
+name: Generate human character assets
+
+on:
+  pull_request:
+    paths:
+      - "public/world/characters/suraya-player.json"
+      - ".github/workflows/generate-human-character-assets.yml"
+  push:
+    branches: [main]
+    paths:
+      - "public/world/characters/suraya-player.json"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: suraya-human-character-assets
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      ARA3D_CACHE: ${{ github.workspace }}/.ara3d-cache
+    steps:
+      - name: Checkout the requested source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 1
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Cache MakeHuman character data
+        uses: actions/cache@v4
+        with:
+          path: .ara3d-cache
+          key: ara3d-data-0.28.0-${{ runner.os }}
+          restore-keys: |
+            ara3d-data-0.28.0-
+
+      - name: Generate the player character
+        run: npx --yes ara3d@0.28.0 export --params public/world/characters/suraya-player.json --formats glb --detail medium --animations idle,walk,run --out /tmp/suraya-hero
+
+      - name: Generate varied citizen characters
+        run: npx --yes ara3d@0.28.0 export --random 100-103 --formats glb --detail low --animations idle,walk --out /tmp/suraya-citizens
+
+      - name: Validate and assemble generated GLB assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p public/world/assets/characters
+          HERO="$(find /tmp/suraya-hero -type f -name '*.glb' -print -quit)"
+          test -n "$HERO"
+          test -s "$HERO"
+          cp "$HERO" public/world/assets/characters/suraya-human.glb
+
+          mapfile -t MODELS < <(find /tmp/suraya-citizens -type f -name '*.glb' | sort)
+          test "${#MODELS[@]}" -ge 4
+          rm -f public/world/assets/characters/citizen-*.glb
+          index=1
+          for model in "${MODELS[@]}"; do
+            printf -v filename "citizen-%02d.glb" "$index"
+            test -s "$model"
+            cp "$model" "public/world/assets/characters/$filename"
+            index=$((index+1))
+          done
+
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const dir = "public/world/assets/characters";
+          const citizens = fs.readdirSync(dir).filter(name => /^citizen-\d+\.glb$/.test(name)).sort();
+          function inspectGlb(file, requiredClips) {
+            const data = fs.readFileSync(dir + "/" + file);
+            if (data.toString("ascii", 0, 4) !== "glTF" || data.readUInt32LE(4) !== 2) throw new Error(file + " is not a GLB 2.0 file");
+            const jsonLength = data.readUInt32LE(12);
+            const jsonType = data.readUInt32LE(16);
+            if (jsonType !== 0x4e4f534a) throw new Error(file + " has no JSON chunk");
+            const gltf = JSON.parse(data.toString("utf8", 20, 20 + jsonLength));
+            if (!gltf.meshes?.length || !gltf.skins?.length) throw new Error(file + " is missing a skinned human mesh");
+            const clips = (gltf.animations || []).map(animation => String(animation.name || "").toLowerCase());
+            for (const clip of requiredClips) if (!clips.some(name => name.includes(clip))) throw new Error(file + " is missing animation " + clip);
+            console.log(file, "meshes=" + gltf.meshes.length, "skins=" + gltf.skins.length, "animations=" + clips.join(","));
+          }
+          if (citizens.length < 4) throw new Error("Too few citizen GLBs");
+          inspectGlb("suraya-human.glb", ["idle", "walk", "run"]);
+          for (const citizen of citizens) inspectGlb(citizen, ["idle", "walk"]);
+          const manifest = { version: 1, generator: "Ara 3D Gen 0.28.0", hero: "suraya-human.glb", citizens };
+          fs.writeFileSync(dir + "/manifest.json", JSON.stringify(manifest, null, 2) + "\n");
+          NODE
+
+      - name: Upload generated models for PR review
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: suraya-human-character-assets
+          path: public/world/assets/characters/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Commit generated assets to main
+        if: github.event_name != 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/world/assets/characters
+          if git diff --cached --quiet; then
+            echo "Character assets are already current."
+          else
+            git commit -m "build: generate licensed human character assets"
+            git push origin HEAD:main
+          fi
