@@ -9,7 +9,7 @@ const api=await readFile(new URL("../world/world-api.js",import.meta.url),"utf8"
 const server=await readFile(new URL("../server.js",import.meta.url),"utf8");
 
 test("profile studio is mobile-first and includes dedicated profile sections",()=>{
- for(const token of ['id="avatarStage"','data-tab="overview"','data-tab="character"','data-tab="achievements"','data-tab="services"','data-tab="privacy"','/world/play.html','/world/businesses.html'])assert.ok(html.includes(token),token);
+ for(const token of ['id="avatarStage"','data-tab="overview"','data-tab="character"','data-tab="achievements"','data-tab="career"','data-tab="collection"','data-tab="social"','data-tab="services"','data-tab="privacy"','/world/play.html','/world/businesses.html'])assert.ok(html.includes(token),token);
  assert.match(html,/@media\(max-width:560px\)/);
 });
 test("profile studio connects to authenticated profile endpoints and persists user-selected appearance",()=>{
@@ -20,6 +20,11 @@ test("profile studio connects to authenticated profile endpoints and persists us
 });
 test("profile studio uses WebGL preview and valid JavaScript syntax",()=>{
  assert.match(js,/new THREE\.WebGLRenderer/);
+ assert.match(js,/suraya-human\.glb/);
+ assert.match(js,/new GLTFLoader\(\)/);
+ assert.match(js,/cloneSkeleton\(humanModelTemplate\)/);
+ assert.match(js,/careerMissions/);
+ assert.match(js,/copyProfileLink/);
  const result=spawnSync(process.execPath,["--check","--input-type=module"],{input:js,encoding:"utf8"});
  assert.equal(result.status,0,result.stderr||result.stdout);
 });
