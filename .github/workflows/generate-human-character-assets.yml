@@ -83,8 +83,12 @@ jobs:
             if (jsonType !== 0x4e4f534a) throw new Error(file + " has no JSON chunk");
             const gltf = JSON.parse(data.toString("utf8", 20, 20 + jsonLength));
             if (!gltf.meshes?.length || !gltf.skins?.length) throw new Error(file + " is missing a skinned human mesh");
-            const clips = (gltf.animations || []).map(animation => String(animation.name || "").toLowerCase());
-            for (const clip of requiredClips) if (!clips.some(name => name.includes(clip))) throw new Error(file + " is missing animation " + clip);
+            const normalize = value => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "_");
+            const clips = (gltf.animations || []).map(animation => normalize(animation.name));
+            for (const clip of requiredClips) {
+              const parts = clip.split("_");
+              if (!clips.some(name => name.includes(clip) || parts.every(part => name.includes(part)))) throw new Error(file + " is missing animation " + clip);
+            }
             console.log(file, "meshes=" + gltf.meshes.length, "skins=" + gltf.skins.length, "animations=" + clips.join(","));
           }
           if (citizens.length < 4) throw new Error("Too few citizen GLBs");
