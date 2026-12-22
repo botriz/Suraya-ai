@@ -28,7 +28,7 @@ jobs:
       - name: Checkout the requested source
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 1
 
       - name: Set up Node
@@ -48,7 +48,7 @@ jobs:
         run: npx --yes ara3d@0.28.0 export --params public/world/characters/suraya-player.json --formats glb --detail medium --new-face 20261223 --animations idle,walk,run --out /tmp/suraya-hero
 
       - name: Generate varied citizen characters
-        run: npx --yes ara3d@0.28.0 export --random 100-111 --formats glb --detail low --animations idle,walk --out /tmp/suraya-citizens
+        run: npx --yes ara3d@0.28.0 export --random 100-103 --formats glb --detail low --animations idle,walk --out /tmp/suraya-citizens
 
       - name: Validate and assemble generated GLB assets
         shell: bash
@@ -75,8 +75,21 @@ jobs:
           import fs from "node:fs";
           const dir = "public/world/assets/characters";
           const citizens = fs.readdirSync(dir).filter(name => /^citizen-\d+\.glb$/.test(name)).sort();
-          if (!fs.existsSync(dir + "/suraya-human.glb")) throw new Error("Missing hero GLB");
+          function inspectGlb(file, requiredClips) {
+            const data = fs.readFileSync(dir + "/" + file);
+            if (data.toString("ascii", 0, 4) !== "glTF" || data.readUInt32LE(4) !== 2) throw new Error(file + " is not a GLB 2.0 file");
+            const jsonLength = data.readUInt32LE(12);
+            const jsonType = data.readUInt32LE(16);
+            if (jsonType !== 0x4e4f534a) throw new Error(file + " has no JSON chunk");
+            const gltf = JSON.parse(data.toString("utf8", 20, 20 + jsonLength));
+            if (!gltf.meshes?.length || !gltf.skins?.length) throw new Error(file + " is missing a skinned human mesh");
+            const clips = (gltf.animations || []).map(animation => String(animation.name || "").toLowerCase());
+            for (const clip of requiredClips) if (!clips.some(name => name.includes(clip))) throw new Error(file + " is missing animation " + clip);
+            console.log(file, "meshes=" + gltf.meshes.length, "skins=" + gltf.skins.length, "animations=" + clips.join(","));
+          }
           if (citizens.length < 4) throw new Error("Too few citizen GLBs");
+          inspectGlb("suraya-human.glb", ["idle", "walk", "run"]);
+          for (const citizen of citizens) inspectGlb(citizen, ["idle", "walk"]);
           const manifest = { version: 1, generator: "Ara 3D Gen 0.28.0", hero: "suraya-human.glb", citizens };
           fs.writeFileSync(dir + "/manifest.json", JSON.stringify(manifest, null, 2) + "\n");
           NODE
