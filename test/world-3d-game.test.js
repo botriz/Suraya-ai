@@ -275,7 +275,7 @@ test("player and citizens use a generated rigged human GLB pipeline instead of r
     'n.animationController.mixer.update(dt)',
     'name.includes("jump_start")',
     'name.includes("sit_idle")',
-    'name.includes("talk_gestures")',
+    'name.includes("talk")&&name.includes("gestures")',
     'n.pauseRemaining=Math.max(0,n.pauseRemaining-dt)',
     'n.socialUntil=clock.elapsedTime+4',
     'playerJumpStarted=true',
