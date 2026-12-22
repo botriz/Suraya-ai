@@ -98,26 +98,43 @@ const cameraOccluders=[];
 function building(x,z,w,d,h,kind=0){
  const g=new THREE.Group();g.position.set(x,0,z);
  const colors=["#d6c6a9","#9eabb0","#b98565","#d8d2c4","#718a91","#c3b89e"];
- const canvas=document.createElement("canvas");canvas.width=256;canvas.height=256;
+ const canvas=document.createElement("canvas");canvas.width=512;canvas.height=512;
  const ctx=canvas.getContext("2d");ctx.fillStyle=colors[kind%colors.length];ctx.fillRect(0,0,512,512);
- // Fine masonry grain, vertical joints and subtle weathering make facades read as surfaces.
- let noise=Math.abs(x*31+z*17+kind*101)+1;for(let i=0;i<2400;i++){noise=(noise*1664525+1013904223)>>>0;const px=noise%512;noise=(noise*1664525+1013904223)>>>0;const py=noise%512;ctx.fillStyle=(noise&1)?"rgba(45,40,34,.045)":"rgba(255,255,255,.055)";ctx.fillRect(px,py,1+(noise%4),1)}
+ // Fine masonry grain, vertical joints and subtle weathering: full-resolution procedural architectural surface.
+ let noise=Math.abs(x*31+z*17+kind*101)+1;
+ for(let i=0;i<14500;i++){
+  noise=(noise*1664525+1013904223)>>>0;const px=noise%512;
+  noise=(noise*1664525+1013904223)>>>0;const py=noise%512;
+  const alpha=.018+(noise%11)/260;
+  ctx.fillStyle=(noise&1)?`rgba(42,38,33,${alpha})`:`rgba(255,255,255,${alpha})`;
+  ctx.fillRect(px,py,1+(noise%3),1+(noise%2));
+ }
  const rows=Math.max(2,Math.floor(h/3.2));
  for(let row=0;row<rows;row++)for(let col=0;col<4;col++){
-  const ww=39,hh=42,xx=14+col*122,yy=12+row*(470/rows);
-  ctx.fillStyle="rgba(35,51,62,.65)";ctx.fillRect(xx-4,yy-4,ww+8,hh+9);
-  ctx.fillStyle=kind%2?"#426b78":"#355e70";ctx.fillRect(xx,yy,ww,hh);
-  ctx.fillStyle="rgba(194,229,226,.82)";ctx.fillRect(xx+4,yy+4,ww-8,3);
-  ctx.fillStyle="rgba(225,237,226,.22)";ctx.fillRect(xx+5,yy+9,5,hh-15);
-  ctx.fillStyle="rgba(20,35,45,.8)";ctx.fillRect(xx+ww/2-2,yy,4,hh);
-  ctx.fillStyle="rgba(229,219,196,.8)";ctx.fillRect(xx-5,yy+hh,ww+10,5);
-  if((row+col+kind)%3===0){ctx.fillStyle="rgba(239,201,133,.25)";ctx.fillRect(xx+8,yy+14,ww-16,hh-22)}
+  const ww=39,hh=Math.min(42,Math.max(25,Math.floor(390/rows))),xx=14+col*122,yy=12+row*(470/rows);
+  // Recessed opening, stone reveal, dark glazing and reflected sky.
+  ctx.fillStyle="rgba(25,31,34,.72)";ctx.fillRect(xx-7,yy-7,ww+14,hh+15);
+  ctx.fillStyle=kind%2?"#526f78":"#456674";ctx.fillRect(xx-3,yy-3,ww+6,hh+7);
+  ctx.fillStyle=kind%3===0?"#263f4c":"#304e5b";ctx.fillRect(xx,yy,ww,hh);
+  const grad=ctx.createLinearGradient(xx,yy,xx+ww,yy+hh);
+  grad.addColorStop(0,"rgba(196,222,219,.52)");grad.addColorStop(.38,"rgba(105,151,162,.16)");grad.addColorStop(1,"rgba(13,31,42,.35)");
+  ctx.fillStyle=grad;ctx.fillRect(xx+3,yy+3,ww-6,hh-6);
+  ctx.fillStyle="rgba(222,235,229,.5)";ctx.fillRect(xx+5,yy+5,ww-10,2);
+  ctx.fillStyle="rgba(19,31,39,.88)";ctx.fillRect(xx+ww/2-2,yy,4,hh);
+  ctx.fillStyle="rgba(24,36,42,.88)";ctx.fillRect(xx,yy+hh*.58,ww,3);
+  ctx.fillStyle="rgba(226,215,192,.9)";ctx.fillRect(xx-6,yy+hh+4,ww+12,5);
+  if((row+col+kind)%4===0){ctx.fillStyle="rgba(232,185,119,.18)";ctx.fillRect(xx+7,yy+hh*.68,ww-14,hh*.2)}
  }
- // Floor bands and facade corner trim.
- for(let y=0;y<512;y+=Math.max(64,Math.floor(512/(rows+1)))){ctx.fillStyle="rgba(245,239,222,.28)";ctx.fillRect(0,y,512,5)}
+ // Floor bands and facade corner trim, with subtle vertical joints and rain streaks, add scale without a stylized outline.
+ for(let y=0;y<512;y+=Math.max(64,Math.floor(512/(rows+1)))){
+  ctx.fillStyle="rgba(247,239,220,.2)";ctx.fillRect(0,y,512,4);
+  ctx.fillStyle="rgba(28,35,37,.11)";ctx.fillRect(0,y+4,512,2);
+ }
+ for(let xj=0;xj<512;xj+=128){ctx.fillStyle="rgba(42,39,34,.12)";ctx.fillRect(xj,0,2,512)}
+ for(let k=0;k<34;k++){const sx=(k*83+Math.abs(x*7+z*3))%512,sy=(k*47)%512;ctx.fillStyle="rgba(45,42,37,.045)";ctx.fillRect(sx,sy,2,18+(k%5)*7)}
  ctx.fillStyle="rgba(29,43,51,.24)";ctx.fillRect(0,0,8,512);ctx.fillRect(504,0,8,512);
- const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;
- const facade=new THREE.MeshStandardMaterial({map:texture,roughness:.88});
+ const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=8;
+ const facade=new THREE.MeshStandardMaterial({map:texture,bumpMap:texture,bumpScale:.055,roughness:.94,metalness:.015});
  const bodyMesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),facade);bodyMesh.position.y=h/2;bodyMesh.castShadow=true;bodyMesh.receiveShadow=true;g.add(bodyMesh);cameraOccluders.push(bodyMesh);
  box(w+.16,.28,d+.16,mats.dark,0,h+.14,0,g);
  // Real 3D architectural depth: parapets, entrance portals, shopfronts and balconies.
