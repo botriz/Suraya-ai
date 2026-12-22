@@ -219,7 +219,6 @@ function initAvatar(){
   canvas.addEventListener("pointermove",event=>{if(!profileDragging)return;profileYaw+=(event.clientX-profileLastX)*.012;profileLastX=event.clientX;});
   const stopDrag=()=>{profileDragging=false;};canvas.addEventListener("pointerup",stopDrag);canvas.addEventListener("pointercancel",stopDrag);canvas.addEventListener("lostpointercapture",stopDrag);
   canvas.addEventListener("wheel",event=>{event.preventDefault();camera.position.z=Math.max(4.6,Math.min(9,camera.position.z+Math.sign(event.deltaY)*.35));},{passive:false});
-  loadProfileHumanModel();
  }catch(error){const ctx=canvas.getContext("2d");if(ctx){ctx.fillStyle="#13283c";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#b8f5e8";ctx.font="14px sans-serif";ctx.fillText("پیش‌نمایش سه‌بعدی در این دستگاه در دسترس نیست",12,40);}}
 }
 async function regenerateAraProfileCharacter(profile){
@@ -279,6 +278,7 @@ for(const id of [...fields,"showAchievements","showActivity","showBusiness","red
 async function loadProfile(){
  const data=await get("/game/profile");paintProfile(data.profile);
  $("loginGate").style.display="none";status("loginStatus","پروفایل بارگذاری شد.");
+ loadProfileHumanModel().catch(error=>console.warn("Profile character generation will use its fallback.",error));
 }
 $("loginBtn").addEventListener("click",async()=>{
  const button=$("loginBtn");button.disabled=true;status("loginStatus","در حال بازکردن خزانه و ایجاد نشست امن…");
