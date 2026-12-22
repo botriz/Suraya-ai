@@ -284,6 +284,9 @@ test("player and citizens use a generated rigged human GLB pipeline instead of r
   const config = JSON.parse(await readFile(new URL("../public/world/characters/suraya-player.json", import.meta.url), "utf8"));
   assert.equal(config.kind, "ara-character");
   assert.equal(config.preset, "The Adventurer");
+  assert.equal(config.params.faceShapes, true);
+  assert.equal(config.params.speechShapes, true);
+  assert.equal(config.params.faceBones, true);
   const workflow = await readFile(new URL("../.github/workflows/generate-human-character-assets.yml", import.meta.url), "utf8");
   for (const token of ["ara3d@0.28.0", "--detail medium", "--animations idle,walk,run,jump,sit_idle,talk_gestures,wave", "--random 100-103", "contents: write", "suraya-human.glb", "manifest.json", "inspectGlb(", "skins=", "jump_start", "talk_gestures", "look_around"]) {
     assert.ok(workflow.includes(token), `Missing reproducible human asset generation step: ${token}`);
@@ -309,6 +312,7 @@ test("published Suraya human character bundle contains real skinned GLB models a
   const root = new URL("../public/world/assets/characters/", import.meta.url);
   const manifest = JSON.parse(await readFile(new URL("manifest.json", root), "utf8"));
   assert.equal(manifest.generator, "Ara 3D Gen 0.28.0");
+  assert.ok(manifest.version === 1 || manifest.version === 2);
   assert.ok(Array.isArray(manifest.citizens) && manifest.citizens.length >= 4);
   const inspect = async (file, requiredClips) => {
     const data = await readFile(new URL(file, root));
