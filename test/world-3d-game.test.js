@@ -209,7 +209,7 @@ test("third-person character controls provide full mobile, keyboard, camera and 
 test("3D city uses a lightweight atmospheric sky with horizon-matched fog", () => {
   for (const token of [
     "function createAtmosphericSky()",
-    "1024; c.height=512",
+    "c.width=1024;c.height=512",
     "THREE.EquirectangularReflectionMapping",
     "sky.addColorStop(0",
     "sky.addColorStop(1",
