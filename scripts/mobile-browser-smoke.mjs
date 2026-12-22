@@ -89,6 +89,7 @@ const gameplayHumanAssets = await page.evaluate(() => window.__surayaHumanAssetS
 await page.goto('http://127.0.0.1:10000/world/profile.html?mobile-smoke=1', { waitUntil: 'domcontentloaded', timeout: 60000 });
 await page.waitForSelector('#avatarStage', { timeout: 30000 });
 await page.waitForSelector('#loginGate', { timeout: 30000 });
+await page.waitForFunction(() => window.__surayaProfileReady === true, undefined, { timeout: 30000 });
 for (const tab of ['overview', 'character', 'achievements', 'career', 'collection', 'social', 'services', 'privacy']) {
   const button = page.locator(`.navitem[data-tab="${tab}"]`);
   if (!(await button.count())) throw new Error(`Profile tab missing: ${tab}`);
