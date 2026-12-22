@@ -244,3 +244,13 @@ test("nearby citizens subtly orient their heads toward the player", () => {
     "THREE.MathUtils.clamp(relativeLook,-.5,.5)*attention*.65"
   ]) assert.ok(html.includes(token), `Missing proximity-aware citizen attention: ${token}`);
 });
+
+test("players can open clearly labeled scripted conversations with nearby virtual citizens", () => {
+  for (const token of [
+    'showSheet("گفت‌وگو با شهروند مجازی","")',
+    "npcs.map(n=>({n,distance:",
+    "citizen.distance<=3.8",
+    "این شهروند یک شخصیت شبیه‌سازی‌شده است",
+    "برای رسیدن به میدان مرکزی از مسیر پیاده‌روهای اصلی برو"
+  ]) assert.ok(html.includes(token), `Missing virtual citizen conversation behavior: ${token}`);
+});
