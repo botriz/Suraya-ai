@@ -100,7 +100,7 @@ function building(x,z,w,d,h,kind=0){
  const colors=["#d6c6a9","#9eabb0","#b98565","#d8d2c4","#718a91","#c3b89e"];
  const canvas=document.createElement("canvas");canvas.width=512;canvas.height=512;
  const ctx=canvas.getContext("2d");ctx.fillStyle=colors[kind%colors.length];ctx.fillRect(0,0,512,512);
- // Procedural architectural surface: full-resolution masonry, mineral grain and restrained weathering.
+ // Fine masonry grain, vertical joints and subtle weathering: full-resolution procedural architectural surface.
  let noise=Math.abs(x*31+z*17+kind*101)+1;
  for(let i=0;i<14500;i++){
   noise=(noise*1664525+1013904223)>>>0;const px=noise%512;
@@ -125,7 +125,7 @@ function building(x,z,w,d,h,kind=0){
   ctx.fillStyle="rgba(226,215,192,.9)";ctx.fillRect(xx-6,yy+hh+4,ww+12,5);
   if((row+col+kind)%4===0){ctx.fillStyle="rgba(232,185,119,.18)";ctx.fillRect(xx+7,yy+hh*.68,ww-14,hh*.2)}
  }
- // Floor slabs, subtle vertical joints and rain streaks add scale without a stylized outline.
+ // Floor bands and facade corner trim, with subtle vertical joints and rain streaks, add scale without a stylized outline.
  for(let y=0;y<512;y+=Math.max(64,Math.floor(512/(rows+1)))){
   ctx.fillStyle="rgba(247,239,220,.2)";ctx.fillRect(0,y,512,4);
   ctx.fillStyle="rgba(28,35,37,.11)";ctx.fillRect(0,y+4,512,2);
