@@ -5,8 +5,20 @@ const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ ...devices['iPhone 13'], reducedMotion: 'reduce' });
 const page = await context.newPage();
 const errors = [];
+const warnings = [];
 page.on('pageerror', error => errors.push(error.message));
-page.on('console', message => { if (message.type() === 'error') errors.push(message.text() + (message.location()?.url ? ' @ ' + message.location().url : '')); });
+page.on('console', message => {
+  if (message.type() !== 'error') return;
+  const detail = message.text() + (message.location()?.url ? ' @ ' + message.location().url : '');
+  // The standalone CI server has no production database. The residents endpoint
+  // intentionally returns 503 in that environment; the 3D client must still boot
+  // and remain interactive when optional live data is unavailable.
+  if (/503/.test(detail) && /\/api\/world\/v1\/game\/residents/.test(detail)) {
+    warnings.push('Optional residents API unavailable in standalone smoke environment');
+    return;
+  }
+  errors.push(detail);
+});
 await page.goto('http://127.0.0.1:10000/world/play.html?mobile-smoke=1', { waitUntil: 'domcontentloaded', timeout: 60000 });
 await page.waitForSelector('#game canvas', { timeout: 30000 });
 await page.waitForTimeout(5000);
@@ -45,5 +57,5 @@ await page.mouse.down();
 await page.mouse.move(joyX + 28, joyY, { steps: 4 });
 await page.mouse.up();
 if (errors.length) throw new Error('Browser errors: ' + errors.join(' | '));
-await fs.writeFile('artifacts/suraya-mobile-smoke.json', JSON.stringify({ ok: true, viewport: dimensions, canvas, touchControls: ['joystick', 'camera-look', 'drawer', 'camera-mode', 'run', 'crouch', 'jump', 'interact'], browserErrors: errors }, null, 2));
+await fs.writeFile('artifacts/suraya-mobile-smoke.json', JSON.stringify({ ok: true, viewport: dimensions, canvas, touchControls: ['joystick', 'camera-look', 'drawer', 'camera-mode', 'run', 'crouch', 'jump', 'interact'], browserErrors: errors, environmentWarnings: warnings }, null, 2));
 await browser.close();
