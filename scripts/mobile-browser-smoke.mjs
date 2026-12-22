@@ -81,6 +81,20 @@ await page.mouse.move(joyX, joyY);
 await page.mouse.down();
 await page.mouse.move(joyX + 28, joyY, { steps: 4 });
 await page.mouse.up();
+const gameplayHumanAssets = await page.evaluate(() => window.__surayaHumanAssetStatus || null);
+await page.goto('http://127.0.0.1:10000/world/profile.html?mobile-smoke=1', { waitUntil: 'domcontentloaded', timeout: 60000 });
+await page.waitForSelector('#avatarStage', { timeout: 30000 });
+await page.waitForSelector('#loginGate', { timeout: 30000 });
+for (const tab of ['overview', 'character', 'achievements', 'career', 'collection', 'social', 'services', 'privacy']) {
+  const button = page.locator(`.navitem[data-tab="${tab}"]`);
+  if (!(await button.count())) throw new Error(`Profile tab missing: ${tab}`);
+  await button.tap();
+  if (!(await page.locator(`#tab-${tab}`).evaluate(el => el.classList.contains('active')))) throw new Error(`Profile tab did not open: ${tab}`);
+}
+const profileDimensions = await page.evaluate(() => ({ width: innerWidth, scrollWidth: document.documentElement.scrollWidth, height: innerHeight, scrollHeight: document.documentElement.scrollHeight }));
+if (profileDimensions.scrollWidth > profileDimensions.width + 1) throw new Error('Horizontal overflow on mobile profile');
+await page.screenshot({ path: 'artifacts/suraya-mobile-profile.png', fullPage: true });
+const profileCharacter = await page.evaluate(() => window.__surayaProfileCharacterStatus || null);
 if (errors.length) throw new Error('Browser errors: ' + errors.join(' | '));
-await fs.writeFile('artifacts/suraya-mobile-smoke.json', JSON.stringify({ ok: true, viewport: dimensions, canvas, touchControls: ['joystick', 'camera-look', 'drawer', 'camera-mode', 'run', 'crouch', 'jump', 'interact'], browserErrors: errors, environmentWarnings: warnings, humanAssets: await page.evaluate(() => window.__surayaHumanAssetStatus || null) }, null, 2));
+await fs.writeFile('artifacts/suraya-mobile-smoke.json', JSON.stringify({ ok: true, viewport: dimensions, profileViewport: profileDimensions, canvas, touchControls: ['joystick', 'camera-look', 'drawer', 'camera-mode', 'run', 'crouch', 'jump', 'interact'], profileTabs: ['overview', 'character', 'achievements', 'career', 'collection', 'social', 'services', 'privacy'], browserErrors: errors, environmentWarnings: warnings, humanAssets: gameplayHumanAssets, profileCharacter }, null, 2));
 await browser.close();
