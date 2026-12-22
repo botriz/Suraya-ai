@@ -1,13 +1,14 @@
 import * as THREE from "three";
 import {GLTFLoader} from "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js";
 import {clone as cloneSkeleton} from "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/SkeletonUtils.js";
+import {createAraCharacter} from "./character-builder.js";
 
 const $ = id => document.getElementById(id);
 const encoder = new TextEncoder();
 let sessionToken = sessionStorage.getItem("surayaGameSessionToken") || null;
 let currentProfile = null;
 let renderer = null, scene = null, camera = null, avatarRoot = null, companionRoot = null;
-let humanModelTemplate=null,humanModelMixer=null,humanModelAction=null,araCharacterApi=null,araActiveCharacter=null,araBuildSequence=0,profileYaw=0,profileDragging=false,profileLastX=0;
+let humanModelTemplate=null,humanModelMixer=null,humanModelAction=null,araCharacterEnabled=false,araActiveCharacter=null,araBuildSequence=0,profileYaw=0,profileDragging=false,profileLastX=0;
 let profileDirty = false;
 const defaults = {
  displayName:"شهروند ثریا",biography:"",avatarStyle:"traveler",bodyStyle:"athletic",hairStyle:"short",
@@ -221,28 +222,13 @@ function initAvatar(){
   loadProfileHumanModel();
  }catch(error){const ctx=canvas.getContext("2d");if(ctx){ctx.fillStyle="#13283c";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#b8f5e8";ctx.font="14px sans-serif";ctx.fillText("پیش‌نمایش سه‌بعدی در این دستگاه در دسترس نیست",12,40);}}
 }
-function araPresetFor(profile){
- const presets={traveler:"The Adventurer",artisan:"The Chef",guardian:"The Bodyguard",scholar:"The Doctor",ranger:"The Explorer",engineer:"The Road Worker"};
- return presets[profile.avatarStyle]||"The Adventurer";
-}
-function araOutfitFor(profile){
- const outfits={explorer:null,urban:"male_casualsuit01",artisan:"male_worksuit01",guardian:"male_elegantsuit01",scholar:"male_elegantsuit01",sport:"male_casualsuit04"};
- return outfits[profile.outfitStyle]??null;
-}
-function araCharacterInput(profile){
- const body={athletic:{muscle:.72,weight:.42},slim:{muscle:.3,weight:.27},strong:{muscle:.92,weight:.68},average:{muscle:.5,weight:.5}}[profile.bodyStyle]||{muscle:.65,weight:.45};
- const hair={short:"short01",long:"long01",curly:"afro01",tied:"ponytail01",shaved:"skin_cut"}[profile.hairStyle]||"short01";
- const params={name:profile.displayName||"Suraya Citizen",ageYears:27,muscle:body.muscle,weight:body.weight,hair,hairTint:profile.hairColor||"#20242b",hairColor:profile.hairColor||"#20242b",outfitTint:profile.outfitColor||"#233b57",outfitPattern:"solid",skin:"auto",eyes:"darkbrown",faceBones:true,faceShapes:true,speechShapes:true,rig:"game",animations:true};
- const outfit=araOutfitFor(profile);if(outfit)params.outfit=outfit;
- return {kind:"ara-character",version:1,preset:araPresetFor(profile),newFace:Number(profile.preferences?.faceSeed??1),params};
-}
 async function regenerateAraProfileCharacter(profile){
- if(!araCharacterApi||!scene)return false;
+ if(!araCharacterEnabled||!scene)return false;
  const sequence=++araBuildSequence;
  status("profileStatus","در حال ساخت چهره و بدن اختصاصی با مدل انسانی…");
  window.__surayaProfileCharacterStatus={status:"building",engine:"ara3d"};
  const mobile=matchMedia("(max-width:700px)").matches;
- const hero=await araCharacterApi.createCharacter(araCharacterInput(profile),{detail:mobile?"low":"medium",animations:["idle"]});
+ const hero=await createAraCharacter(profile,{detail:mobile?"low":"medium",animations:["idle"]});
  if(sequence!==araBuildSequence){hero.dispose?.();return false;}
  if(avatarRoot)scene.remove(avatarRoot);
  if(companionRoot){scene.remove(companionRoot);companionRoot=null;}
@@ -272,12 +258,10 @@ async function regenerateAraProfileCharacter(profile){
 }
 async function loadProfileHumanModel(){
  try{
-  const module=await import("https://cdn.jsdelivr.net/npm/ara3d@0.28.0/+esm");
-  if(typeof module.createCharacter!=="function")throw new Error("مولد شخصیت در دسترس نیست.");
-  araCharacterApi=module;
+  araCharacterEnabled=true;
   await regenerateAraProfileCharacter(currentProfile||defaults);
   return;
- }catch(error){console.warn("Ara character builder unavailable; loading the published human GLB fallback.",error);window.__surayaProfileCharacterStatus={status:"fallback-glb",engine:"published-glb"};araCharacterApi=null;}
+ }catch(error){console.warn("Ara character builder unavailable; loading the published human GLB fallback.",error);window.__surayaProfileCharacterStatus={status:"fallback-glb",engine:"published-glb"};araCharacterEnabled=false;}
  try{
   const loader=new GLTFLoader();
   const response=await fetch("/world/assets/characters/suraya-human.glb",{method:"HEAD",cache:"no-store"});
@@ -289,7 +273,7 @@ async function loadProfileHumanModel(){
   window.__surayaProfileCharacterStatus={status:"fallback-glb",engine:"published-glb",animations:gltf.animations?.map(clip=>clip.name)||[]};
  }catch(error){window.__surayaProfileCharacterStatus={status:"fallback-procedural",engine:"procedural"};console.warn("Profile human model unavailable; procedural preview remains active.",error);}
 }
-function updateAvatar(p){if(!scene)initAvatar();if(araCharacterApi){regenerateAraProfileCharacter(p).catch(error=>{console.warn("Character regeneration failed.",error);status("profileStatus","ساخت مدل جدید ناموفق بود؛ مدل قبلی حفظ شد.",true);});}else if(scene)buildAvatar(p);}
+function updateAvatar(p){if(!scene)initAvatar();if(araCharacterEnabled){regenerateAraProfileCharacter(p).catch(error=>{console.warn("Character regeneration failed.",error);araCharacterEnabled=false;status("profileStatus","مولد آنلاین موقتاً در دسترس نیست؛ پیش‌نمایش جایگزین حفظ می‌شود.",true);if(!humanModelTemplate)loadProfileHumanModel();});}else if(scene)buildAvatar(p);}
 function markDirty(){profileDirty=true;}
 for(const id of [...fields,"showAchievements","showActivity","showBusiness","reducedMotion","soundEffects"]){$(id)?.addEventListener("change",()=>{markDirty();if(fields.includes(id)){const p=readForm();updateAvatar(p);$("heroName").textContent=p.displayName;$("heroBio").textContent=p.biography;}});}
 async function loadProfile(){
