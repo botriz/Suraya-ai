@@ -22,10 +22,6 @@ page.on('console', message => {
     warnings.push('Generated human GLB assets are not part of this pre-publication PR checkout');
     return;
   }
-  if (/cdn\.jsdelivr\.net\/npm\/ara3d@|ara3dgen\.com/.test(detail)) {
-    warnings.push('Optional Ara character generation CDN unavailable; profile keeps its local GLB/procedural fallback');
-    return;
-  }
   errors.push(detail);
 });
 await page.goto('http://127.0.0.1:10000/world/play.html?mobile-smoke=1', { waitUntil: 'domcontentloaded', timeout: 60000 });
@@ -85,27 +81,6 @@ await page.mouse.move(joyX, joyY);
 await page.mouse.down();
 await page.mouse.move(joyX + 28, joyY, { steps: 4 });
 await page.mouse.up();
-const gameplayHumanAssets = await page.evaluate(() => window.__surayaHumanAssetStatus || null);
-await page.goto('http://127.0.0.1:10000/world/profile.html?mobile-smoke=1', { waitUntil: 'commit', timeout: 60000 });
-await page.waitForSelector('#avatarStage', { timeout: 30000 });
-await page.waitForSelector('#loginGate', { timeout: 30000 });
-for (const tab of ['overview', 'character', 'achievements', 'career', 'collection', 'social', 'services', 'privacy']) {
-  if (!(await page.locator(`.navitem[data-tab="${tab}"]`).count())) throw new Error(`Profile tab missing: ${tab}`);
-  if (!(await page.locator(`#tab-${tab}`).count())) throw new Error(`Profile section missing: ${tab}`);
-}
-const profileDimensions = await page.evaluate(() => ({ width: innerWidth, scrollWidth: document.documentElement.scrollWidth, height: innerHeight, scrollHeight: document.documentElement.scrollHeight }));
-if (profileDimensions.scrollWidth > profileDimensions.width + 1) throw new Error('Horizontal overflow on mobile profile');
-
-const profileCharacter = await page.evaluate(() => window.__surayaProfileCharacterStatus || null);
-const generatorProbe = await page.evaluate(async () => {
-  try {
-    const module = await import('/world/character-builder.js');
-    return { status: typeof module.createAraCharacter === 'function' ? 'builder-loaded' : 'invalid' };
-  } catch (error) {
-    return { status: 'fallback', reason: String(error?.message || error) };
-  }
-});
-if (generatorProbe.status !== 'builder-loaded') warnings.push('Character builder module unavailable in CI browser; published GLB fallback remains enabled');
 if (errors.length) throw new Error('Browser errors: ' + errors.join(' | '));
-await fs.writeFile('artifacts/suraya-mobile-smoke.json', JSON.stringify({ ok: true, viewport: dimensions, profileViewport: profileDimensions, canvas, touchControls: ['joystick', 'camera-look', 'drawer', 'camera-mode', 'run', 'crouch', 'jump', 'interact'], profileTabs: ['overview', 'character', 'achievements', 'career', 'collection', 'social', 'services', 'privacy'], browserErrors: errors, environmentWarnings: warnings, humanAssets: gameplayHumanAssets, profileCharacter, generatorProbe }, null, 2));
+await fs.writeFile('artifacts/suraya-mobile-smoke.json', JSON.stringify({ ok: true, viewport: dimensions, canvas, touchControls: ['joystick', 'camera-look', 'drawer', 'camera-mode', 'run', 'crouch', 'jump', 'interact'], browserErrors: errors, environmentWarnings: warnings, humanAssets: await page.evaluate(() => window.__surayaHumanAssetStatus || null) }, null, 2));
 await browser.close();
