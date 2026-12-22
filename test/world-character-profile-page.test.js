@@ -22,6 +22,11 @@ test("profile studio uses WebGL preview and valid JavaScript syntax",()=>{
  assert.match(js,/new THREE\.WebGLRenderer/);
  assert.match(js,/suraya-human\.glb/);
  assert.match(js,/new GLTFLoader\(\)/);
+ assert.match(js,/createCharacter\(araCharacterInput\(profile\)/);
+ assert.match(js,/hairTint/);
+ assert.match(js,/outfitTint/);
+ assert.match(js,/muscle:/);
+ assert.match(js,/The Adventurer/);
  assert.match(js,/cloneSkeleton\(humanModelTemplate\)/);
  assert.match(js,/careerMissions/);
  assert.match(js,/copyProfileLink/);
