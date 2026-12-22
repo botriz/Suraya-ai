@@ -26,11 +26,11 @@ const hasPublishedHumanAssets = await page.evaluate(async () => {
   return response.ok;
 });
 if (hasPublishedHumanAssets) {
-  await page.waitForFunction(() => window.__surayaHumanAssetStatus?.status === 'loaded', { timeout: 45000 });
+  await page.waitForFunction(() => window.__surayaHumanAssetStatus?.status === 'loaded', undefined, { timeout: 45000 });
   const characterStatus = await page.evaluate(() => window.__surayaHumanAssetStatus);
   if (characterStatus.citizens < 4) throw new Error('Generated human citizen variants did not load');
 } else {
-  await page.waitForFunction(() => ['fallback', 'loaded'].includes(window.__surayaHumanAssetStatus?.status), { timeout: 15000 });
+  await page.waitForFunction(() => ['fallback', 'loaded'].includes(window.__surayaHumanAssetStatus?.status), undefined, { timeout: 15000 });
 }
 await page.waitForTimeout(5000);
 // First visits intentionally show a privacy-consent dialog. Decline optional analytics
