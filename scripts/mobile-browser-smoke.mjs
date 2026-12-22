@@ -86,7 +86,7 @@ await page.mouse.down();
 await page.mouse.move(joyX + 28, joyY, { steps: 4 });
 await page.mouse.up();
 const gameplayHumanAssets = await page.evaluate(() => window.__surayaHumanAssetStatus || null);
-await page.goto('http://127.0.0.1:10000/world/profile.html?mobile-smoke=1', { waitUntil: 'domcontentloaded', timeout: 60000 });
+await page.goto('http://127.0.0.1:10000/world/profile.html?mobile-smoke=1', { waitUntil: 'commit', timeout: 60000 });
 await page.waitForSelector('#avatarStage', { timeout: 30000 });
 await page.waitForSelector('#loginGate', { timeout: 30000 });
 await page.waitForFunction(() => window.__surayaProfileReady === true, undefined, { timeout: 30000 });
