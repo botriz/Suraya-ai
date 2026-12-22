@@ -267,6 +267,7 @@ test("player and citizens use a generated rigged human GLB pipeline instead of r
     'function fitHumanModel(',
     'function replaceCitizenVisual(',
     'loadHumanCharacterAssets();',
+    'window.__surayaHumanAssetStatus={status:"loaded",citizens:crowdCharacterSources.length',
     'heroProbe=await fetch(heroAssetUrl,{method:"HEAD",cache:"no-store"})',
     '/world/assets/characters/suraya-human.glb',
     '/world/assets/characters/manifest.json',
@@ -280,4 +281,14 @@ test("player and citizens use a generated rigged human GLB pipeline instead of r
   for (const token of ["ara3d@0.28.0", "--detail medium", "--animations idle,walk,run", "--random 100-103", "contents: write", "suraya-human.glb", "manifest.json", "inspectGlb(", "skins="]) {
     assert.ok(workflow.includes(token), `Missing reproducible human asset generation step: ${token}`);
   }
+});
+
+test("mobile browser smoke verifies generated human GLB assets when they are published", async () => {
+  const smoke = await readFile(new URL("../scripts/mobile-browser-smoke.mjs", import.meta.url), "utf8");
+  for (const token of [
+    "hasPublishedHumanAssets",
+    "window.__surayaHumanAssetStatus?.status === 'loaded'",
+    "characterStatus.citizens < 4",
+    "humanAssets: await page.evaluate"
+  ]) assert.ok(smoke.includes(token), `Missing real character asset browser verification: ${token}`);
 });
