@@ -1146,7 +1146,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit, env = proc
       const publicProfile={display_name:p.display_name,biography:p.biography,avatar_style:p.avatar_style,body_style:p.body_style,
         hair_style:p.hair_style,hair_color:p.hair_color,outfit_style:p.outfit_style,outfit_color:p.outfit_color,
         accent_color:p.accent_color,companion_style:p.companion_style,banner_style:p.banner_style,
-        level:p.level,city_role:p.city_role,public_id:p.public_id};
+        level:p.level,city_role:p.city_role,public_id:p.public_id,preferences:{faceSeed:Number(prefs.faceSeed??1)}};
       if(prefs.showAchievements===true){
         const claims=await pool.query("SELECT COUNT(*)::int AS completed FROM world_game_activity_claims WHERE citizen_id=$1 AND review_status='approved'",[p.citizen_id]);
         publicProfile.completed_missions=claims.rows[0]?.completed||0;

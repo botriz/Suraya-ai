@@ -7,9 +7,11 @@ const html=await readFile(new URL("../public/world/profile.html",import.meta.url
 const js=await readFile(new URL("../public/world/profile.js",import.meta.url),"utf8");
 const api=await readFile(new URL("../world/world-api.js",import.meta.url),"utf8");
 const server=await readFile(new URL("../server.js",import.meta.url),"utf8");
+const game=await readFile(new URL("../public/world/play.html",import.meta.url),"utf8");
+const builder=await readFile(new URL("../public/world/character-builder.js",import.meta.url),"utf8");
 
 test("profile studio is mobile-first and includes dedicated profile sections",()=>{
- for(const token of ['id="avatarStage"','data-tab="overview"','data-tab="character"','data-tab="achievements"','data-tab="services"','data-tab="privacy"','/world/play.html','/world/businesses.html'])assert.ok(html.includes(token),token);
+ for(const token of ['id="avatarStage"','data-tab="overview"','data-tab="character"','data-tab="achievements"','data-tab="career"','data-tab="collection"','data-tab="social"','data-tab="services"','data-tab="privacy"','/world/play.html','/world/businesses.html'])assert.ok(html.includes(token),token);
  assert.match(html,/@media\(max-width:560px\)/);
 });
 test("profile studio connects to authenticated profile endpoints and persists user-selected appearance",()=>{
@@ -17,9 +19,22 @@ test("profile studio connects to authenticated profile endpoints and persists us
  assert.match(api,/router\.get\("\/game\/profile"/);
  assert.match(api,/router\.patch\("\/game\/profile"/);
  assert.match(api,/router\.get\("\/game\/profiles\/:publicId"/);
+ assert.match(api,/preferences:\{faceSeed:Number\(prefs\.faceSeed\?\?1\)\}/);
 });
 test("profile studio uses WebGL preview and valid JavaScript syntax",()=>{
  assert.match(js,/new THREE\.WebGLRenderer/);
+ assert.match(js,/suraya-human\.glb/);
+ assert.match(js,/new GLTFLoader\(\)/);
+ assert.match(js,/createAraCharacter\(profile/);
+ assert.match(builder,/hairTint/);
+ assert.match(builder,/outfitTint/);
+ assert.match(builder,/muscle:/);
+ assert.match(builder,/The Adventurer/);
+ assert.match(html,/id="newFaceButton"/);
+ assert.match(builder,/newFace:/);
+ assert.match(js,/cloneSkeleton\(humanModelTemplate\)/);
+ assert.match(js,/careerMissions/);
+ assert.match(js,/copyProfileLink/);
  const result=spawnSync(process.execPath,["--check","--input-type=module"],{input:js,encoding:"utf8"});
  assert.equal(result.status,0,result.stderr||result.stdout);
 });

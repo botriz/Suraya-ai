@@ -75,6 +75,8 @@ body.first-person .look-zone{opacity:.42}
 import * as THREE from "three";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {clone as cloneSkeleton} from "three/addons/utils/SkeletonUtils.js";
+import {createAraCharacter} from "./character-builder.js";
+// The same saved character recipe powers the profile studio, public card and live player avatar.
 const $=id=>document.getElementById(id);document.body.classList.add("world-clean");
 const scene=new THREE.Scene();
 // Lightweight procedural atmospheric sky: horizon haze, zenith falloff and soft cloud layers.
@@ -466,14 +468,14 @@ function openResidents(){
 $("residentBtn").onclick=openResidents;
 loadCityResidents();
 
-let playerAnimationController=null,playerFaceMorphTargets=[],playerAirborne=false,playerJumpElapsed=0,playerLandingUntil=0;
+let playerAnimationController=null,playerFaceMorphTargets=[],playerAirborne=false,playerJumpElapsed=0,playerLandingUntil=0,playerHumanVisual=null,playerAraCharacter=null,playerAraBuildSequence=0;
 function collectHumanFaceMorphs(root){const targets=[];root.traverse(node=>{if(node.isMesh&&node.morphTargetDictionary&&node.morphTargetInfluences){const d=node.morphTargetDictionary;targets.push({influences:node.morphTargetInfluences,left:d.eyeBlinkLeft,right:d.eyeBlinkRight})}});return targets}
 function updateHumanFaceAnimation(targets,time,phase){const cycle=(time+phase)%5.1,blink=cycle<.16?1-Math.abs(cycle-.08)/.08:0;for(const target of targets){if(target.left!==undefined)target.influences[target.left]=blink;if(target.right!==undefined)target.influences[target.right]=blink}}
 function makeCharacterAnimationController(root,clips){
  const mixer=new THREE.AnimationMixer(root),actions={};
  for(const clip of clips||[]){
   const name=String(clip.name||"").toLowerCase().replace(/[^a-z0-9]+/g,"_");
-  const key=name.includes("jump_start")?"jumpStart":name.includes("jump")&&name.includes("air")?"jumpAir":name.includes("jump_land")?"jumpLand":name.includes("sit_idle")?"sit":name.includes("talk")&&name.includes("gestures")?"talk":name.includes("look_around")?"look":name.includes("wave")?"wave":name.includes("run")?"run":name.includes("walk")?"walk":name==="idle"||name.includes("idle")?"idle":null;
+  const key=name.includes("jump_start")?"jumpStart":name.includes("jump")&&name.includes("air")?"jumpAir":name.includes("jump_land")?"jumpLand":name.includes("jump")?"jumpAir":name.includes("sit_idle")?"sit":name.includes("talk")&&name.includes("gestures")?"talk":name.includes("look_around")?"look":name.includes("wave")?"wave":name.includes("run")?"run":name.includes("walk")?"walk":name==="idle"||name.includes("idle")?"idle":null;
   if(key&&!actions[key]){const action=mixer.clipAction(clip),oneShot=key==="jumpStart"||key==="jumpLand";action.setLoop(oneShot?THREE.LoopOnce:THREE.LoopRepeat,oneShot?1:Infinity);if(oneShot)action.clampWhenFinished=true;actions[key]=action;}
  }
  const first=actions.idle||actions.walk||Object.values(actions)[0]||null;
@@ -514,11 +516,13 @@ async function loadHumanCharacterAssets(){
   const heroProbe=await fetch(heroAssetUrl,{method:"HEAD",cache:"no-store"});
   if(!heroProbe.ok)throw new Error("Generated hero GLB is not published yet");
   const hero=await loader.loadAsync(heroAssetUrl);
-  const heroVisual=fitHumanModel(hero,2.08);
-  body.visible=false;player.add(heroVisual);
-  player.userData.avatarFingerprint="suraya-human-player";
-  playerAnimationController=makeCharacterAnimationController(heroVisual,hero.animations);
-  playerFaceMorphTargets=collectHumanFaceMorphs(heroVisual);
+  if(!playerAraCharacter){
+   const heroVisual=fitHumanModel(hero,2.08);
+   body.visible=false;player.add(heroVisual);playerHumanVisual=heroVisual;
+   player.userData.avatarFingerprint="suraya-human-player";
+   playerAnimationController=makeCharacterAnimationController(heroVisual,hero.animations);
+   playerFaceMorphTargets=collectHumanFaceMorphs(heroVisual);
+  }
   const manifestResponse=await fetch("/world/assets/characters/manifest.json",{cache:"no-store"});
   if(!manifestResponse.ok)throw new Error("Character manifest unavailable");
   const manifest=await manifestResponse.json();
@@ -553,12 +557,29 @@ function encode64(buffer){let raw="";for(const b of new Uint8Array(buffer))raw+=
 async function readIdentityVault(){return new Promise((resolve,reject)=>{const req=indexedDB.open("suraya-identity-vault",1);req.onsuccess=()=>{const db=req.result;const tx=db.transaction("keys","readonly"),get=tx.objectStore("keys").get("primary");get.onsuccess=()=>{db.close();resolve(get.result||null)};get.onerror=()=>{db.close();reject(get.error)}};req.onerror=()=>reject(req.error)})}
 async function unlockIdentity(password,vault){if(!vault)throw Error("خزانه هویت پیدا نشد؛ ابتدا هویت دیجیتال بسازید.");const base=await crypto.subtle.importKey("raw",encoder.encode(password),"PBKDF2",false,["deriveKey"]),aes=await crypto.subtle.deriveKey({name:"PBKDF2",salt:decode64(vault.salt),iterations:vault.iterations,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]),pkcs8=await crypto.subtle.decrypt({name:"AES-GCM",iv:decode64(vault.iv)},aes,decode64(vault.ciphertext));const key=await crypto.subtle.importKey("pkcs8",pkcs8,{name:"Ed25519"},false,["sign"]),probe=encoder.encode("Suraya identity vault key-pair check"),sig=await crypto.subtle.sign({name:"Ed25519"},key,probe),pub=await crypto.subtle.importKey("spki",decode64(vault.publicKey),{name:"Ed25519"},true,["verify"]);if(!await crypto.subtle.verify({name:"Ed25519"},pub,sig,probe))throw Error("رمز خزانه یا کلید هویت معتبر نیست.");return key}
 async function createOnlineSession(password){const vault=await readIdentityVault(),key=await unlockIdentity(password,vault),challengeResponse=await fetch("/api/world/v1/identity/challenge",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({publicKey:vault.publicKey,purpose:"game-session"})}),challenge=await challengeResponse.json();if(!challengeResponse.ok)throw Error(challenge.error||"ساخت چالش هویت ناموفق بود.");const challengeBytes=decode64(challenge.challenge),canonical=JSON.stringify({protocol:"SURAYA-ID-V1",purpose:"game-session",payload:{}}),digest=await crypto.subtle.digest("SHA-256",encoder.encode(canonical)),prefix=encoder.encode("SURAYA-ID-V1\0"),message=new Uint8Array(prefix.length+challengeBytes.length+digest.byteLength);message.set(prefix);message.set(challengeBytes,prefix.length);message.set(new Uint8Array(digest),prefix.length+challengeBytes.length);const signature=await crypto.subtle.sign({name:"Ed25519"},key,message),response=await fetch("/api/world/v1/game/session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({challengeId:challenge.challengeId,challenge:challenge.challenge,signature:encode64(signature)})}),result=await response.json();if(!response.ok)throw Error(result.error||"ورود آنلاین ناموفق بود.");return result}
+async function applyGeneratedPlayerAppearance(profileData){
+ const sequence=++playerAraBuildSequence;
+ const mobile=matchMedia("(max-width:700px)").matches;
+ const character=await createAraCharacter(profileData,{detail:mobile?"low":"medium",animations:["idle","walk","run","jump","sit_idle","talk_gestures","wave"]});
+ if(sequence!==playerAraBuildSequence){character.dispose?.();return false;}
+ const visual=character.scene;visual.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(visual),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+ const scale=2.08/Math.max(size.y,.001);visual.scale.setScalar(scale);visual.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+ if(playerHumanVisual)player.remove(playerHumanVisual);
+ if(playerAraCharacter)playerAraCharacter.dispose?.();
+ playerAraCharacter=character;playerHumanVisual=visual;body.visible=false;player.add(visual);
+ player.userData.avatarFingerprint="suraya-profile-human-"+String(profileData.public_id||"citizen");
+ playerAnimationController=makeCharacterAnimationController(visual,character.animations);
+ playerFaceMorphTargets=collectHumanFaceMorphs(visual);
+ return true;
+}
 async function loadMyAppearance(){
  if(!onlineToken)return;
  try{
   const response=await fetch("/api/world/v1/game/profile",{headers:{"Authorization":"Bearer "+onlineToken},cache:"no-store"});
   const data=await response.json();if(!response.ok||!data.profile)return;
   const p=data.profile;
+  try{await applyGeneratedPlayerAppearance(p);}catch(error){console.warn("Could not rebuild the player's parametric avatar; keeping the published GLB.",error);}
   playerMaterials.coat.color.set(p.outfit_color||"#263e58");
   playerMaterials.pants.color.set(p.outfit_color||"#26334a");
   playerMaterials.hair.color.set(p.hair_color||"#30313c");
@@ -679,7 +700,7 @@ function drawMini(){const c=$("mini"),ctx=c.getContext("2d"),scale=.285;ctx.clea
 const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;for(const m of interactables){m.group.position.y=Math.sin(t*1.5+m.data.x)*.16;m.orb.rotation.y+=dt*.8;m.orb.rotation.x+=dt*.3}for(const n of npcs){let dx=0,dz=0,speed=0;if(n.route?.length){if((n.pauseRemaining||0)>0){n.pauseRemaining=Math.max(0,n.pauseRemaining-dt);speed=0}else{const target=n.route[n.routeIndex%n.route.length];dx=target.x-n.mesh.position.x;dz=target.z-n.mesh.position.z;const distance=Math.hypot(dx,dz),step=Math.min(distance,(n.pace||.9)*dt);if(distance>.001){n.mesh.position.x+=dx/distance*step;n.mesh.position.z+=dz/distance*step;speed=step/Math.max(dt,.001);n.mesh.rotation.y=Math.atan2(dx,dz)}if(distance<=step+.06){n.routeIndex=(n.routeIndex+1)%n.route.length;n.pauseRemaining=1.1+Math.abs(Math.sin(n.phase||0))*1.1}}}else{const orbit=n.radius??3,targetX=n.origin.x+Math.sin(t*.38+n.phase)*orbit,targetZ=n.origin.z+Math.cos(t*.32+n.phase)*orbit;dx=targetX-n.mesh.position.x;dz=targetZ-n.mesh.position.z;speed=Math.hypot(dx,dz)/Math.max(dt,.001);n.mesh.position.x=targetX;n.mesh.position.z=targetZ;n.mesh.rotation.y=Math.atan2(dx,dz)}n.walkPhase=(n.walkPhase||0)+dt*(2.2+Math.min(speed,2)*2.2);const gait=Math.sin(n.walkPhase),walk=THREE.MathUtils.clamp(speed/1.1,0,1),joints=n.mesh.userData.limbs,motion=n.mesh.userData.motion;n.mesh.position.y=n.animationController?0:Math.abs(Math.sin(n.walkPhase*2))*.045*walk+Math.sin(t*.9+n.phase)*.012*(1-walk);if(joints){joints.legs.forEach((limb,i)=>limb.rotation.x=gait*(i===0?-.34:.34)*walk);joints.arms.forEach((limb,i)=>limb.rotation.x=gait*(i===0?.24:-.24)*walk);joints.knees?.forEach((joint,i)=>joint.rotation.x=Math.max(0,gait*(i===0?.42:-.42))*walk);joints.elbows?.forEach((joint,i)=>joint.rotation.x=.1+Math.max(0,gait*(i===0?-.2:.2))*walk);const playerDx=player.position.x-n.mesh.position.x,playerDz=player.position.z-n.mesh.position.z,playerDistance=Math.hypot(playerDx,playerDz),relativeLook=Math.atan2(Math.sin(Math.atan2(playerDx,playerDz)-n.mesh.rotation.y),Math.cos(Math.atan2(playerDx,playerDz)-n.mesh.rotation.y)),attention=THREE.MathUtils.clamp(1-playerDistance/9,0,1);joints.head.rotation.y=Math.sin(t*.42+n.phase)*.08+THREE.MathUtils.clamp(relativeLook,-.5,.5)*attention*.65;joints.head.rotation.x=Math.sin(n.walkPhase*.5)*.025*walk+attention*.035;}if(n.animationController){const socialMode=Math.floor((t+(n.phase||0)*2.7)/2.4)%3,idleAction=socialMode===0?"look":socialMode===1?"talk":"wave",desiredAction=(n.socialUntil||0)>t?"talk":speed>.12?"walk":idleAction;setCharacterAnimation(n.animationController,desiredAction);n.animationController.mixer.update(dt);updateHumanFaceAnimation(n.faceMorphTargets,t,n.phase||0)}if(motion){const breath=Math.sin(t*1.65+n.phase)*.5+.5;motion.torso.rotation.z=Math.sin(n.walkPhase)*.035*walk;motion.hips.rotation.z=-Math.sin(n.walkPhase)*.025*walk;motion.chest.scale.y=.28*(1+breath*.018);const blinkClock=(t+(motion.blinkPhase||0))%4.7,blink=blinkClock<.18?Math.max(.08,Math.abs(blinkClock-.09)/.09):1;if(motion.faceParts?.length){for(let eye=0;eye<2;eye++){const parts=motion.faceParts.slice(eye*4,eye*4+3);if(parts[0])parts[0].scale.y=.78*blink;if(parts[1])parts[1].scale.y=blink;if(parts[2])parts[2].scale.y=blink}}}}for(const avatar of remotePlayers.values()){avatar.group.position.x=THREE.MathUtils.lerp(avatar.group.position.x,avatar.targetX,.18);avatar.group.position.z=THREE.MathUtils.lerp(avatar.group.position.z,avatar.targetZ,.18);avatar.group.rotation.y=avatar.targetHeading}for(let i=pickups.length-1;i>=0;i--){const g=pickups[i];g.rotation.y+=dt*1.8;g.position.y=1.15+Math.sin(t*2+i)*.22;if(g.position.distanceTo(player.position.clone().add(new THREE.Vector3(0,1,0)))<1.6){scene.remove(g);pickups.splice(i,1);shards++;$("shards").textContent=shards;toast("یک نور تزئینی پیدا کردی؛ فقط آیتم آزمایشی بازی.")}}
 const gamepad=readGamepad();const forward=isSitting?0:(heldKeys.has("w")||heldKeys.has("arrowup")?1:0)+(heldKeys.has("s")||heldKeys.has("arrowdown")?-1:0)-joy.y-(gamepad?.y||0);const side=isSitting?0:(heldKeys.has("a")||heldKeys.has("arrowleft")?-1:0)+(heldKeys.has("d")||heldKeys.has("arrowright")?1:0)+joy.x+(gamepad?.x||0);if(gamepad){yaw-=gamepad.rx*.045;pitch=THREE.MathUtils.clamp(pitch+gamepad.ry*.035,-.12,1.05)}
 const input=Math.hypot(forward,side),moving=input>.08;
-if(playerAnimationController){if(playerJumpStarted){playerAirborne=true;playerJumpElapsed=0;playerJumpStarted=false}let desiredPlayerAction;if(playerAirborne&&!onGround){playerJumpElapsed+=dt;desiredPlayerAction=playerJumpElapsed<.32?"jumpStart":"jumpAir"}else if(playerAirborne&&onGround){playerAirborne=false;playerLandingUntil=t+.42;desiredPlayerAction="jumpLand"}else if(t<playerLandingUntil)desiredPlayerAction="jumpLand";else desiredPlayerAction=isSitting?"sit":moving?(controlState.running||heldKeys.has("shift")||gamepad?.sprint?"run":"walk"):"idle";setCharacterAnimation(playerAnimationController,desiredPlayerAction);playerAnimationController.mixer.update(dt);updateHumanFaceAnimation(playerFaceMorphTargets,t,avatarSeed*.013)}
+if(playerAnimationController){if(playerJumpStarted){playerAirborne=true;playerJumpElapsed=0;playerJumpStarted=false}let desiredPlayerAction;if(playerAirborne&&!onGround){playerJumpElapsed+=dt;desiredPlayerAction=playerJumpElapsed<.32?"jumpStart":"jumpAir"}else if(playerAirborne&&onGround){playerAirborne=false;playerLandingUntil=t+.42;desiredPlayerAction="jumpLand"}else if(t<playerLandingUntil)desiredPlayerAction="jumpLand";else desiredPlayerAction=isSitting?"sit":moving?(controlState.running||heldKeys.has("shift")||gamepad?.sprint?"run":"walk"):"idle";setCharacterAnimation(playerAnimationController,desiredPlayerAction);playerAnimationController.mixer.update(dt);playerAraCharacter?.update?.(dt);updateHumanFaceAnimation(playerFaceMorphTargets,t,avatarSeed*.013)}
 if(isSitting){body.scale.y=1;body.position.y=0;legs[0].rotation.x=-1.15;legs[1].rotation.x=-1.15;armL.rotation.x=-.35;armR.rotation.x=-.35}
 else{
  const f=moving?forward/Math.max(1,input):0,s=moving?side/Math.max(1,input):0;

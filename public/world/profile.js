@@ -1,10 +1,14 @@
 import * as THREE from "three";
+import {GLTFLoader} from "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js";
+import {clone as cloneSkeleton} from "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/SkeletonUtils.js";
+import {createAraCharacter} from "./character-builder.js";
 
 const $ = id => document.getElementById(id);
 const encoder = new TextEncoder();
 let sessionToken = sessionStorage.getItem("surayaGameSessionToken") || null;
 let currentProfile = null;
 let renderer = null, scene = null, camera = null, avatarRoot = null, companionRoot = null;
+let humanModelTemplate=null,humanModelMixer=null,humanModelAction=null,araCharacterEnabled=false,araActiveCharacter=null,araBuildSequence=0,profileYaw=0,profileDragging=false,profileLastX=0;
 let profileDirty = false;
 const defaults = {
  displayName:"شهروند ثریا",biography:"",avatarStyle:"traveler",bodyStyle:"athletic",hairStyle:"short",
@@ -61,7 +65,7 @@ async function establishSession(password){
 const fields=["displayName","biography","avatarStyle","bodyStyle","hairStyle","hairColor","outfitStyle","outfitColor","accentColor","companionStyle","bannerStyle","profileVisibility"];
 function readForm(){
  const value={};for(const key of fields)value[key]=$(key).value;
- value.preferences={showAchievements:$("showAchievements").checked,showActivity:$("showActivity").checked,showBusiness:$("showBusiness").checked,reducedMotion:$("reducedMotion").checked,soundEffects:$("soundEffects").checked};
+ value.preferences={showAchievements:$("showAchievements").checked,showActivity:$("showActivity").checked,showBusiness:$("showBusiness").checked,reducedMotion:$("reducedMotion").checked,soundEffects:$("soundEffects").checked,faceSeed:Number(currentProfile?.preferences?.faceSeed??1)};
  return value;
 }
 function fillForm(p){
@@ -85,6 +89,12 @@ function paintProfile(raw){
  $("heroName").textContent=name;$("heroBio").textContent=p.biography||"شهروند جهان ثریا · در حال ساخت مسیر زندگی دیجیتال";
  $("heroLevel").textContent="سطح "+(p.level||1);$("heroRole").textContent=p.city_role||"شهروند";$("heroId").textContent="شناسه "+(p.public_id||"مستعار");
  $("statLevel").textContent=p.level??"—";$("statXp").textContent=p.total_xp??"—";$("statMissions").textContent=p.completed_missions??0;$("statBuilds").textContent=p.placed_buildings??0;
+ for(const [id,value] of [["careerLevel",p.level??"—"],["careerXp",p.total_xp??"—"],["careerMissions",p.completed_missions??0],["careerBuilds",p.placed_buildings??0]])if($(id))$(id).textContent=value;
+ if($("socialAlias"))$("socialAlias").textContent="شناسهٔ "+(p.public_id||"مستعار");
+ if($("socialVisibility"))$("socialVisibility").textContent=p.profile_visibility==="public"?"پروفایل عمومی":"پروفایل خصوصی";
+ const publicUrl=p.public_id?new URL("/world/citizen.html?id="+encodeURIComponent(p.public_id),location.origin).toString():"";
+ if($("publicProfileLink")){$("publicProfileLink").href=publicUrl;$("publicProfileLink").hidden=p.profile_visibility!=="public"||!publicUrl;}
+ if($("copyProfileLink")){$("copyProfileLink").disabled=p.profile_visibility!=="public"||!publicUrl;$("copyProfileLink").dataset.url=publicUrl;}
  $("summaryPending").textContent=p.pending_missions??0;$("summaryBuilds").textContent=p.placed_buildings??0;$("summaryRole").textContent=p.city_role||"شهروند";
  const prog=p.progress||{};const current=Number(prog.currentLevelXp||0),next=Number(prog.nextLevelXp||0);
  $("progressText").textContent="سطح "+(p.level||1)+" · "+(p.total_xp||0)+" امتیاز تجربهٔ تأییدشده";
@@ -120,35 +130,59 @@ function buildAvatar(p){
  if(avatarRoot)scene.remove(avatarRoot);
  if(companionRoot){scene.remove(companionRoot);companionRoot=null;}
  avatarRoot=new THREE.Group();scene.add(avatarRoot);
- const skin=makeMaterial(0xd5a47f,.78),hair=makeMaterial(p.hairColor||"#d7dce7",.42),cloth=makeMaterial(p.outfitColor||"#172b43",.62),accent=makeMaterial(p.accentColor||"#77e6d1",.32,.25),dark=makeMaterial(0x101827,.65),eye=makeMaterial(0x162b39,.35);
- const scale=p.bodyStyle==="slim"?.88:p.bodyStyle==="strong"?1.14:p.bodyStyle==="average"?.98:1;
- const torso=mesh(new THREE.CapsuleGeometry(.36*scale,.72*scale,5,10),cloth,avatarRoot,0,1.42,0);torso.scale.set(1,.95,0.68);
- mesh(new THREE.SphereGeometry(.19,18,14),skin,avatarRoot,0,2.08,0);
- const neck=mesh(new THREE.CylinderGeometry(.09,.1,.16,12),skin,avatarRoot,0,1.99,0);
- const face=mesh(new THREE.SphereGeometry(.185,24,18),skin,avatarRoot,0,2.27,0);face.scale.set(.84,1.08,.88);
- mesh(new THREE.SphereGeometry(.195,18,10,0,Math.PI*2,0,Math.PI*.48),hair,avatarRoot,0,2.32,-.015);
- if(p.hairStyle==="long"||p.hairStyle==="tied"){
-  const h=mesh(new THREE.CapsuleGeometry(.065,.34,4,8),hair,avatarRoot,.14,2.12,-.06);h.rotation.z=-.1;
- }else if(p.hairStyle==="curly"){
-  for(let i=0;i<5;i++)mesh(new THREE.SphereGeometry(.07,10,8),hair,avatarRoot,(i-2)*.07,2.42,-.01);
- }else if(p.hairStyle==="shaved"){hair.color.set(0x4d5360);}
- for(const x of [-.072,.072])mesh(new THREE.SphereGeometry(.018,8,6),eye,avatarRoot,x,2.29,.155);
- mesh(new THREE.CapsuleGeometry(.045,.15,4,8),skin,avatarRoot,0,2.19,.17);
- const armGeo=new THREE.CapsuleGeometry(.085,.55,4,8),legGeo=new THREE.CapsuleGeometry(.105,.62,4,8);
- for(const side of [-1,1]){
-  const arm=mesh(armGeo,cloth,avatarRoot,side*.34,1.48,0);arm.rotation.z=side*-.12;
-  mesh(new THREE.SphereGeometry(.075,10,8),skin,avatarRoot,side*.37,1.12,.01);
-  const leg=mesh(legGeo,dark,avatarRoot,side*.14,.55,0);leg.rotation.z=side*.02;
-  mesh(new THREE.BoxGeometry(.2,.1,.34),accent,avatarRoot,side*.14,.12,.08);
-  const shoulder=mesh(new THREE.SphereGeometry(.12,12,10),accent,avatarRoot,side*.32,1.78,0);shoulder.scale.set(1,.65,1);
- }
- mesh(new THREE.BoxGeometry(.39,.07,.07),accent,avatarRoot,0,1.7,.24);
- if(p.avatarStyle==="guardian"){
-  const cape=mesh(new THREE.ConeGeometry(.34,.75,4),accent,avatarRoot,0,1.2,-.25);cape.rotation.x=Math.PI;
- } else if(p.avatarStyle==="engineer"){
-  mesh(new THREE.BoxGeometry(.28,.11,.08),accent,avatarRoot,0,1.48,.24);
- } else if(p.avatarStyle==="scholar"){
-  mesh(new THREE.CylinderGeometry(.19,.21,.08,18),accent,avatarRoot,0,2.48,0);
+ humanModelMixer=null;humanModelAction=null;
+ if(humanModelTemplate){
+  const visual=cloneSkeleton(humanModelTemplate);
+  const bounds=new THREE.Box3().setFromObject(visual),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+  const scale=2.12/Math.max(size.y,.001),bodyFactor=p.bodyStyle==="slim"?.9:p.bodyStyle==="strong"?1.1:p.bodyStyle==="average"?.98:1;
+  visual.scale.set(scale*bodyFactor,scale,scale*bodyFactor);
+  visual.position.set(-center.x*scale*bodyFactor,-bounds.min.y*scale,-center.z*scale*bodyFactor);
+  const skinTone=new THREE.Color(0xd5a47f);
+  visual.traverse(object=>{
+   if(!object.isMesh)return;
+   object.castShadow=true;object.receiveShadow=true;
+   const materials=Array.isArray(object.material)?object.material:[object.material];
+   for(const material of materials){
+    if(!material)continue;
+    material.color=material.color?.clone?.()||new THREE.Color(0xffffff);
+    const key=String(material.name||object.name||"").toLowerCase();
+    if(/hair|beard|brow/.test(key))material.color.set(p.hairColor||defaults.hairColor);
+    else if(/cloth|shirt|jacket|pants|trouser|outfit|fabric/.test(key))material.color.set(p.outfitColor||defaults.outfitColor);
+    else if(/trim|accent|detail|accessor/.test(key))material.color.set(p.accentColor||defaults.accentColor);
+    material.needsUpdate=true;
+   }
+  });
+  avatarRoot.add(visual);
+  if(humanModelTemplate.animations?.length){
+   humanModelMixer=new THREE.AnimationMixer(visual);
+   const idle=humanModelTemplate.animations.find(clip=>/idle/i.test(clip.name))||humanModelTemplate.animations[0];
+   humanModelAction=humanModelMixer.clipAction(idle);humanModelAction.play();
+  }
+ }else{
+  const skin=makeMaterial(0xd5a47f,.78),hair=makeMaterial(p.hairColor||"#d7dce7",.42),cloth=makeMaterial(p.outfitColor||"#172b43",.62),accent=makeMaterial(p.accentColor||"#77e6d1",.32,.25),dark=makeMaterial(0x101827,.65),eye=makeMaterial(0x162b39,.35);
+  const scale=p.bodyStyle==="slim"?.88:p.bodyStyle==="strong"?1.14:p.bodyStyle==="average"?.98:1;
+  const torso=mesh(new THREE.CapsuleGeometry(.36*scale,.72*scale,5,10),cloth,avatarRoot,0,1.42,0);torso.scale.set(1,.95,0.68);
+  mesh(new THREE.SphereGeometry(.19,18,14),skin,avatarRoot,0,2.08,0);
+  mesh(new THREE.CylinderGeometry(.09,.1,.16,12),skin,avatarRoot,0,1.99,0);
+  const face=mesh(new THREE.SphereGeometry(.185,24,18),skin,avatarRoot,0,2.27,0);face.scale.set(.84,1.08,.88);
+  mesh(new THREE.SphereGeometry(.195,18,10,0,Math.PI*2,0,Math.PI*.48),hair,avatarRoot,0,2.32,-.015);
+  if(p.hairStyle==="long"||p.hairStyle==="tied"){const h=mesh(new THREE.CapsuleGeometry(.065,.34,4,8),hair,avatarRoot,.14,2.12,-.06);h.rotation.z=-.1;}
+  else if(p.hairStyle==="curly"){for(let i=0;i<5;i++)mesh(new THREE.SphereGeometry(.07,10,8),hair,avatarRoot,(i-2)*.07,2.42,-.01);}
+  else if(p.hairStyle==="shaved")hair.color.set(0x4d5360);
+  for(const x of [-.072,.072])mesh(new THREE.SphereGeometry(.018,8,6),eye,avatarRoot,x,2.29,.155);
+  mesh(new THREE.CapsuleGeometry(.045,.15,4,8),skin,avatarRoot,0,2.19,.17);
+  const armGeo=new THREE.CapsuleGeometry(.085,.55,4,8),legGeo=new THREE.CapsuleGeometry(.105,.62,4,8);
+  for(const side of [-1,1]){
+   const arm=mesh(armGeo,cloth,avatarRoot,side*.34,1.48,0);arm.rotation.z=side*-.12;
+   mesh(new THREE.SphereGeometry(.075,10,8),skin,avatarRoot,side*.37,1.12,.01);
+   const leg=mesh(legGeo,dark,avatarRoot,side*.14,.55,0);leg.rotation.z=side*.02;
+   mesh(new THREE.BoxGeometry(.2,.1,.34),accent,avatarRoot,side*.14,.12,.08);
+   const shoulder=mesh(new THREE.SphereGeometry(.12,12,10),accent,avatarRoot,side*.32,1.78,0);shoulder.scale.set(1,.65,1);
+  }
+  mesh(new THREE.BoxGeometry(.39,.07,.07),accent,avatarRoot,0,1.7,.24);
+  if(p.avatarStyle==="guardian"){const cape=mesh(new THREE.ConeGeometry(.34,.75,4),accent,avatarRoot,0,1.2,-.25);cape.rotation.x=Math.PI;}
+  else if(p.avatarStyle==="engineer")mesh(new THREE.BoxGeometry(.28,.11,.08),accent,avatarRoot,0,1.48,.24);
+  else if(p.avatarStyle==="scholar")mesh(new THREE.CylinderGeometry(.19,.21,.08,18),accent,avatarRoot,0,2.48,0);
  }
  avatarRoot.position.y=-.12;
  if(p.companionStyle!=="none"){
@@ -179,16 +213,73 @@ function initAvatar(){
   const resize=()=>{const w=canvas.clientWidth||300,h=canvas.clientHeight||260;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
   new ResizeObserver(resize).observe(canvas);resize();
   const clock=new THREE.Clock();
-  const animate=()=>{requestAnimationFrame(animate);const t=clock.getElapsedTime();if(avatarRoot){avatarRoot.rotation.y=Math.sin(t*.25)*.16;avatarRoot.position.y=-.12+Math.sin(t*1.6)*.025;}if(companionRoot){companionRoot.position.y=.35+Math.sin(t*2)*.05;companionRoot.rotation.y=Math.sin(t*.7)*.25;}renderer.render(scene,camera);};
+  const animate=()=>{requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;if(avatarRoot){avatarRoot.rotation.y=profileYaw+(profileDragging?0:Math.sin(t*.25)*.08);avatarRoot.position.y=-.12+Math.sin(t*1.6)*.025;}if(humanModelMixer)humanModelMixer.update(delta);araActiveCharacter?.update?.(delta);if(companionRoot){companionRoot.position.y=.35+Math.sin(t*2)*.05;companionRoot.rotation.y=Math.sin(t*.7)*.25;}renderer.render(scene,camera);};
   animate();
+  canvas.addEventListener("pointerdown",event=>{profileDragging=true;profileLastX=event.clientX;canvas.setPointerCapture?.(event.pointerId);});
+  canvas.addEventListener("pointermove",event=>{if(!profileDragging)return;profileYaw+=(event.clientX-profileLastX)*.012;profileLastX=event.clientX;});
+  const stopDrag=()=>{profileDragging=false;};canvas.addEventListener("pointerup",stopDrag);canvas.addEventListener("pointercancel",stopDrag);canvas.addEventListener("lostpointercapture",stopDrag);
+  canvas.addEventListener("wheel",event=>{event.preventDefault();camera.position.z=Math.max(4.6,Math.min(9,camera.position.z+Math.sign(event.deltaY)*.35));},{passive:false});
  }catch(error){const ctx=canvas.getContext("2d");if(ctx){ctx.fillStyle="#13283c";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#b8f5e8";ctx.font="14px sans-serif";ctx.fillText("پیش‌نمایش سه‌بعدی در این دستگاه در دسترس نیست",12,40);}}
 }
-function updateAvatar(p){if(!scene)initAvatar();if(scene)buildAvatar(p);}
+async function regenerateAraProfileCharacter(profile){
+ if(!araCharacterEnabled||!scene)return false;
+ const sequence=++araBuildSequence;
+ status("profileStatus","در حال ساخت چهره و بدن اختصاصی با مدل انسانی…");
+ window.__surayaProfileCharacterStatus={status:"building",engine:"ara3d"};
+ const mobile=matchMedia("(max-width:700px)").matches;
+ const hero=await createAraCharacter(profile,{detail:mobile?"low":"medium",animations:["idle"]});
+ if(sequence!==araBuildSequence){hero.dispose?.();return false;}
+ if(avatarRoot)scene.remove(avatarRoot);
+ if(companionRoot){scene.remove(companionRoot);companionRoot=null;}
+ if(araActiveCharacter)araActiveCharacter.dispose?.();
+ araActiveCharacter=hero;
+ avatarRoot=new THREE.Group();scene.add(avatarRoot);
+ const visual=hero.scene;
+ const bounds=new THREE.Box3().setFromObject(visual),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+ const scale=2.12/Math.max(size.y,.001);visual.scale.setScalar(scale);visual.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+ avatarRoot.add(visual);
+ humanModelMixer=new THREE.AnimationMixer(visual);
+ const idle=hero.clip?.("idle")||hero.animations?.find(clip=>/idle/i.test(clip.name));
+ if(idle){humanModelAction=humanModelMixer.clipAction(idle);humanModelAction.play();}
+ if(profile.companionStyle!=="none"){
+  companionRoot=new THREE.Group();scene.add(companionRoot);companionRoot.position.set(.9,.35,.15);
+  const color=profile.companionStyle==="fox"?0xd77b3f:profile.companionStyle==="owl"?0x9a8b76:profile.companionStyle==="cat"?0x778a9a:profile.companionStyle==="hawk"?0x7d8d9c:0x57c9ca;
+  const material=makeMaterial(color,.55),white=makeMaterial(0xf4eee2,.6);
+  mesh(new THREE.SphereGeometry(.22,16,12),material,companionRoot,0,.2,0);mesh(new THREE.SphereGeometry(.14,16,12),material,companionRoot,0,.48,0);
+  for(const x of [-.1,.1])mesh(new THREE.ConeGeometry(.07,.18,8),material,companionRoot,x,.62,0);
+  mesh(new THREE.SphereGeometry(.025,8,8),white,companionRoot,-.05,.5,.12);mesh(new THREE.SphereGeometry(.025,8,8),white,companionRoot,.05,.5,.12);
+ }
+ setBanner(profile.bannerStyle||"aurora");
+ const stageLabel=document.querySelector(".stage-label");if(stageLabel)stageLabel.textContent="شخصیت انسانی اختصاصی · قابل چرخش و بزرگ‌نمایی";
+ status("profileStatus","مدل انسانی و ظاهر انتخابی آماده شد.");
+ window.__surayaProfileCharacterStatus={status:"generated",engine:"ara3d",detail:mobile?"low":"medium",animations:hero.animations?.map(clip=>clip.name)||[]};
+ return true;
+}
+async function loadProfileHumanModel(){
+ if(araCharacterEnabled&&araBuildSequence>0)return;
+ try{
+  araCharacterEnabled=true;
+  await regenerateAraProfileCharacter(currentProfile||defaults);
+  return;
+ }catch(error){console.warn("Ara character builder unavailable; loading the published human GLB fallback.",error);window.__surayaProfileCharacterStatus={status:"fallback-glb",engine:"published-glb"};araCharacterEnabled=false;}
+ try{
+  const loader=new GLTFLoader();
+  const response=await fetch("/world/assets/characters/suraya-human.glb",{method:"HEAD",cache:"no-store"});
+  if(!response.ok)throw new Error("مدل انسانی هنوز در دسترس نیست.");
+  const gltf=await loader.loadAsync("/world/assets/characters/suraya-human.glb");
+  humanModelTemplate=gltf.scene;humanModelTemplate.animations=gltf.animations||[];
+  buildAvatar(currentProfile||defaults);
+  const stageLabel=document.querySelector(".stage-label");if(stageLabel)stageLabel.textContent="مدل انسانی سه‌بعدی ثریا · پیش‌نمایش زنده";
+  window.__surayaProfileCharacterStatus={status:"fallback-glb",engine:"published-glb",animations:gltf.animations?.map(clip=>clip.name)||[]};
+ }catch(error){window.__surayaProfileCharacterStatus={status:"fallback-procedural",engine:"procedural"};console.warn("Profile human model unavailable; procedural preview remains active.",error);}
+}
+function updateAvatar(p){if(!scene)initAvatar();if(araCharacterEnabled){regenerateAraProfileCharacter(p).catch(error=>{console.warn("Character regeneration failed.",error);araCharacterEnabled=false;status("profileStatus","مولد آنلاین موقتاً در دسترس نیست؛ پیش‌نمایش جایگزین حفظ می‌شود.",true);if(!humanModelTemplate)loadProfileHumanModel();});}else if(scene)buildAvatar(p);}
 function markDirty(){profileDirty=true;}
 for(const id of [...fields,"showAchievements","showActivity","showBusiness","reducedMotion","soundEffects"]){$(id)?.addEventListener("change",()=>{markDirty();if(fields.includes(id)){const p=readForm();updateAvatar(p);$("heroName").textContent=p.displayName;$("heroBio").textContent=p.biography;}});}
 async function loadProfile(){
  const data=await get("/game/profile");paintProfile(data.profile);
  $("loginGate").style.display="none";status("loginStatus","پروفایل بارگذاری شد.");
+ loadProfileHumanModel().catch(error=>console.warn("Profile character generation will use its fallback.",error));
 }
 $("loginBtn").addEventListener("click",async()=>{
  const button=$("loginBtn");button.disabled=true;status("loginStatus","در حال بازکردن خزانه و ایجاد نشست امن…");
@@ -204,6 +295,21 @@ async function saveProfile(){
  }catch(error){status("profileStatus",error.message,true);}finally{button.disabled=false;}
 }
 $("saveProfile").addEventListener("click",saveProfile);
+$("newFaceButton")?.addEventListener("click",async()=>{
+ if(!currentProfile)return;
+ const next=Math.min(1000000000,Number(currentProfile.preferences?.faceSeed??1)+1);
+ currentProfile={...currentProfile,preferences:{...(currentProfile.preferences||{}),faceSeed:next}};
+ markDirty();updateAvatar(readForm());
+ status("profileStatus","چهرهٔ تازه در حال ساخته‌شدن است؛ برای ذخیرهٔ آن صبر کنید…");
+ await saveProfile();
+});
+
+$("copyProfileLink")?.addEventListener("click",async()=>{
+ const url=$("copyProfileLink").dataset.url;if(!url)return;
+ try{await navigator.clipboard.writeText(url);status("shareStatus","پیوند پروفایل عمومی کپی شد.");}
+ catch{status("shareStatus","کپی خودکار در این مرورگر در دسترس نیست؛ پیوند را از دکمهٔ مشاهدهٔ پروفایل باز کنید.",true);}
+});
+
 $("savePrivacy").addEventListener("click",saveProfile);
 document.querySelectorAll(".navitem").forEach(button=>button.addEventListener("click",()=>{
  document.querySelectorAll(".navitem").forEach(x=>x.classList.toggle("active",x===button));
@@ -223,6 +329,7 @@ function saveConsent(analytics,personalization){
 const consent=readConsent();$("analyticsConsent").checked=consent.analytics;$("personalizationConsent").checked=consent.personalization;
 $("saveConsent").addEventListener("click",()=>saveConsent($("analyticsConsent").checked,$("personalizationConsent").checked));
 $("rejectOptional").addEventListener("click",()=>saveConsent(false,false));
+window.__surayaProfileReady=true;
 initAvatar();
 if(sessionToken){loadProfile().catch(error=>{sessionToken=null;sessionStorage.removeItem("surayaGameSessionToken");$("loginGate").style.display="grid";status("loginStatus","نشست قبلی معتبر نیست؛ دوباره وارد شوید. "+error.message,true);});}
 else{$("loginGate").style.display="grid";}

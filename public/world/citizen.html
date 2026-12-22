@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07111e"><title>کارت شهروند | جهان ثریا</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<style>
+:root{color-scheme:dark;--bg:#07111e;--panel:#102236;--line:#b8d7e326;--text:#f2f8fc;--muted:#9bb0c2;--mint:#83ead4;--gold:#efc77d}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 75% 0,#315d7050,transparent 38%),var(--bg);color:var(--text);font-family:Vazirmatn,sans-serif}.wrap{max-width:1050px;margin:auto;padding:16px}.top{display:flex;justify-content:space-between;gap:12px;align-items:center}.brand{font-weight:900}.btn{display:inline-flex;border:1px solid #a6d9df35;background:#112235;color:#eaf7ff;padding:9px 13px;border-radius:12px;font-size:12px;font-weight:700;text-decoration:none}.hero{margin-top:16px;display:grid;grid-template-columns:1fr 42%;min-height:360px;border:1px solid var(--line);border-radius:24px;overflow:hidden;background:linear-gradient(115deg,#0d2132,#142b3d 54%,#263454)}.copy{padding:28px;align-self:center}.tag{color:var(--mint);font-size:11px;border:1px solid #83ead455;border-radius:30px;padding:5px 10px}.copy h1{font-size:clamp(24px,4vw,38px);margin:14px 0 6px}.copy p{color:#b4c8d6;line-height:2;font-size:13px}.meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.meta span{background:#ffffff0c;border:1px solid #ffffff22;border-radius:10px;padding:7px 10px;font-size:11px}.stage{position:relative;min-height:360px}canvas{width:100%;height:100%;display:block}.stage small{position:absolute;bottom:12px;left:12px;background:#071522bd;padding:7px 10px;border-radius:9px;color:#baf9e9}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}.panel{background:linear-gradient(150deg,#122438,#0d1929);border:1px solid var(--line);border-radius:17px;padding:15px}.panel small{color:var(--muted)}.panel strong{display:block;font-size:23px;margin-top:3px}.notice{margin-top:12px;color:var(--muted);font-size:11px;line-height:1.9}.error{text-align:center;padding:70px 20px}.error h1{font-size:22px}@media(max-width:650px){.wrap{padding:10px}.hero{grid-template-columns:1fr 40%;min-height:280px}.stage{min-height:280px}.copy{padding:14px 10px}.copy h1{font-size:21px}.copy p{font-size:10px}.meta span{font-size:9px;padding:5px}.grid{grid-template-columns:repeat(2,1fr)}}
+</style></head>
+<body><main class="wrap">
+<header class="top"><a class="brand" href="/world/">ثریا / کارت شهروند</a><a class="btn" href="/world/">بازگشت به جهان</a></header>
+<div id="content" hidden>
+<section class="hero"><div class="copy"><span class="tag">SURAYA · CITIZEN IDENTITY</span><h1 id="name">شهروند ثریا</h1><p id="bio">هویت عمومی شهروند در جهان ثریا</p><div class="meta"><span id="level">سطح —</span><span id="role">شهروند</span><span id="alias">شناسه —</span></div></div><div class="stage"><canvas id="avatar"></canvas><small>نمایش شخصیت سه‌بعدی</small></div></section>
+<section class="grid"><article class="panel"><small>سطح شخصیت</small><strong id="statLevel">—</strong></article><article class="panel"><small>مأموریت‌های تأییدشده</small><strong id="missions">—</strong></article><article class="panel"><small>ساخته‌ها</small><strong id="builds">—</strong></article></section>
+<p class="notice">این کارت فقط اطلاعاتی را نشان می‌دهد که صاحب حساب برای نمایش عمومی انتخاب کرده است. XP و دستاوردهای بازی ارزش مالی ندارند.</p>
+</div>
+<section class="error" id="error"><h1>در حال بررسی دسترسی عمومی…</h1><p id="message">اگر مالک پروفایل را خصوصی نگه داشته باشد، این صفحه قابل مشاهده نخواهد بود.</p></section>
+</main><script type="module" src="/world/citizen.js"></script></body></html>

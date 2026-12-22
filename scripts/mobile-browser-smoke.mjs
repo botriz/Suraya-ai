@@ -24,7 +24,7 @@ page.on('console', message => {
   }
   errors.push(detail);
 });
-await page.goto('http://127.0.0.1:10000/world/play.html?mobile-smoke=1', { waitUntil: 'domcontentloaded', timeout: 60000 });
+await page.goto('http://127.0.0.1:10000/world/play.html?mobile-smoke=1', { waitUntil: 'commit', timeout: 60000 });
 await page.waitForSelector('#game canvas', { timeout: 30000 });
 const hasPublishedHumanAssets = await page.evaluate(async () => {
   const response = await fetch('/world/assets/characters/suraya-human.glb', { method: 'HEAD', cache: 'no-store' });

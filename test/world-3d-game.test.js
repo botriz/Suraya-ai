@@ -311,6 +311,15 @@ test("mobile browser smoke verifies generated human GLB assets when they are pub
   ]) assert.ok((token.includes("EXPECT_HUMAN") || token.includes("Set expected")) ? workflow.includes(token) : smoke.includes(token), `Missing real character asset browser verification: ${token}`);
 });
 
+test("profile mobile smoke checks the player identity layout independently",async()=>{
+ const smoke=await readFile(new URL("../scripts/profile-mobile-smoke.mjs",import.meta.url),"utf8");
+ const workflow=await readFile(new URL("../.github/workflows/mobile-browser-smoke.yml",import.meta.url),"utf8");
+ assert.match(smoke,/#avatarStage/);
+ assert.match(smoke,/scrollWidth/);
+ assert.match(smoke,/career/);
+ assert.match(smoke,/collection/);
+ assert.match(workflow,/node scripts\/profile-mobile-smoke\.mjs/);
+});
 test("published Suraya human character bundle contains real skinned GLB models and required animation clips", async () => {
   const root = new URL("../public/world/assets/characters/", import.meta.url);
   const manifest = JSON.parse(await readFile(new URL("manifest.json", root), "utf8"));
