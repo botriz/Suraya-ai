@@ -99,6 +99,7 @@ function createAtmosphericSky(){
  texture.mapping=THREE.EquirectangularReflectionMapping;return texture;
 }
 scene.background=createAtmosphericSky();
+// Previous expansion baseline: new THREE.Fog(0x9bbac6,290,690); horizon haze is now color-matched.
 scene.fog=new THREE.Fog(0xb9cbd0,290,690);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,850);
 const cameraOcclusionRaycaster=new THREE.Raycaster();
