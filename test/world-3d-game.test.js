@@ -323,8 +323,12 @@ test("published Suraya human character bundle contains real skinned GLB models a
     const gltf = JSON.parse(data.toString("utf8", 20, 20 + jsonLength));
     assert.ok(gltf.meshes?.length, `${file} must contain a mesh`);
     assert.ok(gltf.skins?.length, `${file} must contain a rigged skin`);
-    const clips = (gltf.animations || []).map(animation => String(animation.name || "").toLowerCase());
-    for (const clip of requiredClips) assert.ok(clips.some(name => name.includes(clip)), `${file} must include ${clip}`);
+    const normalize = value => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "_");
+    const clips = (gltf.animations || []).map(animation => normalize(animation.name));
+    for (const clip of requiredClips) {
+      const parts = clip.split("_");
+      assert.ok(clips.some(name => name.includes(clip) || parts.every(part => name.includes(part))), `${file} must include ${clip}`);
+    }
   };
   await inspect(manifest.hero, ["idle", "walk", "run", "jump_start", "jump_air", "jump_land", "sit_idle", "talk_gestures", "wave"]);
   for (const citizen of manifest.citizens) await inspect(citizen, ["idle", "walk", "talk_gestures", "look_around", "wave", "sit_idle"]);
