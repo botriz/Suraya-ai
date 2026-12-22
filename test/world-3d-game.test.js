@@ -285,10 +285,15 @@ test("player and citizens use a generated rigged human GLB pipeline instead of r
 
 test("mobile browser smoke verifies generated human GLB assets when they are published", async () => {
   const smoke = await readFile(new URL("../scripts/mobile-browser-smoke.mjs", import.meta.url), "utf8");
+  const workflow = await readFile(new URL("../.github/workflows/mobile-browser-smoke.yml", import.meta.url), "utf8");
   for (const token of [
     "hasPublishedHumanAssets",
+    "EXPECT_HUMAN_ASSETS",
+    "expectHumanAssets && !hasPublishedHumanAssets",
     "window.__surayaHumanAssetStatus?.status === 'loaded'",
     "characterStatus.citizens < 4",
-    "humanAssets: await page.evaluate"
-  ]) assert.ok(smoke.includes(token), `Missing real character asset browser verification: ${token}`);
+    "humanAssets: await page.evaluate",
+    "Set expected human asset state",
+    "EXPECT_HUMAN_ASSETS=true"
+  ]) assert.ok((token.includes("EXPECT_HUMAN") || token.includes("Set expected")) ? workflow.includes(token) : smoke.includes(token), `Missing real character asset browser verification: ${token}`);
 });
