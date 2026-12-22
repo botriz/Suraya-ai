@@ -472,8 +472,8 @@ function updateHumanFaceAnimation(targets,time,phase){const cycle=(time+phase)%5
 function makeCharacterAnimationController(root,clips){
  const mixer=new THREE.AnimationMixer(root),actions={};
  for(const clip of clips||[]){
-  const name=String(clip.name||"").toLowerCase();
-  const key=name.includes("jump_start")?"jumpStart":name.includes("jump_air")?"jumpAir":name.includes("jump_land")?"jumpLand":name.includes("sit_idle")?"sit":name.includes("talk_gestures")?"talk":name.includes("look_around")?"look":name.includes("wave")?"wave":name.includes("run")?"run":name.includes("walk")?"walk":name==="idle"||name.includes("idle")?"idle":null;
+  const name=String(clip.name||"").toLowerCase().replace(/[^a-z0-9]+/g,"_");
+  const key=name.includes("jump_start")?"jumpStart":name.includes("jump")&&name.includes("air")?"jumpAir":name.includes("jump_land")?"jumpLand":name.includes("sit_idle")?"sit":name.includes("talk")&&name.includes("gestures")?"talk":name.includes("look_around")?"look":name.includes("wave")?"wave":name.includes("run")?"run":name.includes("walk")?"walk":name==="idle"||name.includes("idle")?"idle":null;
   if(key&&!actions[key]){const action=mixer.clipAction(clip),oneShot=key==="jumpStart"||key==="jumpLand";action.setLoop(oneShot?THREE.LoopOnce:THREE.LoopRepeat,oneShot?1:Infinity);if(oneShot)action.clampWhenFinished=true;actions[key]=action;}
  }
  const first=actions.idle||actions.walk||Object.values(actions)[0]||null;
