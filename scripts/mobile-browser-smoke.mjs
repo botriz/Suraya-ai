@@ -6,6 +6,7 @@ const context = await browser.newContext({ ...devices['iPhone 13'], reducedMotio
 const page = await context.newPage();
 const errors = [];
 const warnings = [];
+const expectHumanAssets = process.env.EXPECT_HUMAN_ASSETS === 'true';
 page.on('pageerror', error => errors.push(error.message));
 page.on('console', message => {
   if (message.type() !== 'error') return;
@@ -17,6 +18,10 @@ page.on('console', message => {
     warnings.push('Optional residents API unavailable in standalone smoke environment');
     return;
   }
+  if (!expectHumanAssets && /404/.test(detail) && /\/world\/assets\/characters\/(suraya-human\.glb|manifest\.json|citizen-\d+\.glb)/.test(detail)) {
+    warnings.push('Generated human GLB assets are not part of this pre-publication PR checkout');
+    return;
+  }
   errors.push(detail);
 });
 await page.goto('http://127.0.0.1:10000/world/play.html?mobile-smoke=1', { waitUntil: 'domcontentloaded', timeout: 60000 });
@@ -25,6 +30,7 @@ const hasPublishedHumanAssets = await page.evaluate(async () => {
   const response = await fetch('/world/assets/characters/suraya-human.glb', { method: 'HEAD', cache: 'no-store' });
   return response.ok;
 });
+if (expectHumanAssets && !hasPublishedHumanAssets) throw new Error('Main branch expects generated human GLB assets but the hero model is missing');
 if (hasPublishedHumanAssets) {
   await page.waitForFunction(() => window.__surayaHumanAssetStatus?.status === 'loaded', undefined, { timeout: 45000 });
   const characterStatus = await page.evaluate(() => window.__surayaHumanAssetStatus);
