@@ -276,7 +276,7 @@ test("player and citizens use a generated rigged human GLB pipeline instead of r
   assert.equal(config.kind, "ara-character");
   assert.equal(config.preset, "The Adventurer");
   const workflow = await readFile(new URL("../.github/workflows/generate-human-character-assets.yml", import.meta.url), "utf8");
-  for (const token of ["ara3d@0.28.0", "--detail medium", "--new-face 20261223", "--animations idle,walk,run", "--random 100-111", "contents: write", "suraya-human.glb", "manifest.json"]) {
+  for (const token of ["ara3d@0.28.0", "--detail medium", "--new-face 20261223", "--animations idle,walk,run", "--random 100-103", "contents: write", "suraya-human.glb", "manifest.json", "inspectGlb(", "skins="]) {
     assert.ok(workflow.includes(token), `Missing reproducible human asset generation step: ${token}`);
   }
 });
