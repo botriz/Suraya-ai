@@ -259,6 +259,10 @@ test("player and citizens use a generated rigged human GLB pipeline instead of r
   for (const token of [
     'three/addons/loaders/GLTFLoader.js',
     'three/addons/utils/SkeletonUtils.js',
+    'function collectHumanFaceMorphs(',
+    'function updateHumanFaceAnimation(',
+    'eyeBlinkLeft',
+    'eyeBlinkRight',
     'function makeCharacterAnimationController(',
     'function fitHumanModel(',
     'function replaceCitizenVisual(',
