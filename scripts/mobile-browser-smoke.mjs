@@ -35,6 +35,14 @@ if (hasPublishedHumanAssets) {
   await page.waitForFunction(() => window.__surayaHumanAssetStatus?.status === 'loaded', undefined, { timeout: 45000 });
   const characterStatus = await page.evaluate(() => window.__surayaHumanAssetStatus);
   if (characterStatus.citizens < 4) throw new Error('Generated human citizen variants did not load');
+  if (characterStatus.manifestVersion >= 2) {
+    const normalize = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+    const has = (names, ...parts) => names.some(name => parts.every(part => normalize(name).includes(part)));
+    for (const [label, names, required] of [
+      ['hero', characterStatus.heroAnimations || [], [['jump', 'start'], ['jump', 'air'], ['jump', 'land'], ['sit', 'idle'], ['talk', 'gestures'], ['wave']]],
+      ['citizens', characterStatus.citizenAnimations || [], [['talk', 'gestures'], ['look', 'around'], ['wave'], ['sit', 'idle']]]
+    ]) for (const parts of required) if (!has(names, ...parts)) throw new Error(`Generated ${label} is missing animation: ${parts.join('_')}`);
+  }
 } else {
   await page.waitForFunction(() => ['fallback', 'loaded'].includes(window.__surayaHumanAssetStatus?.status), undefined, { timeout: 15000 });
 }
