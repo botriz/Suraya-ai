@@ -64,7 +64,7 @@ async function establishSession(password){
 const fields=["displayName","biography","avatarStyle","bodyStyle","hairStyle","hairColor","outfitStyle","outfitColor","accentColor","companionStyle","bannerStyle","profileVisibility"];
 function readForm(){
  const value={};for(const key of fields)value[key]=$(key).value;
- value.preferences={showAchievements:$("showAchievements").checked,showActivity:$("showActivity").checked,showBusiness:$("showBusiness").checked,reducedMotion:$("reducedMotion").checked,soundEffects:$("soundEffects").checked};
+ value.preferences={showAchievements:$("showAchievements").checked,showActivity:$("showActivity").checked,showBusiness:$("showBusiness").checked,reducedMotion:$("reducedMotion").checked,soundEffects:$("soundEffects").checked,faceSeed:Number(currentProfile?.preferences?.faceSeed??1)};
  return value;
 }
 function fillForm(p){
@@ -234,7 +234,7 @@ function araCharacterInput(profile){
  const hair={short:"short01",long:"long01",curly:"afro01",tied:"ponytail01",shaved:"skin_cut"}[profile.hairStyle]||"short01";
  const params={name:profile.displayName||"Suraya Citizen",ageYears:27,muscle:body.muscle,weight:body.weight,hair,hairTint:profile.hairColor||"#20242b",hairColor:profile.hairColor||"#20242b",outfitTint:profile.outfitColor||"#233b57",outfitPattern:"solid",skin:"auto",eyes:"darkbrown",faceBones:true,faceShapes:true,speechShapes:true,rig:"game",animations:true};
  const outfit=araOutfitFor(profile);if(outfit)params.outfit=outfit;
- return {kind:"ara-character",version:1,preset:araPresetFor(profile),params};
+ return {kind:"ara-character",version:1,preset:araPresetFor(profile),newFace:Number(profile.preferences?.faceSeed??1),params};
 }
 async function regenerateAraProfileCharacter(profile){
  if(!araCharacterApi||!scene)return false;
@@ -310,6 +310,15 @@ async function saveProfile(){
  }catch(error){status("profileStatus",error.message,true);}finally{button.disabled=false;}
 }
 $("saveProfile").addEventListener("click",saveProfile);
+$("newFaceButton")?.addEventListener("click",async()=>{
+ if(!currentProfile)return;
+ const next=Math.min(1000000000,Number(currentProfile.preferences?.faceSeed??1)+1);
+ currentProfile={...currentProfile,preferences:{...(currentProfile.preferences||{}),faceSeed:next}};
+ markDirty();updateAvatar(readForm());
+ status("profileStatus","چهرهٔ تازه در حال ساخته‌شدن است؛ برای ذخیرهٔ آن صبر کنید…");
+ await saveProfile();
+});
+
 $("copyProfileLink")?.addEventListener("click",async()=>{
  const url=$("copyProfileLink").dataset.url;if(!url)return;
  try{await navigator.clipboard.writeText(url);status("shareStatus","پیوند پروفایل عمومی کپی شد.");}
