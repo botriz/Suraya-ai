@@ -256,6 +256,7 @@ async function regenerateAraProfileCharacter(profile){
  return true;
 }
 async function loadProfileHumanModel(){
+ if(araCharacterEnabled&&araBuildSequence>0)return;
  try{
   araCharacterEnabled=true;
   await regenerateAraProfileCharacter(currentProfile||defaults);
