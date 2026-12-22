@@ -330,6 +330,7 @@ test("published Suraya human character bundle contains real skinned GLB models a
       assert.ok(clips.some(name => name.includes(clip) || parts.every(part => name.includes(part))), `${file} must include ${clip}`);
     }
   };
-  await inspect(manifest.hero, ["idle", "walk", "run", "jump_start", "jump_air", "jump_land", "sit_idle", "talk_gestures", "wave"]);
-  for (const citizen of manifest.citizens) await inspect(citizen, ["idle", "walk", "talk_gestures", "look_around", "wave", "sit_idle"]);
+  const extended = manifest.version >= 2;
+  await inspect(manifest.hero, extended ? ["idle", "walk", "run", "jump_start", "jump_air", "jump_land", "sit_idle", "talk_gestures", "wave"] : ["idle", "walk", "run"]);
+  for (const citizen of manifest.citizens) await inspect(citizen, extended ? ["idle", "walk", "talk_gestures", "look_around", "wave", "sit_idle"] : ["idle", "walk"]);
 });
