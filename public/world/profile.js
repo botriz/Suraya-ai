@@ -329,6 +329,7 @@ function saveConsent(analytics,personalization){
 const consent=readConsent();$("analyticsConsent").checked=consent.analytics;$("personalizationConsent").checked=consent.personalization;
 $("saveConsent").addEventListener("click",()=>saveConsent($("analyticsConsent").checked,$("personalizationConsent").checked));
 $("rejectOptional").addEventListener("click",()=>saveConsent(false,false));
+window.__surayaProfileReady=true;
 initAvatar();
 if(sessionToken){loadProfile().catch(error=>{sessionToken=null;sessionStorage.removeItem("surayaGameSessionToken");$("loginGate").style.display="grid";status("loginStatus","نشست قبلی معتبر نیست؛ دوباره وارد شوید. "+error.message,true);});}
 else{$("loginGate").style.display="grid";}
