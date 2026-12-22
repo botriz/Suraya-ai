@@ -7,7 +7,7 @@ const encoder = new TextEncoder();
 let sessionToken = sessionStorage.getItem("surayaGameSessionToken") || null;
 let currentProfile = null;
 let renderer = null, scene = null, camera = null, avatarRoot = null, companionRoot = null;
-let humanModelTemplate=null,humanModelMixer=null,humanModelAction=null;
+let humanModelTemplate=null,humanModelMixer=null,humanModelAction=null,profileYaw=0,profileDragging=false,profileLastX=0;
 let profileDirty = false;
 const defaults = {
  displayName:"شهروند ثریا",biography:"",avatarStyle:"traveler",bodyStyle:"athletic",hairStyle:"short",
@@ -133,8 +133,9 @@ function buildAvatar(p){
  if(humanModelTemplate){
   const visual=cloneSkeleton(humanModelTemplate);
   const bounds=new THREE.Box3().setFromObject(visual),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
-  const scale=2.12/Math.max(size.y,.001);visual.scale.setScalar(scale);
-  visual.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+  const scale=2.12/Math.max(size.y,.001),bodyFactor=p.bodyStyle==="slim"?.9:p.bodyStyle==="strong"?1.1:p.bodyStyle==="average"?.98:1;
+  visual.scale.set(scale*bodyFactor,scale,scale*bodyFactor);
+  visual.position.set(-center.x*scale*bodyFactor,-bounds.min.y*scale,-center.z*scale*bodyFactor);
   const skinTone=new THREE.Color(0xd5a47f);
   visual.traverse(object=>{
    if(!object.isMesh)return;
@@ -211,8 +212,12 @@ function initAvatar(){
   const resize=()=>{const w=canvas.clientWidth||300,h=canvas.clientHeight||260;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
   new ResizeObserver(resize).observe(canvas);resize();
   const clock=new THREE.Clock();
-  const animate=()=>{requestAnimationFrame(animate);const t=clock.getElapsedTime();if(avatarRoot){avatarRoot.rotation.y=Math.sin(t*.25)*.16;avatarRoot.position.y=-.12+Math.sin(t*1.6)*.025;}if(humanModelMixer)humanModelMixer.update(Math.min(clock.getDelta(),.05));if(companionRoot){companionRoot.position.y=.35+Math.sin(t*2)*.05;companionRoot.rotation.y=Math.sin(t*.7)*.25;}renderer.render(scene,camera);};
+  const animate=()=>{requestAnimationFrame(animate);const t=clock.getElapsedTime();if(avatarRoot){avatarRoot.rotation.y=profileYaw+(profileDragging?0:Math.sin(t*.25)*.08);avatarRoot.position.y=-.12+Math.sin(t*1.6)*.025;}if(humanModelMixer)humanModelMixer.update(Math.min(clock.getDelta(),.05));if(companionRoot){companionRoot.position.y=.35+Math.sin(t*2)*.05;companionRoot.rotation.y=Math.sin(t*.7)*.25;}renderer.render(scene,camera);};
   animate();
+  canvas.addEventListener("pointerdown",event=>{profileDragging=true;profileLastX=event.clientX;canvas.setPointerCapture?.(event.pointerId);});
+  canvas.addEventListener("pointermove",event=>{if(!profileDragging)return;profileYaw+=(event.clientX-profileLastX)*.012;profileLastX=event.clientX;});
+  const stopDrag=()=>{profileDragging=false;};canvas.addEventListener("pointerup",stopDrag);canvas.addEventListener("pointercancel",stopDrag);canvas.addEventListener("lostpointercapture",stopDrag);
+  canvas.addEventListener("wheel",event=>{event.preventDefault();camera.position.z=Math.max(4.6,Math.min(9,camera.position.z+Math.sign(event.deltaY)*.35));},{passive:false});
   loadProfileHumanModel();
  }catch(error){const ctx=canvas.getContext("2d");if(ctx){ctx.fillStyle="#13283c";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#b8f5e8";ctx.font="14px sans-serif";ctx.fillText("پیش‌نمایش سه‌بعدی در این دستگاه در دسترس نیست",12,40);}}
 }
