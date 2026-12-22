@@ -35,8 +35,8 @@ export function validateCharacterProfile(input = {}) {
   value.profileVisibility = input.profileVisibility === "public" ? "public" : "private";
   const preferences = input.preferences === undefined ? {} : input.preferences;
   if (!preferences || typeof preferences !== "object" || Array.isArray(preferences) ||
-      Object.keys(preferences).some(key => !["showAchievements","showActivity","showBusiness","reducedMotion","soundEffects"].includes(key)) ||
-      Object.values(preferences).some(v => typeof v !== "boolean")) {
+      Object.keys(preferences).some(key => !["showAchievements","showActivity","showBusiness","reducedMotion","soundEffects","faceSeed"].includes(key)) ||
+      Object.entries(preferences).some(([key,v]) => key === "faceSeed" ? !Number.isInteger(v) || v < 0 || v > 1000000000 : typeof v !== "boolean")) {
     throw new Error("تنظیمات پروفایل معتبر نیست.");
   }
   value.preferences = preferences;
