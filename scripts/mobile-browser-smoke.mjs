@@ -99,6 +99,18 @@ const profileDimensions = await page.evaluate(() => ({ width: innerWidth, scroll
 if (profileDimensions.scrollWidth > profileDimensions.width + 1) throw new Error('Horizontal overflow on mobile profile');
 await page.screenshot({ path: 'artifacts/suraya-mobile-profile.png', fullPage: true });
 const profileCharacter = await page.evaluate(() => window.__surayaProfileCharacterStatus || null);
+const generatorProbe = await page.evaluate(async () => {
+  try {
+    const { createAraCharacter } = await import('/world/character-builder.js');
+    const character = await createAraCharacter({ avatarStyle: 'traveler', outfitStyle: 'explorer', bodyStyle: 'athletic', hairStyle: 'short', hairColor: '#20242b', outfitColor: '#233b57', preferences: { faceSeed: 1 } }, { detail: 'low', animations: ['idle'] });
+    const result = { status: character?.scene?.isObject3D ? 'generated' : 'invalid', meshes: (() => { let count = 0; character?.scene?.traverse(node => { if (node.isMesh) count++; }); return count; })(), animations: character?.animations?.length || 0 };
+    character?.dispose?.();
+    return result;
+  } catch (error) {
+    return { status: 'fallback', reason: String(error?.message || error) };
+  }
+}, { timeout: 60000 });
+if (generatorProbe.status !== 'generated') warnings.push('Parametric avatar generator unavailable in CI browser; published GLB fallback remains enabled');
 if (errors.length) throw new Error('Browser errors: ' + errors.join(' | '));
-await fs.writeFile('artifacts/suraya-mobile-smoke.json', JSON.stringify({ ok: true, viewport: dimensions, profileViewport: profileDimensions, canvas, touchControls: ['joystick', 'camera-look', 'drawer', 'camera-mode', 'run', 'crouch', 'jump', 'interact'], profileTabs: ['overview', 'character', 'achievements', 'career', 'collection', 'social', 'services', 'privacy'], browserErrors: errors, environmentWarnings: warnings, humanAssets: gameplayHumanAssets, profileCharacter }, null, 2));
+await fs.writeFile('artifacts/suraya-mobile-smoke.json', JSON.stringify({ ok: true, viewport: dimensions, profileViewport: profileDimensions, canvas, touchControls: ['joystick', 'camera-look', 'drawer', 'camera-mode', 'run', 'crouch', 'jump', 'interact'], profileTabs: ['overview', 'character', 'achievements', 'career', 'collection', 'social', 'services', 'privacy'], browserErrors: errors, environmentWarnings: warnings, humanAssets: gameplayHumanAssets, profileCharacter, generatorProbe }, null, 2));
 await browser.close();
