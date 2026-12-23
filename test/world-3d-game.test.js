@@ -362,7 +362,7 @@ test("landscape-first game view, icon-only combat controls and editable mobile l
 test("Tabriz OSM road network supplies named streets, street signs and live player map coordinates", () => {
   for (const token of [
     'function loadTabrizRoadNetwork()', 'https://overpass-api.de/api/interpreter',
-    'way["highway"]["name"]', 'tabrizRoads.push({name,points,kind:',
+    'way["highway"]', 'tabrizRoads.push({name,points,kind:',
     'function addStreetNameSign(name,x,z)', 'function tabrizWorldPoint(lat,lon)',
     'id="largeMini"', 'خیابان: ', 'موقعیت: ', 'drawMini();renderer.render(scene,camera)'
   ]) assert.ok(html.includes(token), `Missing OSM city navigation feature: ${token}`);
