@@ -65,13 +65,14 @@ async function establishSession(password){
 const fields=["displayName","biography","avatarStyle","bodyStyle","hairStyle","hairColor","outfitStyle","outfitColor","accentColor","companionStyle","bannerStyle","profileVisibility"];
 function readForm(){
  const value={};for(const key of fields)value[key]=$(key).value;
- value.preferences={showAchievements:$("showAchievements").checked,showActivity:$("showActivity").checked,showBusiness:$("showBusiness").checked,reducedMotion:$("reducedMotion").checked,soundEffects:$("soundEffects").checked,faceSeed:Number(currentProfile?.preferences?.faceSeed??1)};
+ value.preferences={showAchievements:$("showAchievements").checked,showActivity:$("showActivity").checked,showBusiness:$("showBusiness").checked,reducedMotion:$("reducedMotion").checked,soundEffects:$("soundEffects").checked,faceSeed:Number(currentProfile?.preferences?.faceSeed??1),careerInterests:[...document.querySelectorAll("[data-career-interest]:checked")].map(input=>input.dataset.careerInterest)};
  return value;
 }
 function fillForm(p){
  for(const key of fields)if($(key))$(key).value=p[key]??defaults[key];
  const prefs=p.profile_preferences||p.preferences||defaults.preferences;
  for(const key of Object.keys(defaults.preferences))$(key).checked=Boolean(prefs[key]??defaults.preferences[key]);
+ const interests=new Set(Array.isArray(prefs.careerInterests)?prefs.careerInterests:[]);document.querySelectorAll("[data-career-interest]").forEach(input=>input.checked=interests.has(input.dataset.careerInterest));updateCareerPathStatus();
 }
 function normalizeProfile(p){
  return {...p,displayName:p.display_name??p.displayName??defaults.displayName,
@@ -287,6 +288,18 @@ $("loginBtn").addEventListener("click",async()=>{
  catch(error){status("loginStatus",error.message,true);}
  finally{button.disabled=false;}
 });
+const CAREER_PATH_IDS=new Set(["city-systems","engineering","energy-industry","agriculture","digital-tech","trade-services"]);
+function updateCareerPathStatus(message){
+ const selected=[...document.querySelectorAll("[data-career-interest]:checked")];
+ const statusEl=$("careerPathStatus");if(statusEl)statusEl.textContent=message||selected.length+" از ۳ مسیر انتخاب شده";
+ document.querySelectorAll("[data-career-interest]").forEach(input=>{const label=input.closest(".career-path");if(label)label.classList.toggle("selected",input.checked);});
+}
+document.querySelectorAll("[data-career-interest]").forEach(input=>input.addEventListener("change",()=>{
+ const selected=[...document.querySelectorAll("[data-career-interest]:checked")];
+ if(selected.length>3){input.checked=false;updateCareerPathStatus("حداکثر سه مسیر قابل انتخاب است.");return;}
+ if(!CAREER_PATH_IDS.has(input.dataset.careerInterest)){input.checked=false;updateCareerPathStatus("شناسهٔ مسیر معتبر نیست.");return;}
+ markDirty();updateCareerPathStatus();
+}));
 async function saveProfile(){
  const button=$("saveProfile");button.disabled=true;status("profileStatus","در حال ذخیرهٔ تغییرات…");
  try{const result=await fetch("/api/world/v1/game/profile",{method:"PATCH",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessionToken},body:JSON.stringify(readForm())});
@@ -295,6 +308,13 @@ async function saveProfile(){
  }catch(error){status("profileStatus",error.message,true);}finally{button.disabled=false;}
 }
 $("saveProfile").addEventListener("click",saveProfile);
+$("saveCareerPaths")?.addEventListener("click",async()=>{
+ if(!currentProfile){status("careerPathStatus","ابتدا وارد حساب شهروندی شوید.",true);return;}
+ const button=$("saveCareerPaths");button.disabled=true;updateCareerPathStatus("در حال ذخیرهٔ انتخاب‌ها…");
+ await saveProfile();button.disabled=false;
+ if(!profileDirty)updateCareerPathStatus("مسیرهای انتخابی در پروفایل ذخیره شدند.");
+});
+
 $("newFaceButton")?.addEventListener("click",async()=>{
  if(!currentProfile)return;
  const next=Math.min(1000000000,Number(currentProfile.preferences?.faceSeed??1)+1);
