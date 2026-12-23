@@ -1,4 +1,5 @@
 import express from "express";
+import nodemailer from "nodemailer";
 import { createHash, createHmac, createPublicKey, randomBytes, randomInt, randomUUID, timingSafeEqual, verify as verifySignature } from "node:crypto";
 import { describeWorldTime } from "./world-simulation.js";
 import { listSimulationModels, previewScenario } from "./simulation-engine.js";
@@ -353,18 +354,28 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit, env = proc
 
   async function deliverContactCode(type, value, code) {
     if (type === "email") {
-      if (!env.RESEND_API_KEY || !env.SURAYA_EMAIL_FROM) throw new Error("EMAIL_DELIVERY_NOT_CONFIGURED");
-      const response = await fetchImpl("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          from: env.SURAYA_EMAIL_FROM, to: [value], subject: "کد تأیید حساب ثریا",
-          text: "کد تأیید حساب ثریا: " + code + "\nاین کد ۱۰ دقیقه اعتبار دارد و آن را در اختیار هیچ‌کس قرار ندهید.",
-          html: "<div dir=\"rtl\"><h2>تأیید حساب ثریا</h2><p>کد یک‌بارمصرف شما:</p><strong style=\"font-size:28px;letter-spacing:6px\">" + code + "</strong><p>اعتبار: ۱۰ دقیقه</p></div>"
-        })
-      });
-      if (!response.ok) throw new Error("EMAIL_DELIVERY_FAILED");
-      return;
+      const subject = "کد تأیید حساب ثریا";
+      const text = "کد تأیید حساب ثریا: " + code + "\nاین کد ۱۰ دقیقه اعتبار دارد و آن را در اختیار هیچ‌کس قرار ندهید.";
+      const html = "<div dir=\"rtl\"><h2>تأیید حساب ثریا</h2><p>کد یک‌بارمصرف شما:</p><strong style=\"font-size:28px;letter-spacing:6px\">" + code + "</strong><p>اعتبار: ۱۰ دقیقه</p></div>";
+      if (env.RESEND_API_KEY && env.SURAYA_EMAIL_FROM) {
+        const response = await fetchImpl("https://api.resend.com/emails", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify({ from: env.SURAYA_EMAIL_FROM, to: [value], subject, text, html })
+        });
+        if (!response.ok) throw new Error("EMAIL_DELIVERY_FAILED");
+        return;
+      }
+      if (env.SURAYA_SMTP_HOST && env.SURAYA_SMTP_USER && env.SURAYA_SMTP_PASS) {
+        const transporter = nodemailer.createTransport({
+          host: env.SURAYA_SMTP_HOST, port: Number(env.SURAYA_SMTP_PORT || 465),
+          secure: env.SURAYA_SMTP_SECURE !== "false",
+          auth: { user: env.SURAYA_SMTP_USER, pass: env.SURAYA_SMTP_PASS }
+        });
+        await transporter.sendMail({ from: env.SURAYA_EMAIL_FROM || env.SURAYA_SMTP_USER, to: value, subject, text, html });
+        return;
+      }
+      throw new Error("EMAIL_DELIVERY_NOT_CONFIGURED");
     }
     if (!env.SURAYA_SMS_API_URL || !env.SURAYA_SMS_API_TOKEN) throw new Error("SMS_DELIVERY_NOT_CONFIGURED");
     const response = await fetchImpl(env.SURAYA_SMS_API_URL, {
