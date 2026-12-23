@@ -416,3 +416,8 @@ test("human GLB textures are capped for mobile without requiring runtime geometr
   assert.ok(!html.includes("MeshoptDecoder"));
   assert.ok(html.includes("const loader=new GLTFLoader()"));
 });
+
+test("expanded live Tabriz map labels named roads and reports the nearest named street", () => {
+  assert.ok(html.includes('g.strokeText(road.name,320+mid.x*s,320+mid.z*s)'));
+  assert.ok(html.includes('if(road.name&&d<dist){dist=d;nearest=road.name}'));
+});
