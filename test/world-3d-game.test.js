@@ -394,3 +394,8 @@ test("high-detail hero uses real punch, kick, tackle and parkour clips", () => {
     'actionState.dashSpeed=2.33', 'actionState.dashSpeed=2.45'
   ]) assert.ok(html.includes(token), `Missing rigged action animation: ${token}`);
 });
+
+test("profile avatar quality is higher while retaining a mobile-safe detail tier", async () => {
+  const script = await readFile(new URL("../public/world/profile.js", import.meta.url), "utf8");
+  assert.ok(script.includes('detail:mobile?"medium":"high"'));
+});
