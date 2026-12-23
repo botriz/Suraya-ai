@@ -168,6 +168,8 @@ async function initializeDatabase() {
       await pool.query(sensoryNatureFoundation);
       const shahparGameGovernance = await readFile(path.join(__dirname, "migrations", "027_shahpar_central_game_governance.sql"), "utf8");
       await pool.query(shahparGameGovernance);
+      const verifiedContactAccounts = await readFile(path.join(__dirname, "migrations", "028_world_verified_contact_accounts.sql"), "utf8");
+      await pool.query(verifiedContactAccounts);
       for (const material of listMaterialDefinitions()) {
         const { code, name, family, algorithmVersion, specificationHash, ...specification } = material;
         await pool.query(
