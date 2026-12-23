@@ -8,6 +8,15 @@ const errors = [];
 const warnings = [];
 const expectHumanAssets = process.env.EXPECT_HUMAN_ASSETS === 'true';
 page.on('pageerror', error => errors.push(error.message));
+await page.route(/https:\/\/overpass(?:-api\\.de|\\.kumi\\.systems)\/api\/interpreter/, route => route.fulfill({
+  status: 200,
+  contentType: 'application/json',
+  body: JSON.stringify({ elements: [{
+    type: 'way', id: 7001,
+    tags: { highway: 'primary', name: 'خیابان امام' },
+    geometry: [{ lat: 38.0739, lon: 46.2979 }, { lat: 38.0742, lon: 46.2982 }]
+  }] })
+}));
 page.on('console', message => {
   if (message.type() !== 'error') return;
   const detail = message.text() + (message.location()?.url ? ' @ ' + message.location().url : '');
@@ -88,6 +97,10 @@ await page.locator('#runToggle').tap();
 await page.locator('#crouchToggle').tap();
 await page.locator('#jump').tap();
 await page.locator('#interact').tap();
+await page.locator('#mapBtn').tap();
+await page.waitForSelector('#largeMini', { timeout: 5000 });
+await page.waitForFunction(() => document.querySelector('#currentStreet')?.textContent.includes('خیابان امام'), undefined, { timeout: 5000 });
+await page.locator('#closeSheet').tap();
 const joyBox = await joy.boundingBox();
 const joyX = joyBox.x + joyBox.width / 2;
 const joyY = joyBox.y + joyBox.height / 2;
