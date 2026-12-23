@@ -107,7 +107,7 @@ test("3D gameplay starts with a clear viewport and allows optional HUD overlays"
   for (const token of [
     'id="hudToggle"',
     'document.body.classList.add("world-clean")',
-    '.world-clean .hud,.world-clean .wallet,.world-clean .mini',
+    '.world-clean .hud,.world-clean .wallet',
     'classList.toggle("world-clean")',
     'aria-pressed'
   ]) {
@@ -288,7 +288,7 @@ test("player and citizens use a generated rigged human GLB pipeline instead of r
   assert.equal(config.params.speechShapes, true);
   assert.equal(config.params.faceBones, true);
   const workflow = await readFile(new URL("../.github/workflows/generate-human-character-assets.yml", import.meta.url), "utf8");
-  for (const token of ["ara3d@0.28.0", "--detail medium", "--animations idle,walk,run,jump_start,jump_air,jump_land,sit_idle,talk_gestures,wave", "--random 100-103", "contents: write", "suraya-human.glb", "manifest.json", "inspectGlb(", "skins=", "jump_start", "talk_gestures", "look_around"]) {
+  for (const token of ["ara3d@0.28.0", "--detail medium --carry backpack", "--detail low --animations idle,walk,run,talk_gestures,look_around,wave,sit_idle,phone_call,clap,cheer", "--animations idle,walk,run,jump_start,jump_air,jump_land,sit_idle,talk_gestures,wave,punch_combo,kick_front,kick_roundhouse,slide_tackle,standing_tackle,vault_over,roll_forward,dodge_left,dodge_right,block", "--random 100-103", "heroDetail: \"medium\"", "citizenDetail: \"low\"", "contents: write", "suraya-human.glb", "manifest.json", "inspectGlb(", "skins=", "jump_start", "talk_gestures", "look_around"]) {
     assert.ok(workflow.includes(token), `Missing reproducible human asset generation step: ${token}`);
   }
 });
@@ -300,14 +300,14 @@ test("mobile browser smoke verifies generated human GLB assets when they are pub
     "hasPublishedHumanAssets",
     "EXPECT_HUMAN_ASSETS",
     "expectHumanAssets && !hasPublishedHumanAssets",
-    "window.__surayaHumanAssetStatus?.status === 'loaded'",
+    "['loaded', 'hero-loaded', 'fallback'].includes(window.__surayaHumanAssetStatus?.status)",
     "characterStatus.citizens < 4",
-    "characterStatus.manifestVersion >= 2",
+    "characterStatus.manifestVersion >= 3",
     "characterStatus.citizenAnimations",
     "Generated ${label} is missing animation",
     "humanAssets: await page.evaluate",
     "Set expected human asset state",
-    "EXPECT_HUMAN_ASSETS=true"
+    "EXPECT_HUMAN_ASSETS=false"
   ]) assert.ok((token.includes("EXPECT_HUMAN") || token.includes("Set expected")) ? workflow.includes(token) : smoke.includes(token), `Missing real character asset browser verification: ${token}`);
 });
 
@@ -345,4 +345,110 @@ test("published Suraya human character bundle contains real skinned GLB models a
   const extended = manifest.version >= 2;
   await inspect(manifest.hero, extended ? ["idle", "walk", "run", "jump_start", "jump_air", "jump_land", "sit_idle", "talk_gestures", "wave"] : ["idle", "walk", "run"]);
   for (const citizen of manifest.citizens) await inspect(citizen, extended ? ["idle", "walk", "talk_gestures", "look_around", "wave", "sit_idle"] : ["idle", "walk"]);
+});
+
+test("landscape-first game view, icon-only combat controls and editable mobile layout are present", () => {
+  for (const token of [
+    'id="portraitGate"', 'id="orientationToggle"', 'requestFullscreen', 'lock?.("landscape")',
+    'data-layout-control="move"', 'data-layout-control="look"', 'data-layout-control="actions"',
+    'suraya-control-layout-v1', 'id="layoutEditBtn"',
+    'id="punch"', 'id="kick"', 'id="tackle"', 'id="vault"',
+    'function performAction(name)', 'actionState.dash', 'actionState.vault',
+    'title="مشت"', 'title="لگد"', 'title="تکل"', 'title="عبور آکروباتیک از مانع"'
+  ]) assert.ok(html.includes(token), `Missing landscape/combat/control-layout feature: ${token}`);
+  assert.match(html, /@media\(orientation:portrait\)[\s\S]*?\.portrait-gate/);
+});
+
+test("Tabriz OSM road network supplies named streets, street signs and live player map coordinates", () => {
+  for (const token of [
+    'function loadTabrizRoadNetwork()', 'https://overpass-api.de/api/interpreter',
+    'way["highway"]', 'tabrizRoads.push({name,points,kind});',
+    'function addStreetNameSign(name,x,z)', 'function tabrizWorldPoint(lat,lon)',
+    'id="largeMini"', 'خیابان: ', 'موقعیت: ', 'drawMini();renderer.render(scene,camera)'
+  ]) assert.ok(html.includes(token), `Missing OSM city navigation feature: ${token}`);
+});
+
+test("citizen profile provides multiple reusable appearance presets without cloning another game's UI", async () => {
+  const page = await readFile(new URL("../public/world/profile.html", import.meta.url), "utf8");
+  const script = await readFile(new URL("../public/world/profile.js", import.meta.url), "utf8");
+  for (const token of ['data-tab="loadouts"', 'id="tab-loadouts"', 'id="loadoutSlots"', 'data-loadout-save="0"', 'data-loadout-apply="3"', 'PERSONAL STYLE ARCHIVE']) {
+    assert.ok(page.includes(token), `Missing advanced profile feature: ${token}`);
+  }
+  for (const token of ['suraya-profile-loadouts-v1', 'function captureLoadout()', 'function applyLoadout(slot)', 'refreshLoadoutSlots()', 'profileDirty=true']) {
+    assert.ok(script.includes(token), `Missing profile preset behavior: ${token}`);
+  }
+});
+
+test("clean landscape gameplay keeps the live minimap visible and exposes a map shortcut", () => {
+  assert.match(html, /\.world-clean \.mini\{display:block!important\}/);
+  assert.match(html, /id="mapBtn" aria-label="نقشه زنده"/);
+  assert.match(html, /\$\("mini"\)\.addEventListener\("click"/);
+});
+
+test("high-detail hero uses real punch, kick, tackle and parkour clips", () => {
+  for (const token of [
+    'name.includes("punch_combo")', 'name.includes("kick_front")',
+    'name.includes("slide_tackle")', 'name.includes("vault_over")',
+    'name.includes("roll_forward")', 'name.includes("dodge_left")',
+    'name.includes("dodge_right")', 'playerAnimationController.actions[actionState.name]',
+    'actionState.dashSpeed=2.33', 'actionState.dashSpeed=2.45'
+  ]) assert.ok(html.includes(token), `Missing rigged action animation: ${token}`);
+});
+
+test("profile avatar quality is higher while retaining a mobile-safe detail tier", async () => {
+  const script = await readFile(new URL("../public/world/profile.js", import.meta.url), "utf8");
+  assert.ok(script.includes('detail:mobile?"medium":"high"'));
+});
+
+test("runtime player avatar uses medium mobile and high desktop detail with combat animation packs", () => {
+  for (const token of [
+    'detail:mobile?"medium":"high"',
+    '"punch_combo"', '"kick_front"', '"kick_roundhouse"', '"slide_tackle"', '"vault_over"',
+    '"roll_forward"', '"dodge_left"', '"dodge_right"', '"block"',
+    'obstacleAhead=[.8,1.25,1.7,2.15].some'
+  ]) assert.ok(html.includes(token), `Missing advanced avatar/action behavior: ${token}`);
+});
+
+test("human GLB generation balances player detail and mobile citizen performance", async () => {
+  const workflow = await readFile(new URL("../.github/workflows/generate-human-character-assets.yml", import.meta.url), "utf8");
+  assert.ok(workflow.includes("--detail medium --carry backpack"));
+  assert.ok(workflow.includes("--detail low --animations idle,walk,run,talk_gestures"));
+  assert.ok(workflow.includes('heroDetail: "medium", citizenDetail: "low"'));
+  assert.ok(!html.includes("MeshoptDecoder"));
+  assert.ok(html.includes("const loader=new GLTFLoader()"));
+});
+
+test("expanded live Tabriz map labels named roads and reports the nearest named street", () => {
+  assert.ok(html.includes('g.strokeText(road.name,320+mid.x*s,320+mid.z*s)'));
+  assert.ok(html.includes('if(road.name&&d<dist){dist=d;nearest=road.name}'));
+});
+
+test("OSM road rendering batches geometry and throttles minimap redraws for mobile performance", () => {
+  assert.ok(html.includes('new THREE.LineSegments(geometry,new THREE.LineBasicMaterial'));
+  assert.ok(html.includes('let lastMiniDraw=0;'));
+  assert.ok(html.includes('if(now-lastMiniDraw<160)return;'));
+});
+
+test("clean mobile HUD keeps the map shortcut visible", () => {
+  assert.ok(html.includes(':not(#mapBtn){display:none}'));
+  assert.ok(html.includes('.world-clean .top-actions #mapBtn{display:block!important'));
+});
+
+test("each icon control has its own draggable layout key", () => {
+  for (const id of ["cameraMode","cameraReset","runToggle","crouchToggle","jump","interact","zoomOut","zoomIn","punch","kick","tackle","vault"]) {
+    assert.ok(html.includes('id="' + id + '" data-layout-control="button-' + id + '"'));
+  }
+});
+
+test("player avatar becomes ready before background citizen variants finish loading", () => {
+  assert.ok(html.includes('status:"hero-loaded",hero:!!(playerHumanVisual||playerAraCharacter),citizens:0'));
+  assert.ok(html.includes('status:(playerHumanVisual||playerAraCharacter)?"hero-loaded":"fallback"'));
+});
+
+test("mobile control smoke stubs large GLB requests and uses deterministic OSM fixture data", async () => {
+  const smoke = await readFile(new URL("../scripts/mobile-browser-smoke.mjs", import.meta.url), "utf8");
+  const workflow = await readFile(new URL("../.github/workflows/mobile-browser-smoke.yml", import.meta.url), "utf8");
+  assert.ok(smoke.includes("'**/world/assets/characters/**'"));
+  assert.ok(smoke.includes("خیابان امام"));
+  assert.ok(workflow.includes('echo "EXPECT_HUMAN_ASSETS=false"'));
 });

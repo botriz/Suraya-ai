@@ -1,4 +1,5 @@
 name: Generate human character assets
+# Character pipeline v3: medium hero, lightweight citizens, full rig and action clips
 
 on:
   pull_request:
@@ -44,11 +45,14 @@ jobs:
           restore-keys: |
             ara3d-data-0.28.0-
 
+      - name: Inspect supported animation IDs
+        run: npx --yes ara3d@0.28.0 animations
+
       - name: Generate the player character
-        run: npx --yes ara3d@0.28.0 export --params public/world/characters/suraya-player.json --formats glb --detail medium --animations idle,walk,run,jump_start,jump_air,jump_land,sit_idle,talk_gestures,wave --out /tmp/suraya-hero
+        run: npx --yes ara3d@0.28.0 export --params public/world/characters/suraya-player.json --formats glb --detail medium --carry backpack --animations idle,walk,run,jump_start,jump_air,jump_land,sit_idle,talk_gestures,wave,punch_combo,kick_front,kick_roundhouse,slide_tackle,standing_tackle,vault_over,roll_forward,dodge_left,dodge_right,block --out /tmp/suraya-hero
 
       - name: Generate varied citizen characters
-        run: npx --yes ara3d@0.28.0 export --random 100-103 --formats glb --detail low --animations idle,walk,talk_gestures,look_around,wave,sit_idle --out /tmp/suraya-citizens
+        run: npx --yes ara3d@0.28.0 export --random 100-103 --formats glb --detail low --animations idle,walk,run,talk_gestures,look_around,wave,sit_idle,phone_call,clap,cheer --out /tmp/suraya-citizens
 
       - name: Validate and assemble generated GLB assets
         shell: bash
@@ -92,9 +96,9 @@ jobs:
             console.log(file, "meshes=" + gltf.meshes.length, "skins=" + gltf.skins.length, "animations=" + clips.join(","));
           }
           if (citizens.length < 4) throw new Error("Too few citizen GLBs");
-          inspectGlb("suraya-human.glb", ["idle", "walk", "run", "jump_start", "jump_air", "jump_land", "sit_idle", "talk_gestures", "wave"]);
-          for (const citizen of citizens) inspectGlb(citizen, ["idle", "walk", "talk_gestures", "look_around", "wave", "sit_idle"]);
-          const manifest = { version: 2, generator: "Ara 3D Gen 0.28.0", hero: "suraya-human.glb", citizens };
+          inspectGlb("suraya-human.glb", ["idle", "walk", "run", "jump_start", "jump_air", "jump_land", "sit_idle", "talk_gestures", "wave", "punch_combo", "kick_front", "kick_roundhouse", "slide_tackle", "vault_over", "roll_forward", "dodge_left", "dodge_right", "block"]);
+          for (const citizen of citizens) inspectGlb(citizen, ["idle", "walk", "run", "talk_gestures", "look_around", "wave", "sit_idle", "phone_call", "clap", "cheer"]);
+          const manifest = { version: 3, generator: "Ara 3D Gen 0.28.0", hero: "suraya-human.glb", heroDetail: "medium", citizenDetail: "low", citizens };
           fs.writeFileSync(dir + "/manifest.json", JSON.stringify(manifest, null, 2) + "\n");
           NODE
 

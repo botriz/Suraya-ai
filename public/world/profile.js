@@ -227,7 +227,7 @@ async function regenerateAraProfileCharacter(profile){
  status("profileStatus","در حال ساخت چهره و بدن اختصاصی با مدل انسانی…");
  window.__surayaProfileCharacterStatus={status:"building",engine:"ara3d"};
  const mobile=matchMedia("(max-width:700px)").matches;
- const hero=await createAraCharacter(profile,{detail:mobile?"low":"medium",animations:["idle"]});
+ const hero=await createAraCharacter(profile,{detail:mobile?"medium":"high",animations:["idle"]});
  if(sequence!==araBuildSequence){hero.dispose?.();return false;}
  if(avatarRoot)scene.remove(avatarRoot);
  if(companionRoot){scene.remove(companionRoot);companionRoot=null;}
@@ -252,7 +252,7 @@ async function regenerateAraProfileCharacter(profile){
  setBanner(profile.bannerStyle||"aurora");
  const stageLabel=document.querySelector(".stage-label");if(stageLabel)stageLabel.textContent="شخصیت انسانی اختصاصی · قابل چرخش و بزرگ‌نمایی";
  status("profileStatus","مدل انسانی و ظاهر انتخابی آماده شد.");
- window.__surayaProfileCharacterStatus={status:"generated",engine:"ara3d",detail:mobile?"low":"medium",animations:hero.animations?.map(clip=>clip.name)||[]};
+ window.__surayaProfileCharacterStatus={status:"generated",engine:"ara3d",detail:mobile?"medium":"high",animations:hero.animations?.map(clip=>clip.name)||[]};
  return true;
 }
 async function loadProfileHumanModel(){
@@ -329,6 +329,16 @@ function saveConsent(analytics,personalization){
 const consent=readConsent();$("analyticsConsent").checked=consent.analytics;$("personalizationConsent").checked=consent.personalization;
 $("saveConsent").addEventListener("click",()=>saveConsent($("analyticsConsent").checked,$("personalizationConsent").checked));
 $("rejectOptional").addEventListener("click",()=>saveConsent(false,false));
+
+const loadoutFields=["avatarStyle","bodyStyle","hairStyle","hairColor","outfitStyle","outfitColor","accentColor","companionStyle","bannerStyle"];
+const loadoutStorageKey="suraya-profile-loadouts-v1";
+function readLoadouts(){try{const value=JSON.parse(localStorage.getItem(loadoutStorageKey)||"[]");return Array.isArray(value)?value:[]}catch{return[]}}
+function refreshLoadoutSlots(){const saved=readLoadouts();for(let i=0;i<4;i++){const slot=saved[i],meta=$("loadoutMeta"+i);if(meta)meta.textContent=slot?((slot.name||"چیدمان بدون نام")+" · "+new Date(slot.updatedAt).toLocaleDateString("fa-IR")):"خالی · هنوز ذخیره نشده";}}
+function captureLoadout(){const appearance={};for(const id of loadoutFields){const field=$(id);if(field)appearance[id]=field.value}return{name:$("loadoutName")?.value.trim()||"چیدمان "+new Date().toLocaleDateString("fa-IR"),appearance,updatedAt:new Date().toISOString()}}
+function applyLoadout(slot){if(!slot?.appearance)return;for(const [id,value] of Object.entries(slot.appearance)){const field=$(id);if(field&&loadoutFields.includes(id)){field.value=value;}}profileDirty=true;updateAvatar(readForm());status("loadoutStatus","چیدمان «"+slot.name+"» اعمال شد؛ برای ثبت در پروفایل اصلی، ذخیرهٔ تغییرات را هم بزنید.");}
+document.querySelectorAll("[data-loadout-save]").forEach(button=>button.addEventListener("click",()=>{const index=Number(button.dataset.loadoutSave),saved=readLoadouts();saved[index]=captureLoadout();try{localStorage.setItem(loadoutStorageKey,JSON.stringify(saved));refreshLoadoutSlots();status("loadoutStatus","چیدمان در همین دستگاه ذخیره شد.");}catch{status("loadoutStatus","ذخیره‌سازی محلی در این مرورگر در دسترس نیست.",true)}}));
+document.querySelectorAll("[data-loadout-apply]").forEach(button=>button.addEventListener("click",()=>{const slot=readLoadouts()[Number(button.dataset.loadoutApply)];if(!slot){status("loadoutStatus","این اسلات هنوز خالی است؛ ابتدا یک چیدمان ذخیره کن.",true);return} $("loadoutName").value=slot.name||"";applyLoadout(slot)}));
+refreshLoadoutSlots();
 window.__surayaProfileReady=true;
 initAvatar();
 if(sessionToken){loadProfile().catch(error=>{sessionToken=null;sessionStorage.removeItem("surayaGameSessionToken");$("loginGate").style.display="grid";status("loginStatus","نشست قبلی معتبر نیست؛ دوباره وارد شوید. "+error.message,true);});}
