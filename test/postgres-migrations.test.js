@@ -40,6 +40,7 @@ test("PostgreSQL migrations are repeatable and support order-event persistence",
     const identityRevocationMigration = await readFile(new URL("../migrations/014_world_identity_revocation.sql", import.meta.url), "utf8");
     const gameFoundationMigration = await readFile(new URL("../migrations/015_world_citizen_game_foundation.sql", import.meta.url), "utf8");
     const onlineCityMigration = await readFile(new URL("../migrations/016_world_game_online_presence_chat.sql", import.meta.url), "utf8");
+    const verifiedContactMigration = await readFile(new URL("../migrations/028_world_verified_contact_accounts.sql", import.meta.url), "utf8");
     const provincialLifeMigration = await readFile(new URL("../migrations/020_provincial_life_travel_network.sql", import.meta.url), "utf8");
 
     await client.query(revenueMigration);
@@ -54,6 +55,8 @@ test("PostgreSQL migrations are repeatable and support order-event persistence",
     await client.query(identityRevocationMigration);
     await client.query(gameFoundationMigration);
     await client.query(onlineCityMigration);
+    await client.query(verifiedContactMigration);
+    await client.query(verifiedContactMigration);
     await client.query(provincialLifeMigration);
     await client.query(revenueMigration);
     await client.query(worldMigration);
