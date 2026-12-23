@@ -18,6 +18,10 @@ page.on('console', message => {
     warnings.push('Optional residents API unavailable in standalone smoke environment');
     return;
   }
+  if (/5\\d\\d/.test(detail) && /overpass(?:\\.api)?|overpass\\.kumi\\.systems/.test(detail)) {
+    warnings.push('Optional OpenStreetMap Overpass endpoint unavailable in smoke environment');
+    return;
+  }
   if (!expectHumanAssets && /404/.test(detail) && /\/world\/assets\/characters\/(suraya-human\.glb|manifest\.json|citizen-\d+\.glb)/.test(detail)) {
     warnings.push('Generated human GLB assets are not part of this pre-publication PR checkout');
     return;
