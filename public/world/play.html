@@ -588,7 +588,7 @@ async function createOnlineSession(password){const vault=await readIdentityVault
 async function applyGeneratedPlayerAppearance(profileData){
  const sequence=++playerAraBuildSequence;
  const mobile=matchMedia("(max-width:700px)").matches;
- const character=await createAraCharacter(profileData,{detail:mobile?"low":"medium",animations:["idle","walk","run","jump","sit_idle","talk_gestures","wave"]});
+ const character=await createAraCharacter(profileData,{detail:mobile?"medium":"high",animations:["idle","walk","run","jump_start","jump_air","jump_land","sit_idle","talk_gestures","wave","punch_combo","front_kick","roundhouse_kick","slide_tackle","standing_tackle","vault_over","roll_forward","dodge_left","dodge_right","block"]});
  if(sequence!==playerAraBuildSequence){character.dispose?.();return false;}
  const visual=character.scene;visual.updateMatrixWorld(true);
  const bounds=new THREE.Box3().setFromObject(visual),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
