@@ -441,6 +441,6 @@ test("each icon control has its own draggable layout key", () => {
 });
 
 test("player avatar becomes ready before background citizen variants finish loading", () => {
-  assert.ok(html.includes('status:"hero-loaded",hero:true,citizens:0'));
-  assert.ok(html.includes('status:playerHumanVisual?"hero-loaded":"fallback"'));
+  assert.ok(html.includes('status:"hero-loaded",hero:!!(playerHumanVisual||playerAraCharacter),citizens:0'));
+  assert.ok(html.includes('status:(playerHumanVisual||playerAraCharacter)?"hero-loaded":"fallback"'));
 });
