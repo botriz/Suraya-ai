@@ -51,17 +51,15 @@ body.first-person .look-zone{opacity:.42}
 #orientationToggle{left:10px}#layoutEditBtn{left:58px}
 body.layout-edit .control-deck [data-layout-control]{outline:2px dashed #ffd37a;outline-offset:4px;cursor:grab;touch-action:none}
 body.layout-edit .control-deck [data-layout-control]:active{cursor:grabbing}
-.control-deck .action-zone{grid-template-rows:repeat(5,42px)}
+.control-deck .action-zone{grid-template-columns:repeat(3,46px);grid-template-rows:repeat(4,42px);gap:5px}
 .control-btn.icon-btn{width:46px;height:42px;min-width:42px;padding:0;border-radius:15px;font-family:Arial,sans-serif;font-size:21px;line-height:1;background:linear-gradient(145deg,#102d40e8,#071522e8);color:#eaffff;border:1px solid #a8e8e877;box-shadow:0 4px 16px #0008}
 .control-btn.icon-btn:active,.control-btn.icon-btn[aria-pressed="true"]{background:linear-gradient(145deg,#80e9d4,#4d86c6);color:#071522}
 .control-btn.icon-btn.action{width:50px;height:50px;border-radius:50%}
-#punch{grid-column:1;grid-row:5}#kick{grid-column:2;grid-row:5}
-#tackle{grid-column:1;grid-row:6}#vault{grid-column:2;grid-row:6}
-.control-deck .action-zone{grid-template-rows:repeat(6,37px)}
+#punch{grid-column:1;grid-row:4}#kick{grid-column:2;grid-row:4}#tackle{grid-column:3;grid-row:4}#vault{grid-column:3;grid-row:3}
 .mini{top:72px;bottom:auto;left:10px;right:auto;width:132px;height:132px;border-radius:50%;border:2px solid #c5f8ee88}
 .mini canvas{border-radius:50%}
 .street-label{font:700 10px Vazirmatn,sans-serif;fill:#fff;text-shadow:0 1px 3px #000}
-@media(max-width:700px) and (orientation:landscape){.hud,.wallet{top:58px;width:150px;padding:7px}.mission-desc,.wallet .notice{display:none}.mini{top:58px;left:8px;width:112px;height:112px}.top{top:5px}.control-deck{height:142px}.control-deck .joystick{width:96px;height:96px}.look-zone{right:140px;height:90px;bottom:13px}.control-deck .action-zone{grid-template-columns:repeat(2,42px);grid-template-rows:repeat(6,32px);gap:3px}.control-btn.icon-btn{width:40px;height:31px;min-width:40px;font-size:18px}.control-btn.icon-btn.action{width:42px;height:42px}.bottom{display:none}}
+@media(max-width:700px) and (orientation:landscape){.hud,.wallet{top:58px;width:150px;padding:7px}.mission-desc,.wallet .notice{display:none}.mini{top:58px;left:8px;width:112px;height:112px}.top{top:5px}.control-deck{height:142px}.control-deck .joystick{width:96px;height:96px}.look-zone{right:140px;height:90px;bottom:13px}.control-deck .action-zone{grid-template-columns:repeat(3,38px);grid-template-rows:repeat(4,32px);gap:3px}.control-btn.icon-btn{width:36px;height:30px;min-width:36px;font-size:17px}.control-btn.icon-btn.action{width:42px;height:42px}.bottom{display:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
