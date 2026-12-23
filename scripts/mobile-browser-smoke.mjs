@@ -8,7 +8,7 @@ const errors = [];
 const warnings = [];
 const expectHumanAssets = process.env.EXPECT_HUMAN_ASSETS === 'true';
 page.on('pageerror', error => errors.push(error.message));
-await page.route(/https:\/\/overpass(?:-api\\.de|\\.kumi\\.systems)\/api\/interpreter/, route => route.fulfill({
+await page.route(/https:\/\/overpass(?:-api\.de|\.kumi\.systems)\/api\/interpreter/, route => route.fulfill({
   status: 200,
   contentType: 'application/json',
   body: JSON.stringify({ elements: [{
