@@ -346,3 +346,24 @@ test("published Suraya human character bundle contains real skinned GLB models a
   await inspect(manifest.hero, extended ? ["idle", "walk", "run", "jump_start", "jump_air", "jump_land", "sit_idle", "talk_gestures", "wave"] : ["idle", "walk", "run"]);
   for (const citizen of manifest.citizens) await inspect(citizen, extended ? ["idle", "walk", "talk_gestures", "look_around", "wave", "sit_idle"] : ["idle", "walk"]);
 });
+
+test("landscape-first game view, icon-only combat controls and editable mobile layout are present", () => {
+  for (const token of [
+    'id="portraitGate"', 'id="orientationToggle"', 'requestFullscreen', 'lock?.("landscape")',
+    'data-layout-control="move"', 'data-layout-control="look"', 'data-layout-control="actions"',
+    'suraya-control-layout-v1', 'id="layoutEditBtn"',
+    'id="punch"', 'id="kick"', 'id="tackle"', 'id="vault"',
+    'function performAction(name)', 'actionState.dash', 'actionState.vault',
+    'title="مشت"', 'title="لگد"', 'title="تکل"', 'title="عبور آکروباتیک از مانع"'
+  ]) assert.ok(html.includes(token), `Missing landscape/combat/control-layout feature: ${token}`);
+  assert.match(html, /@media\(orientation:portrait\)[\s\S]*?\.portrait-gate/);
+});
+
+test("Tabriz OSM road network supplies named streets, street signs and live player map coordinates", () => {
+  for (const token of [
+    'function loadTabrizRoadNetwork()', 'https://overpass-api.de/api/interpreter',
+    'way["highway"]["name"]', 'tabrizRoads.push({name,points,kind:',
+    'function addStreetNameSign(name,x,z)', 'function tabrizWorldPoint(lat,lon)',
+    'id="largeMini"', 'خیابان: ', 'موقعیت: ', 'drawMini();renderer.render(scene,camera)'
+  ]) assert.ok(html.includes(token), `Missing OSM city navigation feature: ${token}`);
+});
