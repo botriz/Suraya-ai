@@ -104,7 +104,7 @@ import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {clone as cloneSkeleton} from "three/addons/utils/SkeletonUtils.js";
 import {createAraCharacter} from "./character-builder.js";
 // The same saved character recipe powers the profile studio, public card and live player avatar.
-const $=id=>document.getElementById(id);document.body.classList.add("world-clean");
+const $=id=>document.getElementById(id);window.addEventListener("error",event=>{window.__surayaGameRuntimeError=event.message||"خطای اجرای بازی";document.getElementById("loading")?.classList.add("hide")});document.body.classList.add("world-clean");
 const scene=new THREE.Scene();
 // Lightweight procedural atmospheric sky: horizon haze, zenith falloff and soft cloud layers.
 function createAtmosphericSky(){
@@ -791,7 +791,7 @@ near=null;let best=999;for(const p of interactables){const d=Math.hypot(player.p
 loadTabrizRoadNetwork().catch(error=>{tabrizRoadStatus="نقشهٔ خیابان‌ها فعلاً دریافت نشد؛ اتصال اینترنت یا سرویس OSM را بررسی کن.";console.warn("Tabriz OSM road network unavailable",error)});
 $("orientationToggle").addEventListener("click",async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen?.();await screen.orientation?.lock?.("landscape")}catch(error){toast("برای نمایش افقی، گوشی را بچرخان؛ مرورگر ممکن است قفل جهت را نپذیرد.")}});
 $("enterImmersive").addEventListener("click",()=>$("orientationToggle").click());
-animate();addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.15));renderer.setSize(innerWidth,innerHeight)});$("loading").classList.add("hide");
+$("loading").classList.add("hide");animate();addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.15));renderer.setSize(innerWidth,innerHeight)});
 </script>
 
 <style>
