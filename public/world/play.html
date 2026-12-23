@@ -82,18 +82,18 @@ body.layout-edit .control-deck [data-layout-control]:active{cursor:grabbing}
  <div class="move-zone" data-layout-control="move"><span class="control-caption">حرکت</span><div class="joystick" id="joy" aria-label="دسته حرکت"><div class="stick" id="stick"></div></div></div>
  <div class="look-zone" id="lookPad" data-layout-control="look" aria-label="لمس و کشیدن برای چرخش دوربین"><span class="control-caption">چرخش دوربین</span><span class="look-reticle">◎</span></div>
  <div class="action-zone" data-layout-control="actions">
-  <button class="control-btn icon-btn" id="cameraMode" title="تغییر دوربین" aria-label="تغییر دوربین">◉</button>
-  <button class="control-btn icon-btn" id="cameraReset" title="مرکز دوربین" aria-label="مرکز دوربین">⌖</button>
-  <button class="control-btn icon-btn" id="runToggle" title="دویدن" aria-label="دویدن" aria-pressed="false">➤</button>
-  <button class="control-btn icon-btn" id="crouchToggle" title="نشستن و خم‌شدن" aria-label="نشستن و خم‌شدن" aria-pressed="false">▾</button>
-  <button class="control-btn icon-btn" id="jump" title="پرش" aria-label="پرش">⬆</button>
-  <button class="control-btn icon-btn" id="interact" title="تعامل" aria-label="تعامل">✦</button>
-  <button class="control-btn icon-btn" id="zoomOut" title="دورتر" aria-label="دورتر">−</button>
-  <button class="control-btn icon-btn" id="zoomIn" title="نزدیک‌تر" aria-label="نزدیک‌تر">+</button>
-  <button class="control-btn icon-btn action" id="punch" title="مشت" aria-label="مشت">✊</button>
-  <button class="control-btn icon-btn action" id="kick" title="لگد" aria-label="لگد">🥾</button>
-  <button class="control-btn icon-btn action" id="tackle" title="تکل" aria-label="تکل">➠</button>
-  <button class="control-btn icon-btn action" id="vault" title="عبور آکروباتیک از مانع" aria-label="عبور آکروباتیک از مانع">⤴</button>
+  <button class="control-btn icon-btn" id="cameraMode" data-layout-control="button-cameraMode" title="تغییر دوربین" aria-label="تغییر دوربین">◉</button>
+  <button class="control-btn icon-btn" id="cameraReset" data-layout-control="button-cameraReset" title="مرکز دوربین" aria-label="مرکز دوربین">⌖</button>
+  <button class="control-btn icon-btn" id="runToggle" data-layout-control="button-runToggle" title="دویدن" aria-label="دویدن" aria-pressed="false">➤</button>
+  <button class="control-btn icon-btn" id="crouchToggle" data-layout-control="button-crouchToggle" title="نشستن و خم‌شدن" aria-label="نشستن و خم‌شدن" aria-pressed="false">▾</button>
+  <button class="control-btn icon-btn" id="jump" data-layout-control="button-jump" title="پرش" aria-label="پرش">⬆</button>
+  <button class="control-btn icon-btn" id="interact" data-layout-control="button-interact" title="تعامل" aria-label="تعامل">✦</button>
+  <button class="control-btn icon-btn" id="zoomOut" data-layout-control="button-zoomOut" title="دورتر" aria-label="دورتر">−</button>
+  <button class="control-btn icon-btn" id="zoomIn" data-layout-control="button-zoomIn" title="نزدیک‌تر" aria-label="نزدیک‌تر">+</button>
+  <button class="control-btn icon-btn action" id="punch" data-layout-control="button-punch" title="مشت" aria-label="مشت">✊</button>
+  <button class="control-btn icon-btn action" id="kick" data-layout-control="button-kick" title="لگد" aria-label="لگد">🥾</button>
+  <button class="control-btn icon-btn action" id="tackle" data-layout-control="button-tackle" title="تکل" aria-label="تکل">➠</button>
+  <button class="control-btn icon-btn action" id="vault" data-layout-control="button-vault" title="عبور آکروباتیک از مانع" aria-label="عبور آکروباتیک از مانع">⤴</button>
  </div>
 </div>
 <div class="mini glass"><canvas id="mini" width="160" height="160"></canvas></div>
