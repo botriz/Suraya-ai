@@ -473,8 +473,10 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit, env = proc
         `INSERT INTO world_citizen_contacts(citizen_id,contact_type,contact_value,normalized_value,is_primary)
          VALUES($1,$2,$3,$4,NOT EXISTS(SELECT 1 FROM world_citizen_contacts WHERE citizen_id=$1 AND contact_type=$2))
          ON CONFLICT(contact_type,normalized_value) DO UPDATE SET verified_at=NOW(),updated_at=NOW()
+         WHERE world_citizen_contacts.citizen_id=EXCLUDED.citizen_id
          RETURNING contact_type,normalized_value,verified_at,is_primary`,
         [row.citizen_id,row.contact_type,row.contact_value,row.normalized_value]);
+      if (!saved.rowCount) { await client.query("ROLLBACK"); return res.status(409).json({ ok:false,error:"این راه ارتباطی هم‌زمان به حساب دیگری متصل شده است." }); }
       await client.query("UPDATE world_contact_verification_challenges SET consumed_at=NOW() WHERE challenge_id=$1", [verificationId]);
       await appendIdentityAudit(client, "citizen.contact_verified", row.citizen_id,
         { contactType: row.contact_type, contactFingerprint: createHash("sha256").update(row.normalized_value).digest("hex") });
