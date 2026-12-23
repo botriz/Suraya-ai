@@ -1,4 +1,5 @@
 name: Generate human character assets
+# Character pipeline v3: high-detail hero, medium citizens, 1024px mobile texture cap
 
 on:
   pull_request:
