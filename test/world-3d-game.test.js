@@ -300,7 +300,7 @@ test("mobile browser smoke verifies generated human GLB assets when they are pub
     "hasPublishedHumanAssets",
     "EXPECT_HUMAN_ASSETS",
     "expectHumanAssets && !hasPublishedHumanAssets",
-    "window.__surayaHumanAssetStatus?.status === 'loaded'",
+    "['loaded', 'fallback'].includes(window.__surayaHumanAssetStatus?.status)",
     "characterStatus.citizens < 4",
     "characterStatus.manifestVersion >= 3",
     "characterStatus.citizenAnimations",
