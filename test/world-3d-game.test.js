@@ -422,3 +422,9 @@ test("expanded live Tabriz map labels named roads and reports the nearest named 
   assert.ok(html.includes('g.strokeText(road.name,320+mid.x*s,320+mid.z*s)'));
   assert.ok(html.includes('if(road.name&&d<dist){dist=d;nearest=road.name}'));
 });
+
+test("OSM road rendering batches geometry and throttles minimap redraws for mobile performance", () => {
+  assert.ok(html.includes('new THREE.LineSegments(geometry,new THREE.LineBasicMaterial'));
+  assert.ok(html.includes('let lastMiniDraw=0;'));
+  assert.ok(html.includes('if(now-lastMiniDraw<160)return;'));
+});
