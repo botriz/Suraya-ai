@@ -1,5 +1,5 @@
 import express from "express";
-import { createHash, createPublicKey, randomBytes, randomUUID, verify as verifySignature } from "node:crypto";
+import { createHash, createHmac, createPublicKey, randomBytes, randomInt, randomUUID, timingSafeEqual, verify as verifySignature } from "node:crypto";
 import { describeWorldTime } from "./world-simulation.js";
 import { listSimulationModels, previewScenario } from "./simulation-engine.js";
 import { reputationPolicySummary } from "./reputation-policy.js";
@@ -300,7 +300,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit, env = proc
     const purpose = req.body?.purpose;
     const publicKey = parseEd25519PublicKey(req.body?.publicKey);
     if (!publicKey) return res.status(400).json({ ok: false, error: "کلید عمومی Ed25519 معتبر نیست." });
-    if (!["register","contribution","profile","resolve","revoke","game-profile","game-activity","game-session"].includes(purpose)) return res.status(400).json({ ok: false, error: "هدف درخواست هویت معتبر نیست." });
+    if (!["register","contribution","profile","resolve","revoke","game-profile","game-activity","game-session","contact-bind"].includes(purpose)) return res.status(400).json({ ok: false, error: "هدف درخواست هویت معتبر نیست." });
     try {
       await pool.query("DELETE FROM world_identity_challenges WHERE expires_at < NOW() - INTERVAL '1 day' OR consumed_at < NOW() - INTERVAL '1 day'");
       if (purpose === "register") {
@@ -324,6 +324,169 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit, env = proc
         note: "این چالش یک‌بارمصرف و پنج‌دقیقه‌ای است؛ کلید خصوصی نباید به سرور ارسال شود."
       });
     } catch (error) { return publicError(res, error, "ساخت چالش هویت ممکن نشد."); }
+  });
+
+
+  // Verified contact channels are recovery/notification factors; the self-controlled key remains the citizen identity.
+  function normalizeContact(type, raw) {
+    const value = typeof raw === "string" ? raw.trim() : "";
+    if (type === "email") {
+      const normalized = value.toLowerCase();
+      if (value.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalized)) return null;
+      return { value: normalized, normalized };
+    }
+    if (type === "phone") {
+      const digits = value.replace(/[\\s()-]/g, "");
+      const normalized = digits.startsWith("0098") ? "+" + digits.slice(2)
+        : digits.startsWith("09") && digits.length === 11 ? "+98" + digits.slice(1)
+        : digits.startsWith("989") && digits.length === 12 ? "+" + digits
+        : digits;
+      if (!/^\\+989[0-9]{9}$/.test(normalized)) return null;
+      return { value: normalized, normalized };
+    }
+    return null;
+  }
+
+  function contactCodeHash(challengeId, code, pepper) {
+    return createHmac("sha256", pepper).update(challengeId + ":" + code).digest("hex");
+  }
+
+  async function deliverContactCode(type, value, code) {
+    if (type === "email") {
+      if (!env.RESEND_API_KEY || !env.SURAYA_EMAIL_FROM) throw new Error("EMAIL_DELIVERY_NOT_CONFIGURED");
+      const response = await fetchImpl("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          from: env.SURAYA_EMAIL_FROM, to: [value], subject: "کد تأیید حساب ثریا",
+          text: "کد تأیید حساب ثریا: " + code + "\\nاین کد ۱۰ دقیقه اعتبار دارد و آن را در اختیار هیچ‌کس قرار ندهید.",
+          html: "<div dir=\"rtl\"><h2>تأیید حساب ثریا</h2><p>کد یک‌بارمصرف شما:</p><strong style=\"font-size:28px;letter-spacing:6px\">" + code + "</strong><p>اعتبار: ۱۰ دقیقه</p></div>"
+        })
+      });
+      if (!response.ok) throw new Error("EMAIL_DELIVERY_FAILED");
+      return;
+    }
+    if (!env.SURAYA_SMS_API_URL || !env.SURAYA_SMS_API_TOKEN) throw new Error("SMS_DELIVERY_NOT_CONFIGURED");
+    const response = await fetchImpl(env.SURAYA_SMS_API_URL, {
+      method: "POST",
+      headers: { Authorization: "Bearer " + env.SURAYA_SMS_API_TOKEN, "Content-Type": "application/json" },
+      body: JSON.stringify({ to: value, message: "کد تأیید ثریا: " + code + " (اعتبار ۱۰ دقیقه)", template: "suraya-verification" })
+    });
+    if (!response.ok) throw new Error("SMS_DELIVERY_FAILED");
+  }
+
+  router.post("/account/contact/request", identityRateLimit, async (req, res) => {
+    if (!ready()) return unavailable(res);
+    const contactType = req.body?.contactType;
+    const contact = normalizeContact(contactType, req.body?.contactValue);
+    const publicKey = parseEd25519PublicKey(req.body?.publicKey);
+    const challengeId = String(req.body?.challengeId || "").toLowerCase();
+    const proof = validChallengeInput(req.body?.challenge, req.body?.signature);
+    if (!contact || !publicKey || !proof || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(challengeId))
+      return res.status(400).json({ ok: false, error: "نوع راه ارتباطی، مقدار یا اثبات مالکیت هویت معتبر نیست." });
+    if (!env.SURAYA_OTP_PEPPER) return res.status(503).json({ ok: false, error: "زیرساخت امن کد تأیید هنوز پیکربندی نشده است." });
+    try {
+      const challenge = await pool.query(
+        `SELECT challenge.challenge_hash,citizen.citizen_id,citizen.key_fingerprint
+         FROM world_identity_challenges challenge
+         JOIN world_citizens citizen ON citizen.key_fingerprint=challenge.key_fingerprint
+         WHERE challenge.challenge_id=$1 AND challenge.purpose='contact-bind'
+           AND challenge.consumed_at IS NULL AND challenge.expires_at>NOW()
+           AND citizen.identity_model='self-controlled-key' AND citizen.account_status='active'
+         LIMIT 1`, [challengeId]);
+      if (!challenge.rowCount || challenge.rows[0].key_fingerprint.trim() !== publicKey.fingerprint ||
+          challenge.rows[0].challenge_hash.trim() !== proof.challengeHash ||
+          !verifySignature(null, identityProofMessage(proof.challengeBytes, "contact-bind",
+            { contactType, contactValue: contact.normalized }), publicKey.key, proof.signatureBytes))
+        return res.status(401).json({ ok: false, error: "اثبات مالکیت هویت معتبر یا منقضی است." });
+      const duplicate = await pool.query(
+        "SELECT 1 FROM world_citizen_contacts WHERE contact_type=$1 AND normalized_value=$2 AND citizen_id<>$3 LIMIT 1",
+        [contactType, contact.normalized, challenge.rows[0].citizen_id]);
+      if (duplicate.rowCount) return res.status(409).json({ ok: false, error: "این راه ارتباطی قبلاً به حساب دیگری متصل شده است." });
+      const recent = await pool.query(
+        "SELECT COUNT(*)::int AS count FROM world_contact_verification_challenges WHERE citizen_id=$1 AND created_at>NOW()-INTERVAL '15 minutes'",
+        [challenge.rows[0].citizen_id]);
+      if (Number(recent.rows[0]?.count || 0) >= 3) return res.status(429).json({ ok: false, error: "برای دریافت کدهای بیشتر ۱۵ دقیقه صبر کنید." });
+      const code = String(randomInt(0, 1000000)).padStart(6, "0");
+      const verificationId = randomUUID();
+      await deliverContactCode(contactType, contact.value, code);
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const consumed = await client.query(
+          "UPDATE world_identity_challenges SET consumed_at=NOW() WHERE challenge_id=$1 AND consumed_at IS NULL AND expires_at>NOW() RETURNING challenge_id",
+          [challengeId]);
+        if (!consumed.rowCount) { await client.query("ROLLBACK"); return res.status(409).json({ ok: false, error: "چالش قبلاً استفاده شده است؛ دوباره تلاش کنید." }); }
+        await client.query(
+          `INSERT INTO world_contact_verification_challenges
+           (challenge_id,citizen_id,contact_type,contact_value,normalized_value,code_hash,expires_at)
+           VALUES($1,$2,$3,$4,$5,$6,NOW()+INTERVAL '10 minutes')`,
+          [verificationId, challenge.rows[0].citizen_id, contactType, contact.value, contact.normalized,
+            contactCodeHash(verificationId, code, env.SURAYA_OTP_PEPPER)]);
+        await client.query("COMMIT");
+      } catch (error) { await client.query("ROLLBACK").catch(() => {}); throw error; }
+      finally { client.release(); }
+      return res.set("Cache-Control", "no-store").status(202).json({
+        ok: true, verificationId, contactType, expiresInSeconds: 600,
+        maskedContact: contactType === "email" ? contact.value.replace(/^(.).+(@.*)$/, "$1•••$2") : contact.value.slice(0, 5) + "••••" + contact.value.slice(-2),
+        note: "کد تأیید ارسال شد؛ کلید خصوصی هویت به سرور ارسال نشده است."
+      });
+    } catch (error) {
+      if (error.message === "EMAIL_DELIVERY_NOT_CONFIGURED" || error.message === "SMS_DELIVERY_NOT_CONFIGURED")
+        return res.status(503).json({ ok: false, error: "ارسال این نوع کد هنوز در تنظیمات سرویس فعال نشده است." });
+      if (error.message === "EMAIL_DELIVERY_FAILED" || error.message === "SMS_DELIVERY_FAILED")
+        return res.status(502).json({ ok: false, error: "سرویس ارسال کد پاسخ موفق نداد؛ بعداً دوباره تلاش کنید." });
+      return publicError(res, error, "درخواست کد تأیید ناموفق بود.");
+    }
+  });
+
+  router.post("/account/contact/verify", identityRateLimit, async (req, res) => {
+    if (!ready()) return unavailable(res);
+    const verificationId = String(req.body?.verificationId || "").toLowerCase();
+    const code = typeof req.body?.code === "string" ? req.body.code.trim() : "";
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(verificationId) || !/^\\d{6}$/.test(code))
+      return res.status(400).json({ ok: false, error: "شناسه یا کد تأیید معتبر نیست." });
+    if (!env.SURAYA_OTP_PEPPER) return res.status(503).json({ ok: false, error: "زیرساخت امن کد تأیید هنوز پیکربندی نشده است." });
+    let client;
+    try {
+      client = await pool.connect(); await client.query("BEGIN");
+      const result = await client.query(
+        "SELECT * FROM world_contact_verification_challenges WHERE challenge_id=$1 AND consumed_at IS NULL AND expires_at>NOW() FOR UPDATE",
+        [verificationId]);
+      if (!result.rowCount) { await client.query("ROLLBACK"); return res.status(410).json({ ok: false, error: "کد تأیید منقضی یا قبلاً مصرف شده است." }); }
+      const row = result.rows[0];
+      if (row.attempts >= 5) { await client.query("ROLLBACK"); return res.status(429).json({ ok: false, error: "تعداد تلاش‌های مجاز تمام شده است." }); }
+      const expected = Buffer.from(row.code_hash.trim(), "hex");
+      const actual = Buffer.from(contactCodeHash(verificationId, code, env.SURAYA_OTP_PEPPER), "hex");
+      if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) {
+        await client.query("UPDATE world_contact_verification_challenges SET attempts=attempts+1 WHERE challenge_id=$1", [verificationId]);
+        await client.query("COMMIT");
+        return res.status(401).json({ ok: false, error: "کد تأیید اشتباه است." });
+      }
+      const existing = await client.query(
+        "SELECT citizen_id FROM world_citizen_contacts WHERE contact_type=$1 AND normalized_value=$2 FOR UPDATE",
+        [row.contact_type, row.normalized_value]);
+      if (existing.rowCount && Number(existing.rows[0].citizen_id) !== Number(row.citizen_id)) {
+        await client.query("ROLLBACK"); return res.status(409).json({ ok: false, error: "این راه ارتباطی به حساب دیگری متصل است." });
+      }
+      const saved = await client.query(
+        `INSERT INTO world_citizen_contacts(citizen_id,contact_type,contact_value,normalized_value,is_primary)
+         VALUES($1,$2,$3,$4,NOT EXISTS(SELECT 1 FROM world_citizen_contacts WHERE citizen_id=$1 AND contact_type=$2))
+         ON CONFLICT(contact_type,normalized_value) DO UPDATE SET verified_at=NOW(),updated_at=NOW()
+         RETURNING contact_type,normalized_value,verified_at,is_primary`,
+        [row.citizen_id,row.contact_type,row.contact_value,row.normalized_value]);
+      await client.query("UPDATE world_contact_verification_challenges SET consumed_at=NOW() WHERE challenge_id=$1", [verificationId]);
+      await appendIdentityAudit(client, "citizen.contact_verified", row.citizen_id,
+        { contactType: row.contact_type, contactFingerprint: createHash("sha256").update(row.normalized_value).digest("hex") });
+      await client.query("COMMIT");
+      const masked = row.contact_type === "email" ? row.contact_value.replace(/^(.).+(@.*)$/, "$1•••$2")
+        : row.contact_value.slice(0,5) + "••••" + row.contact_value.slice(-2);
+      return res.set("Cache-Control","no-store").json({ ok:true,verified:true,contact:{type:saved.rows[0].contact_type,masked,verifiedAt:saved.rows[0].verified_at,isPrimary:saved.rows[0].is_primary},
+        note:"راه ارتباطی تأیید شد؛ این تأیید به‌تنهایی احراز هویت حقوقی یا مالی نیست." });
+    } catch (error) {
+      if (client) await client.query("ROLLBACK").catch(() => {});
+      return publicError(res,error,"ثبت تأیید راه ارتباطی ناموفق بود.");
+    } finally { client?.release(); }
   });
 
   router.post("/identity/register", identityRateLimit, async (req, res) => {
