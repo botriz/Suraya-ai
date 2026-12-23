@@ -44,6 +44,9 @@ jobs:
           restore-keys: |
             ara3d-data-0.28.0-
 
+      - name: Inspect supported animation IDs
+        run: npx --yes ara3d@0.28.0 animations
+
       - name: Generate the player character
         run: npx --yes ara3d@0.28.0 export --params public/world/characters/suraya-player.json --formats glb --detail high --carry backpack --animations idle,walk,run,jump_start,jump_air,jump_land,sit_idle,talk_gestures,wave,punch_combo,front_kick,roundhouse_kick,slide_tackle,standing_tackle,vault_over,roll_forward,dodge_left,dodge_right,block --out /tmp/suraya-hero
 
