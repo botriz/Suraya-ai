@@ -452,3 +452,7 @@ test("mobile control smoke stubs large GLB requests and uses deterministic OSM f
   assert.ok(smoke.includes("خیابان امام"));
   assert.ok(workflow.includes('echo "EXPECT_HUMAN_ASSETS=false"'));
 });
+
+test("clean gameplay does not hide the live map shortcut", () => {
+  assert.ok(html.includes('.world-clean .top-actions .ui-btn:not(#hudToggle):not(#menuBtn):not(#mapBtn){display:none!important}'));
+});
