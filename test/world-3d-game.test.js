@@ -409,11 +409,10 @@ test("runtime player avatar uses medium mobile and high desktop detail with comb
   ]) assert.ok(html.includes(token), `Missing advanced avatar/action behavior: ${token}`);
 });
 
-test("optimized animated GLBs are decoded by Three.js and compressed in the asset pipeline", async () => {
+test("human GLB textures are capped for mobile without requiring runtime geometry decoders", async () => {
   const workflow = await readFile(new URL("../.github/workflows/generate-human-character-assets.yml", import.meta.url), "utf8");
   assert.ok(workflow.includes("@gltf-transform/cli@4.5.1"));
-  assert.ok(workflow.includes("meshopt"));
-  assert.ok(workflow.includes("webp"));
-  assert.ok(html.includes('import {MeshoptDecoder} from "three/addons/libs/meshopt_decoder.module.js"'));
-  assert.ok(html.includes("loader.setMeshoptDecoder(MeshoptDecoder)"));
+  assert.ok(workflow.includes('resize "$model" "$resized" --width 1024 --height 1024'));
+  assert.ok(!html.includes("MeshoptDecoder"));
+  assert.ok(html.includes("const loader=new GLTFLoader()"));
 });
