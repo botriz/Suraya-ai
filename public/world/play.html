@@ -702,7 +702,7 @@ function pressButton(id,active){const el=$(id);if(el)el.setAttribute("aria-press
 function jump(){if(!isSitting&&onGround){velocityY=8.2;onGround=false;playerJumpStarted=true;controlState.crouched=false;pressButton("crouchToggle",false)}}
 function performAction(name){
  const now=clock.elapsedTime;if(isSitting||now<actionState.until-.12)return;
- actionState.name=name;actionState.until=now+(name==="vault"?1.05:.62);actionState.vault=name==="vault";
+ actionState.name=name;const actionDurations={punch:.95,kick:1.05,tackle:1.25,vault:1.2};actionState.until=now+(actionDurations[name]||.8);actionState.vault=name==="vault";
  if(name==="punch"||name==="kick"){if(playerAnimationController?.actions[name])setCharacterAnimation(playerAnimationController,name);toast(name==="punch"?"مشت":"لگد")}
  if(name==="tackle"){const fx=-Math.sin(yaw),fz=-Math.cos(yaw);actionState.dash=1.05;actionState.dashSpeed=2.45;actionState.dashX=fx;actionState.dashZ=fz;player.rotation.y=yaw;toast("تکل لغزشی اجرا شد")}
  if(name==="vault"){if(onGround){velocityY=9.6;onGround=false;playerJumpStarted=true;const fx=-Math.sin(yaw),fz=-Math.cos(yaw);actionState.dash=1.2;actionState.dashSpeed=2.33;actionState.dashX=fx;actionState.dashZ=fz;toast("عبور آکروباتیک از مانع")}else{actionState.vault=false;toast("برای عبور آکروباتیک روی زمین باش")}}
