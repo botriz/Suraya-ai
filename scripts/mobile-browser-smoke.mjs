@@ -66,6 +66,7 @@ if (canvas !== 1) throw new Error('3D canvas did not mount');
 if (!(await joy.isVisible())) throw new Error('Mobile movement joystick is not visible');
 if (!(await page.locator('#lookPad').isVisible())) throw new Error('Camera touch zone is not visible');
 if (!(await page.locator('#jump').isVisible())) throw new Error('Jump control is not visible');
+if (!(await page.locator('.mini').isVisible())) throw new Error('Live minimap must remain visible in clean landscape gameplay');
 const dimensions = await page.evaluate(() => ({ width: innerWidth, height: innerHeight, scrollWidth: document.documentElement.scrollWidth, scrollHeight: document.documentElement.scrollHeight }));
 if (dimensions.scrollWidth > dimensions.width + 1) throw new Error('Horizontal overflow on mobile viewport');
 await page.screenshot({ path: 'artifacts/suraya-mobile-gameplay.png', fullPage: true });
