@@ -502,7 +502,7 @@ function makeCharacterAnimationController(root,clips){
  const mixer=new THREE.AnimationMixer(root),actions={};
  for(const clip of clips||[]){
   const name=String(clip.name||"").toLowerCase().replace(/[^a-z0-9]+/g,"_");
-  const key=name.includes("punch_combo")||name.includes("punch")?"punch":name.includes("front_kick")||name.includes("roundhouse_kick")?"kick":name.includes("slide_tackle")||name.includes("standing_tackle")?"tackle":name.includes("vault_over")?"vault":name.includes("roll_forward")?"roll":name.includes("dodge_left")?"dodgeLeft":name.includes("dodge_right")?"dodgeRight":name.includes("block")?"block":name.includes("jump_start")?"jumpStart":name.includes("jump")&&name.includes("air")?"jumpAir":name.includes("jump_land")?"jumpLand":name.includes("jump")?"jumpAir":name.includes("sit_idle")?"sit":name.includes("talk")&&name.includes("gestures")?"talk":name.includes("look_around")?"look":name.includes("wave")?"wave":name.includes("run")?"run":name.includes("walk")?"walk":name==="idle"||name.includes("idle")?"idle":null;
+  const key=name.includes("punch_combo")||name.includes("punch")?"punch":name.includes("kick_front")||name.includes("kick_roundhouse")?"kick":name.includes("slide_tackle")||name.includes("standing_tackle")?"tackle":name.includes("vault_over")?"vault":name.includes("roll_forward")?"roll":name.includes("dodge_left")?"dodgeLeft":name.includes("dodge_right")?"dodgeRight":name.includes("block")?"block":name.includes("jump_start")?"jumpStart":name.includes("jump")&&name.includes("air")?"jumpAir":name.includes("jump_land")?"jumpLand":name.includes("jump")?"jumpAir":name.includes("sit_idle")?"sit":name.includes("talk")&&name.includes("gestures")?"talk":name.includes("look_around")?"look":name.includes("wave")?"wave":name.includes("run")?"run":name.includes("walk")?"walk":name==="idle"||name.includes("idle")?"idle":null;
   if(key&&!actions[key]){const action=mixer.clipAction(clip),oneShot=["jumpStart","jumpLand","punch","kick","tackle","vault","roll","dodgeLeft","dodgeRight","block"].includes(key);action.setLoop(oneShot?THREE.LoopOnce:THREE.LoopRepeat,oneShot?1:Infinity);if(oneShot)action.clampWhenFinished=true;actions[key]=action;}
  }
  const first=actions.idle||actions.walk||Object.values(actions)[0]||null;
@@ -588,7 +588,7 @@ async function createOnlineSession(password){const vault=await readIdentityVault
 async function applyGeneratedPlayerAppearance(profileData){
  const sequence=++playerAraBuildSequence;
  const mobile=matchMedia("(max-width:700px)").matches;
- const character=await createAraCharacter(profileData,{detail:mobile?"medium":"high",animations:["idle","walk","run","jump_start","jump_air","jump_land","sit_idle","talk_gestures","wave","punch_combo","front_kick","roundhouse_kick","slide_tackle","standing_tackle","vault_over","roll_forward","dodge_left","dodge_right","block"]});
+ const character=await createAraCharacter(profileData,{detail:mobile?"medium":"high",animations:["idle","walk","run","jump_start","jump_air","jump_land","sit_idle","talk_gestures","wave","punch_combo","kick_front","kick_roundhouse","slide_tackle","standing_tackle","vault_over","roll_forward","dodge_left","dodge_right","block"]});
  if(sequence!==playerAraBuildSequence){character.dispose?.();return false;}
  const visual=character.scene;visual.updateMatrixWorld(true);
  const bounds=new THREE.Box3().setFromObject(visual),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
