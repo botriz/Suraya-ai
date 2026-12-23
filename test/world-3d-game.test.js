@@ -307,7 +307,7 @@ test("mobile browser smoke verifies generated human GLB assets when they are pub
     "Generated ${label} is missing animation",
     "humanAssets: await page.evaluate",
     "Set expected human asset state",
-    "EXPECT_HUMAN_ASSETS=true"
+    "EXPECT_HUMAN_ASSETS=false"
   ]) assert.ok((token.includes("EXPECT_HUMAN") || token.includes("Set expected")) ? workflow.includes(token) : smoke.includes(token), `Missing real character asset browser verification: ${token}`);
 });
 
@@ -443,4 +443,12 @@ test("each icon control has its own draggable layout key", () => {
 test("player avatar becomes ready before background citizen variants finish loading", () => {
   assert.ok(html.includes('status:"hero-loaded",hero:!!(playerHumanVisual||playerAraCharacter),citizens:0'));
   assert.ok(html.includes('status:(playerHumanVisual||playerAraCharacter)?"hero-loaded":"fallback"'));
+});
+
+test("mobile control smoke stubs large GLB requests and uses deterministic OSM fixture data", async () => {
+  const smoke = await readFile(new URL("../scripts/mobile-browser-smoke.mjs", import.meta.url), "utf8");
+  const workflow = await readFile(new URL("../.github/workflows/mobile-browser-smoke.yml", import.meta.url), "utf8");
+  assert.ok(smoke.includes("'**/world/assets/characters/**'"));
+  assert.ok(smoke.includes("خیابان امام"));
+  assert.ok(workflow.includes('echo "EXPECT_HUMAN_ASSETS=false"'));
 });
