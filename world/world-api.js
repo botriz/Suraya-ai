@@ -1484,11 +1484,23 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit, env = proc
     let client;
     try{
       client=await pool.connect();await client.query("BEGIN");
-      const match=await client.query("SELECT challenge.challenge_hash,citizen.citizen_id,citizen.key_fingerprint,citizen.account_status,citizen.public_id,citizen.public_alias,character.character_name,character.archetype,character.level FROM world_identity_challenges challenge JOIN world_citizens citizen ON citizen.key_fingerprint=challenge.key_fingerprint JOIN world_game_characters character ON character.citizen_id=citizen.citizen_id WHERE challenge.challenge_id=$1 AND challenge.purpose='game-session' AND challenge.consumed_at IS NULL AND challenge.expires_at>NOW() FOR UPDATE OF challenge,citizen",[challengeId]);
+      const match=await client.query("SELECT challenge.challenge_hash,citizen.citizen_id,citizen.key_fingerprint,citizen.account_status,citizen.created_at,citizen.public_id,citizen.public_alias,character.character_name,character.archetype,character.level FROM world_identity_challenges challenge JOIN world_citizens citizen ON citizen.key_fingerprint=challenge.key_fingerprint JOIN world_game_characters character ON character.citizen_id=citizen.citizen_id WHERE challenge.challenge_id=$1 AND challenge.purpose='game-session' AND challenge.consumed_at IS NULL AND challenge.expires_at>NOW() FOR UPDATE OF challenge,citizen",[challengeId]);
       if(!match.rowCount||match.rows[0].challenge_hash.trim()!==proof.challengeHash||match.rows[0].account_status!=="active"){
         await client.query("ROLLBACK");return res.status(401).json({ok:false,error:"چالش نشست آنلاین نامعتبر یا منقضی است."});
       }
       const citizen=match.rows[0];
+      if (env.SURAYA_REQUIRE_VERIFIED_CONTACTS === "true") {
+        const gate = await client.query(
+          `SELECT EXISTS(SELECT 1 FROM world_citizen_contacts WHERE citizen_id=$1) AS has_verified_contact,
+                  (SELECT applied_at FROM world_schema_migrations WHERE version='028_world_verified_contact_accounts') AS gate_since`,
+          [citizen.citizen_id]);
+        const gateSince = gate.rows[0]?.gate_since ? new Date(gate.rows[0].gate_since).getTime() : Number.POSITIVE_INFINITY;
+        const createdAt = new Date(citizen.created_at).getTime();
+        if (Number.isFinite(createdAt) && createdAt >= gateSince && !gate.rows[0]?.has_verified_contact) {
+          await client.query("ROLLBACK");
+          return res.status(403).json({ok:false,error:"برای ورود به جهان ابتدا ایمیل یا شماره موبایل خود را در بخش هویت دیجیتال تأیید کنید.",code:"VERIFIED_CONTACT_REQUIRED"});
+        }
+      }
       const keyRow=await client.query("SELECT public_key FROM world_citizens WHERE citizen_id=$1",[citizen.citizen_id]);
       const key=parseEd25519PublicKey(keyRow.rows[0]?.public_key);
       if(!key||key.fingerprint!==citizen.key_fingerprint.trim()||!verifySignature(null,identityProofMessage(proof.challengeBytes,"game-session",{}),key.key,proof.signatureBytes)){
