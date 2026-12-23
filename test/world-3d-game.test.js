@@ -433,3 +433,9 @@ test("clean mobile HUD keeps the map shortcut visible", () => {
   assert.ok(html.includes(':not(#mapBtn){display:none}'));
   assert.ok(html.includes('.world-clean .top-actions #mapBtn{display:block!important'));
 });
+
+test("each icon control has its own draggable layout key", () => {
+  for (const id of ["cameraMode","cameraReset","runToggle","crouchToggle","jump","interact","zoomOut","zoomIn","punch","kick","tackle","vault"]) {
+    assert.ok(html.includes('id="' + id + '" data-layout-control="button-' + id + '"'));
+  }
+});
