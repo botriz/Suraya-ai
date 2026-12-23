@@ -48,7 +48,7 @@ jobs:
         run: npx --yes ara3d@0.28.0 animations
 
       - name: Generate the player character
-        run: npx --yes ara3d@0.28.0 export --params public/world/characters/suraya-player.json --formats glb --detail high --carry backpack --animations idle,walk,run,jump_start,jump_air,jump_land,sit_idle,talk_gestures,wave,punch_combo,front_kick,roundhouse_kick,slide_tackle,standing_tackle,vault_over,roll_forward,dodge_left,dodge_right,block --out /tmp/suraya-hero
+        run: npx --yes ara3d@0.28.0 export --params public/world/characters/suraya-player.json --formats glb --detail high --carry backpack --animations idle,walk,run,jump_start,jump_air,jump_land,sit_idle,talk_gestures,wave,punch_combo,kick_front,kick_roundhouse,slide_tackle,standing_tackle,vault_over,roll_forward,dodge_left,dodge_right,block --out /tmp/suraya-hero
 
       - name: Generate varied citizen characters
         run: npx --yes ara3d@0.28.0 export --random 100-103 --formats glb --detail medium --animations idle,walk,run,talk_gestures,look_around,wave,sit_idle,phone_call,clap,cheer --out /tmp/suraya-citizens
@@ -95,7 +95,7 @@ jobs:
             console.log(file, "meshes=" + gltf.meshes.length, "skins=" + gltf.skins.length, "animations=" + clips.join(","));
           }
           if (citizens.length < 4) throw new Error("Too few citizen GLBs");
-          inspectGlb("suraya-human.glb", ["idle", "walk", "run", "jump_start", "jump_air", "jump_land", "sit_idle", "talk_gestures", "wave", "punch_combo", "front_kick", "roundhouse_kick", "slide_tackle", "vault_over", "roll_forward", "dodge_left", "dodge_right", "block"]);
+          inspectGlb("suraya-human.glb", ["idle", "walk", "run", "jump_start", "jump_air", "jump_land", "sit_idle", "talk_gestures", "wave", "punch_combo", "kick_front", "kick_roundhouse", "slide_tackle", "vault_over", "roll_forward", "dodge_left", "dodge_right", "block"]);
           for (const citizen of citizens) inspectGlb(citizen, ["idle", "walk", "run", "talk_gestures", "look_around", "wave", "sit_idle", "phone_call", "clap", "cheer"]);
           const manifest = { version: 3, generator: "Ara 3D Gen 0.28.0", hero: "suraya-human.glb", heroDetail: "high", citizenDetail: "medium", citizens };
           fs.writeFileSync(dir + "/manifest.json", JSON.stringify(manifest, null, 2) + "\n");
