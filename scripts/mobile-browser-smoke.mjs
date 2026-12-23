@@ -18,7 +18,7 @@ page.on('console', message => {
     warnings.push('Optional residents API unavailable in standalone smoke environment');
     return;
   }
-  if (/5\\d\\d/.test(detail) && /overpass(?:\\.api)?|overpass\\.kumi\\.systems/.test(detail)) {
+  if (/5\d\d/.test(detail) && /overpass(?:\.api)?|overpass\.kumi\.systems/.test(detail)) {
     warnings.push('Optional OpenStreetMap Overpass endpoint unavailable in smoke environment');
     return;
   }
