@@ -27,6 +27,7 @@ a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit}.
 <button class="navitem" data-tab="loadouts"><span class="navicon">◈</span>چیدمان‌های شخصیت</button>
 <button class="navitem" data-tab="achievements"><span class="navicon">✦</span>افتخارات و مسیر رشد</button>
 <button class="navitem" data-tab="career"><span class="navicon">▤</span>کارنامه و آمار</button>
+<button class="navitem" data-tab="pathways"><span class="navicon">⌁</span>مسیرهای مهارتی</button>
 <button class="navitem" data-tab="collection"><span class="navicon">◈</span>کلکسیون و نمایشگاه</button>
 <button class="navitem" data-tab="social"><span class="navicon">◎</span>اجتماع و ارتباطات</button>
 <button class="navitem" data-tab="services"><span class="navicon">⌘</span>خدمات و امکانات</button>
@@ -70,6 +71,14 @@ a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit}.
 </div><div class="notice">نسبت برد، شکست، امتیاز مبارزه، رتبهٔ فصل و آمار هم‌تیمی‌ها تا زمانی که موتور مسابقه و ثبت نتایج پیاده‌سازی نشده‌اند نمایش داده نمی‌شوند.</div></article>
 <article class="panel"><h2>مسیرهای تخصصی</h2><div class="mini-card"><b>کاوشگر جهان</b><small>اکتشاف، نقشه، طبیعت و مکان‌های ویژه.</small></div><div class="mini-card" style="margin-top:8px"><b>سازنده و مهندس</b><small>ساخت‌وساز، طراحی، توسعه و مدیریت شهر.</small></div><div class="mini-card" style="margin-top:8px"><b>راهبرد و رقابت</b><small>برای سناریوهای رقابتی و تیمی آینده آماده می‌شود.</small></div></article>
 </div></section>
+<section class="section" id="tab-pathways"><article class="panel"><span class="eyebrow">CITIZEN DEVELOPMENT PATHS</span><h2>انتخاب مسیرهای مهارتی و آیندهٔ شغلی</h2><p>حداکثر سه حوزه را که واقعاً به آن‌ها علاقه دارید انتخاب کنید. این انتخاب فقط جهت علاقه‌مندی و پیشنهاد سناریوها را مشخص می‌کند؛ سطح، مهارت، مجوز کسب‌وکار و پاداش فقط پس از تکمیل مأموریت‌های واقعی و تأیید شاهپر تغییر می‌کنند.</p><div class="cards" id="careerPathCards">
+<label class="mini-card career-path"><input type="checkbox" data-career-interest="city-systems"><b>🏙️ مدیریت و خدمات شهری</b><small>آب، برق، گاز، حمل‌ونقل، مخابرات، پسماند و برنامه‌ریزی شهر.</small><small class="path-skills">مهارت‌های پایه: تفکر سیستمی، ایمنی، مدیریت منابع</small></label>
+<label class="mini-card career-path"><input type="checkbox" data-career-interest="engineering"><b>🏗️ مهندسی و ساخت‌وساز</b><small>طراحی سازه، معماری، نقشه‌خوانی، کارگاه و ماشین‌آلات عمرانی.</small><small class="path-skills">مهارت‌های پایه: ریاضی، طراحی، مصالح و ایمنی کار</small></label>
+<label class="mini-card career-path"><input type="checkbox" data-career-interest="energy-industry"><b>⚡ انرژی و صنعت</b><small>انرژی پاک، شبکه، تولید، نگهداری تجهیزات و فرایندهای صنعتی.</small><small class="path-skills">مهارت‌های پایه: فیزیک، برق، کنترل و نگهداری</small></label>
+<label class="mini-card career-path"><input type="checkbox" data-career-interest="agriculture"><b>🌱 کشاورزی و دامپروری</b><small>کشت، آب و خاک، دامداری، مرغداری، سلامت و زنجیرهٔ تأمین غذا.</small><small class="path-skills">مهارت‌های پایه: زیست‌شناسی، بهداشت و مدیریت منابع</small></label>
+<label class="mini-card career-path"><input type="checkbox" data-career-interest="digital-tech"><b>🧠 فناوری و هوش مصنوعی</b><small>برنامه‌نویسی، داده، رباتیک، امنیت و طراحی سامانه‌های هوشمند.</small><small class="path-skills">مهارت‌های پایه: منطق، ریاضی، داده و امنیت دیجیتال</small></label>
+<label class="mini-card career-path"><input type="checkbox" data-career-interest="trade-services"><b>📦 تجارت و خدمات</b><small>بازرگانی، حسابداری، فروش، لجستیک، خدمات و راه‌اندازی کسب‌وکار.</small><small class="path-skills">مهارت‌های پایه: سواد مالی، ارتباطات و مدیریت</small></label>
+</div><div class="savebar"><span class="status" id="careerPathStatus" aria-live="polite">۰ از ۳ مسیر انتخاب شده</span><button class="btn primary" id="saveCareerPaths" type="button">ذخیرهٔ مسیرهای من</button></div><div class="notice">این مرحله دفترچهٔ علاقه‌مندی و پایهٔ شخصی‌سازی آموزشی است؛ هنوز هیچ حرفه‌ای مجوز فعالیت، درآمد، دارایی یا امتیاز اضافه ایجاد نمی‌کند. مسیرهای آموزشی و سناریوهای هر حرفه در مراحل بعدی به موتور مأموریت و پیشرفت متصل می‌شوند.</div></article></section>
 <section class="section" id="tab-collection"><article class="panel"><h2>کلکسیون و نمایشگاه شخصیت</h2><p>این بخش برای نمایش آیتم‌های ظاهری، نشان‌ها، همراهان، عنوان‌ها و آثار بازیکن طراحی شده است. فقط موارد واقعاً ثبت‌شده فعال می‌شوند.</p>
 <div class="cards">
 <div class="mini-card"><b>♙ ظاهر اصلی</b><small>مدل انسانی، پوشش و رنگ‌های انتخابی شما.</small></div>
