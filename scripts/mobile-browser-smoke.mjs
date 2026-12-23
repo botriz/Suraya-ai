@@ -48,8 +48,8 @@ if (hasPublishedHumanAssets) {
     const normalize = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '_');
     const has = (names, ...parts) => names.some(name => parts.every(part => normalize(name).includes(part)));
     for (const [label, names, required] of [
-      ['hero', characterStatus.heroAnimations || [], [['jump', 'start'], ['jump', 'air'], ['jump', 'land'], ['sit', 'idle'], ['talk', 'gestures'], ['wave']]],
-      ['citizens', characterStatus.citizenAnimations || [], [['talk', 'gestures'], ['look', 'around'], ['wave'], ['sit', 'idle']]]
+      ['hero', characterStatus.heroAnimations || [], [['jump', 'start'], ['jump', 'air'], ['jump', 'land'], ['sit', 'idle'], ['talk', 'gestures'], ['wave'], ['punch', 'combo'], ['front', 'kick'], ['slide', 'tackle'], ['vault', 'over'], ['roll', 'forward'], ['dodge', 'left'], ['dodge', 'right']]],
+      ['citizens', characterStatus.citizenAnimations || [], [['talk', 'gestures'], ['look', 'around'], ['wave'], ['sit', 'idle'], ['phone', 'call'], ['clap'], ['cheer']]]
     ]) for (const parts of required) if (!has(names, ...parts)) throw new Error(`Generated ${label} is missing animation: ${parts.join('_')}`);
   }
 } else {
