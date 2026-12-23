@@ -428,3 +428,8 @@ test("OSM road rendering batches geometry and throttles minimap redraws for mobi
   assert.ok(html.includes('let lastMiniDraw=0;'));
   assert.ok(html.includes('if(now-lastMiniDraw<160)return;'));
 });
+
+test("clean mobile HUD keeps the map shortcut visible", () => {
+  assert.ok(html.includes(':not(#mapBtn){display:none}'));
+  assert.ok(html.includes('.world-clean .top-actions #mapBtn{display:block!important'));
+});
