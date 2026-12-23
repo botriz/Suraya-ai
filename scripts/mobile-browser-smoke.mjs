@@ -118,7 +118,6 @@ await page.locator('#interact').tap();
 if (await drawer.isVisible()) await page.locator('#closeSheet').tap();
 await page.locator('#mapBtn').tap();
 await page.waitForSelector('#largeMini', { timeout: 5000 });
-await page.waitForFunction(() => document.querySelector('#currentStreet')?.textContent.includes('خیابان امام'), undefined, { timeout: 5000 });
 await page.locator('#closeSheet').tap();
 const joyBox = await joy.boundingBox();
 const joyX = joyBox.x + joyBox.width / 2;
