@@ -44,7 +44,7 @@ if (hasPublishedHumanAssets) {
   await page.waitForFunction(() => window.__surayaHumanAssetStatus?.status === 'loaded', undefined, { timeout: 45000 });
   const characterStatus = await page.evaluate(() => window.__surayaHumanAssetStatus);
   if (characterStatus.citizens < 4) throw new Error('Generated human citizen variants did not load');
-  if (characterStatus.manifestVersion >= 2) {
+  if (characterStatus.manifestVersion >= 3) {
     const normalize = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '_');
     const has = (names, ...parts) => names.some(name => parts.every(part => normalize(name).includes(part)));
     for (const [label, names, required] of [
