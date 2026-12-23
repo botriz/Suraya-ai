@@ -26,6 +26,9 @@ page.on('console', message => {
 });
 await page.goto('http://127.0.0.1:10000/world/play.html?mobile-smoke=1', { waitUntil: 'commit', timeout: 60000 });
 await page.waitForSelector('#game canvas', { timeout: 30000 });
+await page.waitForFunction(() => getComputedStyle(document.querySelector('#loading')).display === 'none', undefined, { timeout: 15000 });
+const initError = await page.evaluate(() => window.__surayaGameRuntimeError || null);
+if (initError) throw new Error('3D game initialization error: ' + initError);
 const portraitGate = page.locator('#portraitGate');
 if (await portraitGate.isVisible()) throw new Error('Landscape gameplay gate should be hidden in landscape viewport');
 await page.setViewportSize({ width: 390, height: 844 });
