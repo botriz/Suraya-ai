@@ -70,10 +70,10 @@
  let pendingContactVerification=null;
  function normalizedContact(type,raw){
   const value=String(raw||"").trim();
-  if(type==="email"){const normalized=value.toLowerCase();if(value.length>254||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalized))throw new Error("نشانی ایمیل معتبر نیست.");return normalized;}
-  const digits=value.replace(/[\\s()-]/g,"");
+  if(type==="email"){const normalized=value.toLowerCase();if(value.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized))throw new Error("نشانی ایمیل معتبر نیست.");return normalized;}
+  const digits=value.replace(/[\s()-]/g,"");
   const normalized=digits.startsWith("0098")?"+"+digits.slice(2):digits.startsWith("09")&&digits.length===11?"+98"+digits.slice(1):digits.startsWith("989")&&digits.length===12?"+"+digits:digits;
-  if(!/^\\+989[0-9]{9}$/.test(normalized))throw new Error("شماره موبایل ایران را با 09 یا +989 وارد کنید.");
+  if(!/^\+989[0-9]{9}$/.test(normalized))throw new Error("شماره موبایل ایران را با 09 یا +989 وارد کنید.");
   return normalized;
  }
  $("contactType").addEventListener("change",()=>{const phone=$("contactType").value==="phone";$("contactValue").type=phone?"tel":"email";$("contactValue").inputMode=phone?"tel":"email";$("contactValue").placeholder=phone?"09123456789":"name@gmail.com";$("contactCodeArea").classList.add("hidden");pendingContactVerification=null;});
@@ -87,7 +87,7 @@
  }catch(e){setStatus("contactStatus",e.message,true);}});
  $("verifyContactCode").addEventListener("click",async()=>{try{
   if(!pendingContactVerification)throw new Error("ابتدا کد تأیید را درخواست کنید.");
-  const code=$("contactCode").value.trim();if(!/^\\d{6}$/.test(code))throw new Error("کد باید شش رقم باشد.");
+  const code=$("contactCode").value.trim();if(!/^\d{6}$/.test(code))throw new Error("کد باید شش رقم باشد.");
   const result=await api("/account/contact/verify",{verificationId:pendingContactVerification,code});
   pendingContactVerification=null;$("contactCodeArea").classList.add("hidden");$("contactCode").value="";
   setStatus("contactStatus","راه ارتباطی تأیید شد: "+result.contact.masked);
