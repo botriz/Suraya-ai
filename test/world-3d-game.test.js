@@ -300,7 +300,7 @@ test("mobile browser smoke verifies generated human GLB assets when they are pub
     "hasPublishedHumanAssets",
     "EXPECT_HUMAN_ASSETS",
     "expectHumanAssets && !hasPublishedHumanAssets",
-    "['loaded', 'fallback'].includes(window.__surayaHumanAssetStatus?.status)",
+    "['loaded', 'hero-loaded', 'fallback'].includes(window.__surayaHumanAssetStatus?.status)",
     "characterStatus.citizens < 4",
     "characterStatus.manifestVersion >= 3",
     "characterStatus.citizenAnimations",
@@ -438,4 +438,9 @@ test("each icon control has its own draggable layout key", () => {
   for (const id of ["cameraMode","cameraReset","runToggle","crouchToggle","jump","interact","zoomOut","zoomIn","punch","kick","tackle","vault"]) {
     assert.ok(html.includes('id="' + id + '" data-layout-control="button-' + id + '"'));
   }
+});
+
+test("player avatar becomes ready before background citizen variants finish loading", () => {
+  assert.ok(html.includes('status:"hero-loaded",hero:true,citizens:0'));
+  assert.ok(html.includes('status:playerHumanVisual?"hero-loaded":"fallback"'));
 });
