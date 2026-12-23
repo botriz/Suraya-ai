@@ -288,7 +288,7 @@ test("player and citizens use a generated rigged human GLB pipeline instead of r
   assert.equal(config.params.speechShapes, true);
   assert.equal(config.params.faceBones, true);
   const workflow = await readFile(new URL("../.github/workflows/generate-human-character-assets.yml", import.meta.url), "utf8");
-  for (const token of ["ara3d@0.28.0", "--detail high", "--carry backpack", "--detail medium", "--animations idle,walk,run,jump_start,jump_air,jump_land,sit_idle,talk_gestures,wave,punch_combo,front_kick,roundhouse_kick,slide_tackle,standing_tackle,vault_over,roll_forward,dodge_left,dodge_right,block", "--random 100-103", "contents: write", "suraya-human.glb", "manifest.json", "inspectGlb(", "skins=", "jump_start", "talk_gestures", "look_around"]) {
+  for (const token of ["ara3d@0.28.0", "--detail high", "--carry backpack", "--detail medium", "--animations idle,walk,run,jump_start,jump_air,jump_land,sit_idle,talk_gestures,wave,punch_combo,kick_front,kick_roundhouse,slide_tackle,standing_tackle,vault_over,roll_forward,dodge_left,dodge_right,block", "--random 100-103", "contents: write", "suraya-human.glb", "manifest.json", "inspectGlb(", "skins=", "jump_start", "talk_gestures", "look_around"]) {
     assert.ok(workflow.includes(token), `Missing reproducible human asset generation step: ${token}`);
   }
 });
@@ -387,7 +387,7 @@ test("clean landscape gameplay keeps the live minimap visible and exposes a map 
 
 test("high-detail hero uses real punch, kick, tackle and parkour clips", () => {
   for (const token of [
-    'name.includes("punch_combo")', 'name.includes("front_kick")',
+    'name.includes("punch_combo")', 'name.includes("kick_front")',
     'name.includes("slide_tackle")', 'name.includes("vault_over")',
     'name.includes("roll_forward")', 'name.includes("dodge_left")',
     'name.includes("dodge_right")', 'playerAnimationController.actions[actionState.name]',
