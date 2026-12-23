@@ -8,6 +8,11 @@ const errors = [];
 const warnings = [];
 const expectHumanAssets = process.env.EXPECT_HUMAN_ASSETS === 'true';
 page.on('pageerror', error => errors.push(error.message));
+await page.route('**/world/assets/characters/**', route => route.fulfill({
+  status: 404,
+  contentType: 'text/plain',
+  body: 'Character assets are validated separately; this smoke isolates mobile controls'
+}));
 await page.route(/https:\/\/overpass(?:-api\.de|\.kumi\.systems)\/api\/interpreter/, route => route.fulfill({
   status: 200,
   contentType: 'application/json',
