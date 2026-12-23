@@ -403,7 +403,7 @@ test("profile avatar quality is higher while retaining a mobile-safe detail tier
 test("runtime player avatar uses medium mobile and high desktop detail with combat animation packs", () => {
   for (const token of [
     'detail:mobile?"medium":"high"',
-    '"punch_combo"', '"front_kick"', '"slide_tackle"', '"vault_over"',
+    '"punch_combo"', '"kick_front"', '"kick_roundhouse"', '"slide_tackle"', '"vault_over"',
     '"roll_forward"', '"dodge_left"', '"dodge_right"', '"block"',
     'obstacleAhead=[.8,1.25,1.7,2.15].some'
   ]) assert.ok(html.includes(token), `Missing advanced avatar/action behavior: ${token}`);
