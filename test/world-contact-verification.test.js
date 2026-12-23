@@ -15,7 +15,7 @@ test("verified contact migration binds contacts to existing citizen identities",
 });
 
 test("contact verification requires a signed citizen key challenge", () => {
-  assert.match(api, /purpose === "contact-bind"/);
+  assert.match(api, /"contact-bind"\]\.includes\(purpose\)/);
   assert.match(api, /verifySignature\(null, identityProofMessage\(proof\.challengeBytes, "contact-bind"/);
   assert.match(api, /citizen\.account_status='active'/);
   assert.match(api, /router\.post\("\/account\/contact\/request"/);
