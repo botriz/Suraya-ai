@@ -324,7 +324,7 @@ test("published Suraya human character bundle contains real skinned GLB models a
   const root = new URL("../public/world/assets/characters/", import.meta.url);
   const manifest = JSON.parse(await readFile(new URL("manifest.json", root), "utf8"));
   assert.equal(manifest.generator, "Ara 3D Gen 0.28.0");
-  assert.equal(manifest.version, 2, "main branch must publish the expanded human animation bundle");
+  assert.equal(manifest.version, 3, "main branch must publish the combat and parkour human animation bundle");
   assert.ok(Array.isArray(manifest.citizens) && manifest.citizens.length >= 4);
   const inspect = async (file, requiredClips) => {
     const data = await readFile(new URL(file, root));
@@ -342,9 +342,9 @@ test("published Suraya human character bundle contains real skinned GLB models a
       assert.ok(clips.some(name => name.includes(clip) || parts.every(part => name.includes(part))), `${file} must include ${clip}`);
     }
   };
-  const extended = manifest.version >= 2;
-  await inspect(manifest.hero, extended ? ["idle", "walk", "run", "jump_start", "jump_air", "jump_land", "sit_idle", "talk_gestures", "wave"] : ["idle", "walk", "run"]);
-  for (const citizen of manifest.citizens) await inspect(citizen, extended ? ["idle", "walk", "talk_gestures", "look_around", "wave", "sit_idle"] : ["idle", "walk"]);
+  const extended = manifest.version >= 3;
+  await inspect(manifest.hero, extended ? ["idle", "walk", "run", "jump_start", "jump_air", "jump_land", "sit_idle", "talk_gestures", "wave", "punch_combo", "kick_front", "kick_roundhouse", "slide_tackle", "vault_over", "roll_forward", "dodge_left", "dodge_right", "block"] : ["idle", "walk", "run"]);
+  for (const citizen of manifest.citizens) await inspect(citizen, extended ? ["idle", "walk", "run", "talk_gestures", "look_around", "wave", "sit_idle", "phone_call", "clap", "cheer"] : ["idle", "walk"]);
 });
 
 test("landscape-first game view, icon-only combat controls and editable mobile layout are present", () => {
