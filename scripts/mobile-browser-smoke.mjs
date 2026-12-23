@@ -54,7 +54,9 @@ const hasPublishedHumanAssets = await page.evaluate(async () => {
 });
 if (expectHumanAssets && !hasPublishedHumanAssets) throw new Error('Main branch expects generated human GLB assets but the hero model is missing');
 if (hasPublishedHumanAssets) {
-  await page.waitForFunction(() => ['loaded', 'hero-loaded', 'fallback'].includes(window.__surayaHumanAssetStatus?.status), undefined, { timeout: 90000 });
+  await page.waitForFunction(() => window.__surayaGameRuntimeError || ['loaded', 'hero-loaded', 'fallback'].includes(window.__surayaHumanAssetStatus?.status), undefined, { timeout: 90000 });
+  const runtimeError = await page.evaluate(() => window.__surayaGameRuntimeError || null);
+  if (runtimeError) throw new Error('3D game runtime initialization error: ' + runtimeError);
   const characterStatus = await page.evaluate(() => window.__surayaHumanAssetStatus);
   if (characterStatus.status === 'fallback' || !characterStatus.hero) throw new Error('Generated player GLB failed to load: ' + JSON.stringify(characterStatus));
   if (characterStatus.status === 'loaded' && characterStatus.citizens < 4) throw new Error('Generated human citizen variants did not load');
