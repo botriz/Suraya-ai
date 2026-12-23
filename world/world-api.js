@@ -1,4 +1,5 @@
 import express from "express";
+import nodemailer from "nodemailer";
 import { createHash, createHmac, createPublicKey, randomBytes, randomInt, randomUUID, timingSafeEqual, verify as verifySignature } from "node:crypto";
 import { describeWorldTime } from "./world-simulation.js";
 import { listSimulationModels, previewScenario } from "./simulation-engine.js";
@@ -353,17 +354,37 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit, env = proc
 
   async function deliverContactCode(type, value, code) {
     if (type === "email") {
-      if (!env.RESEND_API_KEY || !env.SURAYA_EMAIL_FROM) throw new Error("EMAIL_DELIVERY_NOT_CONFIGURED");
-      const response = await fetchImpl("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          from: env.SURAYA_EMAIL_FROM, to: [value], subject: "کد تأیید حساب ثریا",
-          text: "کد تأیید حساب ثریا: " + code + "\nاین کد ۱۰ دقیقه اعتبار دارد و آن را در اختیار هیچ‌کس قرار ندهید.",
-          html: "<div dir=\"rtl\"><h2>تأیید حساب ثریا</h2><p>کد یک‌بارمصرف شما:</p><strong style=\"font-size:28px;letter-spacing:6px\">" + code + "</strong><p>اعتبار: ۱۰ دقیقه</p></div>"
-        })
-      });
-      if (!response.ok) throw new Error("EMAIL_DELIVERY_FAILED");
+      const subject = "کد تأیید حساب ثریا";
+      const text = "کد تأیید حساب ثریا: " + code + "\nاین کد ۱۰ دقیقه اعتبار دارد و آن را در اختیار هیچ‌کس قرار ندهید.";
+      const html = "<div dir=\"rtl\"><h2>تأیید حساب ثریا</h2><p>کد یک‌بارمصرف شما:</p><strong style=\"font-size:28px;letter-spacing:6px\">" + code + "</strong><p>اعتبار: ۱۰ دقیقه</p></div>";
+      if (env.RESEND_API_KEY && env.SURAYA_EMAIL_FROM) {
+        const response = await fetchImpl("https://api.resend.com/emails", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify({ from: env.SURAYA_EMAIL_FROM, to: [value], subject, text, html })
+        });
+        if (!response.ok) throw new Error("EMAIL_DELIVERY_FAILED");
+        return;
+      }
+      if (env.SURAYA_SMTP_HOST && env.SURAYA_SMTP_USER && env.SURAYA_SMTP_PASS) {
+        const transporter = nodemailer.createTransport({
+          host: env.SURAYA_SMTP_HOST, port: Number(env.SURAYA_SMTP_PORT || 465),
+          secure: env.SURAYA_SMTP_SECURE !== "false",
+          auth: { user: env.SURAYA_SMTP_USER, pass: env.SURAYA_SMTP_PASS }
+        });
+        await transporter.sendMail({ from: env.SURAYA_EMAIL_FROM || env.SURAYA_SMTP_USER, to: value, subject, text, html });
+        return;
+      }
+      throw new Error("EMAIL_DELIVERY_NOT_CONFIGURED");
+    }
+    if (env.KAVENEGAR_API_KEY && env.SURAYA_KAVENEGAR_TEMPLATE) {
+      const url = new URL("https://api.kavenegar.com/v1/" + encodeURIComponent(env.KAVENEGAR_API_KEY) + "/verify/lookup.json");
+      url.searchParams.set("receptor", value);
+      url.searchParams.set("token", code);
+      url.searchParams.set("template", env.SURAYA_KAVENEGAR_TEMPLATE);
+      const response = await fetchImpl(url, { method: "GET" });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || Number(result?.return?.status) !== 200) throw new Error("SMS_DELIVERY_FAILED");
       return;
     }
     if (!env.SURAYA_SMS_API_URL || !env.SURAYA_SMS_API_TOKEN) throw new Error("SMS_DELIVERY_NOT_CONFIGURED");
@@ -1484,11 +1505,23 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit, env = proc
     let client;
     try{
       client=await pool.connect();await client.query("BEGIN");
-      const match=await client.query("SELECT challenge.challenge_hash,citizen.citizen_id,citizen.key_fingerprint,citizen.account_status,citizen.public_id,citizen.public_alias,character.character_name,character.archetype,character.level FROM world_identity_challenges challenge JOIN world_citizens citizen ON citizen.key_fingerprint=challenge.key_fingerprint JOIN world_game_characters character ON character.citizen_id=citizen.citizen_id WHERE challenge.challenge_id=$1 AND challenge.purpose='game-session' AND challenge.consumed_at IS NULL AND challenge.expires_at>NOW() FOR UPDATE OF challenge,citizen",[challengeId]);
+      const match=await client.query("SELECT challenge.challenge_hash,citizen.citizen_id,citizen.key_fingerprint,citizen.account_status,citizen.created_at,citizen.public_id,citizen.public_alias,character.character_name,character.archetype,character.level FROM world_identity_challenges challenge JOIN world_citizens citizen ON citizen.key_fingerprint=challenge.key_fingerprint JOIN world_game_characters character ON character.citizen_id=citizen.citizen_id WHERE challenge.challenge_id=$1 AND challenge.purpose='game-session' AND challenge.consumed_at IS NULL AND challenge.expires_at>NOW() FOR UPDATE OF challenge,citizen",[challengeId]);
       if(!match.rowCount||match.rows[0].challenge_hash.trim()!==proof.challengeHash||match.rows[0].account_status!=="active"){
         await client.query("ROLLBACK");return res.status(401).json({ok:false,error:"چالش نشست آنلاین نامعتبر یا منقضی است."});
       }
       const citizen=match.rows[0];
+      if (env.SURAYA_REQUIRE_VERIFIED_CONTACTS === "true") {
+        const gate = await client.query(
+          `SELECT EXISTS(SELECT 1 FROM world_citizen_contacts WHERE citizen_id=$1) AS has_verified_contact,
+                  (SELECT applied_at FROM world_schema_migrations WHERE version='028_world_verified_contact_accounts') AS gate_since`,
+          [citizen.citizen_id]);
+        const gateSince = gate.rows[0]?.gate_since ? new Date(gate.rows[0].gate_since).getTime() : Number.POSITIVE_INFINITY;
+        const createdAt = new Date(citizen.created_at).getTime();
+        if (Number.isFinite(createdAt) && createdAt >= gateSince && !gate.rows[0]?.has_verified_contact) {
+          await client.query("ROLLBACK");
+          return res.status(403).json({ok:false,error:"برای ورود به جهان ابتدا ایمیل یا شماره موبایل خود را در بخش هویت دیجیتال تأیید کنید.",code:"VERIFIED_CONTACT_REQUIRED"});
+        }
+      }
       const keyRow=await client.query("SELECT public_key FROM world_citizens WHERE citizen_id=$1",[citizen.citizen_id]);
       const key=parseEd25519PublicKey(keyRow.rows[0]?.public_key);
       if(!key||key.fingerprint!==citizen.key_fingerprint.trim()||!verifySignature(null,identityProofMessage(proof.challengeBytes,"game-session",{}),key.key,proof.signatureBytes)){

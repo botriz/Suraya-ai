@@ -36,8 +36,15 @@ test("one-time codes are HMAC hashed, time limited and attempt limited", () => {
 test("email and phone delivery fail closed when providers are not configured", () => {
   assert.match(api, /RESEND_API_KEY/);
   assert.match(api, /SURAYA_EMAIL_FROM/);
+  assert.match(api, /nodemailer\.createTransport/);
+  assert.match(api, /SURAYA_SMTP_HOST/);
+  assert.match(api, /SURAYA_SMTP_USER/);
+  assert.match(api, /SURAYA_SMTP_PASS/);
   assert.match(api, /SURAYA_SMS_API_URL/);
   assert.match(api, /SURAYA_SMS_API_TOKEN/);
+  assert.match(api, /KAVENEGAR_API_KEY/);
+  assert.match(api, /SURAYA_KAVENEGAR_TEMPLATE/);
+  assert.ok(api.includes("/verify/lookup.json"));
   assert.match(api, /SURAYA_OTP_PEPPER/);
 });
 
