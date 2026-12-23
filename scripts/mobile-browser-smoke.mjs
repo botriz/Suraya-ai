@@ -54,16 +54,17 @@ const hasPublishedHumanAssets = await page.evaluate(async () => {
 });
 if (expectHumanAssets && !hasPublishedHumanAssets) throw new Error('Main branch expects generated human GLB assets but the hero model is missing');
 if (hasPublishedHumanAssets) {
-  await page.waitForFunction(() => ['loaded', 'fallback'].includes(window.__surayaHumanAssetStatus?.status), undefined, { timeout: 90000 });
+  await page.waitForFunction(() => ['loaded', 'hero-loaded', 'fallback'].includes(window.__surayaHumanAssetStatus?.status), undefined, { timeout: 90000 });
   const characterStatus = await page.evaluate(() => window.__surayaHumanAssetStatus);
-  if (characterStatus.status !== 'loaded') throw new Error('Generated character GLBs failed to load: ' + JSON.stringify(characterStatus));
-  if (characterStatus.citizens < 4) throw new Error('Generated human citizen variants did not load');
+  if (characterStatus.status === 'fallback' || !characterStatus.hero) throw new Error('Generated player GLB failed to load: ' + JSON.stringify(characterStatus));
+  if (characterStatus.status === 'loaded' && characterStatus.citizens < 4) throw new Error('Generated human citizen variants did not load');
+  if (characterStatus.status === 'hero-loaded') warnings.push('Player GLB loaded; citizen variants are still loading in the background');
   if (characterStatus.manifestVersion >= 3) {
     const normalize = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '_');
     const has = (names, ...parts) => names.some(name => parts.every(part => normalize(name).includes(part)));
     for (const [label, names, required] of [
       ['hero', characterStatus.heroAnimations || [], [['jump', 'start'], ['jump', 'air'], ['jump', 'land'], ['sit', 'idle'], ['talk', 'gestures'], ['wave'], ['punch', 'combo'], ['front', 'kick'], ['slide', 'tackle'], ['vault', 'over'], ['roll', 'forward'], ['dodge', 'left'], ['dodge', 'right']]],
-      ['citizens', characterStatus.citizenAnimations || [], [['talk', 'gestures'], ['look', 'around'], ['wave'], ['sit', 'idle'], ['phone', 'call'], ['clap'], ['cheer']]]
+      ...(characterStatus.status === 'loaded' ? [['citizens', characterStatus.citizenAnimations || [], [['talk', 'gestures'], ['look', 'around'], ['wave'], ['sit', 'idle'], ['phone', 'call'], ['clap'], ['cheer']]]] : [])
     ]) for (const parts of required) if (!has(names, ...parts)) throw new Error(`Generated ${label} is missing animation: ${parts.join('_')}`);
   }
 } else {
