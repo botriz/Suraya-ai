@@ -377,6 +377,16 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit, env = proc
       }
       throw new Error("EMAIL_DELIVERY_NOT_CONFIGURED");
     }
+    if (env.KAVENEGAR_API_KEY && env.SURAYA_KAVENEGAR_TEMPLATE) {
+      const url = new URL("https://api.kavenegar.com/v1/" + encodeURIComponent(env.KAVENEGAR_API_KEY) + "/verify/lookup.json");
+      url.searchParams.set("receptor", value);
+      url.searchParams.set("token", code);
+      url.searchParams.set("template", env.SURAYA_KAVENEGAR_TEMPLATE);
+      const response = await fetchImpl(url, { method: "GET" });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || Number(result?.return?.status) !== 200) throw new Error("SMS_DELIVERY_FAILED");
+      return;
+    }
     if (!env.SURAYA_SMS_API_URL || !env.SURAYA_SMS_API_TOKEN) throw new Error("SMS_DELIVERY_NOT_CONFIGURED");
     const response = await fetchImpl(env.SURAYA_SMS_API_URL, {
       method: "POST",
