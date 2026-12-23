@@ -17,7 +17,7 @@ test("profile exposes six explicit citizen career pathways", () => {
 test("citizen can select at most three pathways and persist them as profile preferences", () => {
   assert.match(client, /careerInterests:\[\.\.\.document\.querySelectorAll/);
   assert.match(client, /selected\.length>3/);
-  assert.match(client, /id="saveCareerPaths"/);
+  assert.match(client, /\$\("saveCareerPaths"\)/);
   assert.match(client, /interests\.has\(input\.dataset\.careerInterest\)/);
 });
 
