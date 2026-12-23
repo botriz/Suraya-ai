@@ -227,7 +227,7 @@ async function regenerateAraProfileCharacter(profile){
  status("profileStatus","در حال ساخت چهره و بدن اختصاصی با مدل انسانی…");
  window.__surayaProfileCharacterStatus={status:"building",engine:"ara3d"};
  const mobile=matchMedia("(max-width:700px)").matches;
- const hero=await createAraCharacter(profile,{detail:mobile?"low":"medium",animations:["idle"]});
+ const hero=await createAraCharacter(profile,{detail:mobile?"medium":"high",animations:["idle"]});
  if(sequence!==araBuildSequence){hero.dispose?.();return false;}
  if(avatarRoot)scene.remove(avatarRoot);
  if(companionRoot){scene.remove(companionRoot);companionRoot=null;}
@@ -252,7 +252,7 @@ async function regenerateAraProfileCharacter(profile){
  setBanner(profile.bannerStyle||"aurora");
  const stageLabel=document.querySelector(".stage-label");if(stageLabel)stageLabel.textContent="شخصیت انسانی اختصاصی · قابل چرخش و بزرگ‌نمایی";
  status("profileStatus","مدل انسانی و ظاهر انتخابی آماده شد.");
- window.__surayaProfileCharacterStatus={status:"generated",engine:"ara3d",detail:mobile?"low":"medium",animations:hero.animations?.map(clip=>clip.name)||[]};
+ window.__surayaProfileCharacterStatus={status:"generated",engine:"ara3d",detail:mobile?"medium":"high",animations:hero.animations?.map(clip=>clip.name)||[]};
  return true;
 }
 async function loadProfileHumanModel(){
