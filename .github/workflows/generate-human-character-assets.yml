@@ -1,5 +1,5 @@
 name: Generate human character assets
-# Character pipeline v3: high-detail hero, medium citizens, 1024px mobile texture cap
+# Character pipeline v3: medium hero, lightweight citizens, full rig and action clips
 
 on:
   pull_request:
@@ -49,10 +49,10 @@ jobs:
         run: npx --yes ara3d@0.28.0 animations
 
       - name: Generate the player character
-        run: npx --yes ara3d@0.28.0 export --params public/world/characters/suraya-player.json --formats glb --detail high --carry backpack --animations idle,walk,run,jump_start,jump_air,jump_land,sit_idle,talk_gestures,wave,punch_combo,kick_front,kick_roundhouse,slide_tackle,standing_tackle,vault_over,roll_forward,dodge_left,dodge_right,block --out /tmp/suraya-hero
+        run: npx --yes ara3d@0.28.0 export --params public/world/characters/suraya-player.json --formats glb --detail medium --carry backpack --animations idle,walk,run,jump_start,jump_air,jump_land,sit_idle,talk_gestures,wave,punch_combo,kick_front,kick_roundhouse,slide_tackle,standing_tackle,vault_over,roll_forward,dodge_left,dodge_right,block --out /tmp/suraya-hero
 
       - name: Generate varied citizen characters
-        run: npx --yes ara3d@0.28.0 export --random 100-103 --formats glb --detail medium --animations idle,walk,run,talk_gestures,look_around,wave,sit_idle,phone_call,clap,cheer --out /tmp/suraya-citizens
+        run: npx --yes ara3d@0.28.0 export --random 100-103 --formats glb --detail low --animations idle,walk,run,talk_gestures,look_around,wave,sit_idle,phone_call,clap,cheer --out /tmp/suraya-citizens
 
       - name: Validate and assemble generated GLB assets
         shell: bash
@@ -74,14 +74,6 @@ jobs:
             cp "$model" "public/world/assets/characters/$filename"
             index=$((index+1))
           done
-
-          # Cap texture dimensions for mobile delivery without changing the rig or animation clips.
-          for model in public/world/assets/characters/*.glb; do
-            resized="${model%.glb}.resized.glb"
-            npx --yes @gltf-transform/cli@4.5.1 resize "$model" "$resized" --width 1024 --height 1024
-            mv "$resized" "$model"
-          done
-          du -h public/world/assets/characters/*.glb
 
           node --input-type=module <<'NODE'
           import fs from "node:fs";
@@ -106,7 +98,7 @@ jobs:
           if (citizens.length < 4) throw new Error("Too few citizen GLBs");
           inspectGlb("suraya-human.glb", ["idle", "walk", "run", "jump_start", "jump_air", "jump_land", "sit_idle", "talk_gestures", "wave", "punch_combo", "kick_front", "kick_roundhouse", "slide_tackle", "vault_over", "roll_forward", "dodge_left", "dodge_right", "block"]);
           for (const citizen of citizens) inspectGlb(citizen, ["idle", "walk", "run", "talk_gestures", "look_around", "wave", "sit_idle", "phone_call", "clap", "cheer"]);
-          const manifest = { version: 3, generator: "Ara 3D Gen 0.28.0", hero: "suraya-human.glb", heroDetail: "high", citizenDetail: "medium", citizens };
+          const manifest = { version: 3, generator: "Ara 3D Gen 0.28.0", hero: "suraya-human.glb", heroDetail: "medium", citizenDetail: "low", citizens };
           fs.writeFileSync(dir + "/manifest.json", JSON.stringify(manifest, null, 2) + "\n");
           NODE
 
