@@ -1,7 +1,9 @@
 {
-  "version": 2,
+  "version": 3,
   "generator": "Ara 3D Gen 0.28.0",
   "hero": "suraya-human.glb",
+  "heroDetail": "medium",
+  "citizenDetail": "low",
   "citizens": [
     "citizen-01.glb",
     "citizen-02.glb",
