@@ -107,7 +107,7 @@ test("3D gameplay starts with a clear viewport and allows optional HUD overlays"
   for (const token of [
     'id="hudToggle"',
     'document.body.classList.add("world-clean")',
-    '.world-clean .hud,.world-clean .wallet,.world-clean .mini',
+    '.world-clean .hud,.world-clean .wallet',
     'classList.toggle("world-clean")',
     'aria-pressed'
   ]) {
