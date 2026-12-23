@@ -74,6 +74,17 @@ jobs:
             index=$((index+1))
           done
 
+          # Compress geometry and base-colour textures while retaining the complete skinned rig and animation set.
+          for model in public/world/assets/characters/*.glb; do
+            meshopt="${model%.glb}.meshopt.glb"
+            optimized="${model%.glb}.optimized.glb"
+            npx --yes @gltf-transform/cli@4.5.1 meshopt "$model" "$meshopt" --level medium
+            npx --yes @gltf-transform/cli@4.5.1 webp "$meshopt" "$optimized" --slots "baseColor"
+            mv "$optimized" "$model"
+            rm -f "$meshopt"
+          done
+          du -h public/world/assets/characters/*.glb
+
           node --input-type=module <<'NODE'
           import fs from "node:fs";
           const dir = "public/world/assets/characters";
