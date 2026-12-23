@@ -42,6 +42,9 @@ test("email and phone delivery fail closed when providers are not configured", (
   assert.match(api, /SURAYA_SMTP_PASS/);
   assert.match(api, /SURAYA_SMS_API_URL/);
   assert.match(api, /SURAYA_SMS_API_TOKEN/);
+  assert.match(api, /KAVENEGAR_API_KEY/);
+  assert.match(api, /SURAYA_KAVENEGAR_TEMPLATE/);
+  assert.match(api, /verify\\/lookup\\.json/);
   assert.match(api, /SURAYA_OTP_PEPPER/);
 });
 
