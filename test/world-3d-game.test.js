@@ -367,3 +367,14 @@ test("Tabriz OSM road network supplies named streets, street signs and live play
     'id="largeMini"', 'خیابان: ', 'موقعیت: ', 'drawMini();renderer.render(scene,camera)'
   ]) assert.ok(html.includes(token), `Missing OSM city navigation feature: ${token}`);
 });
+
+test("citizen profile provides multiple reusable appearance presets without cloning another game's UI", async () => {
+  const page = await readFile(new URL("../public/world/profile.html", import.meta.url), "utf8");
+  const script = await readFile(new URL("../public/world/profile.js", import.meta.url), "utf8");
+  for (const token of ['data-tab="loadouts"', 'id="tab-loadouts"', 'id="loadoutSlots"', 'data-loadout-save="0"', 'data-loadout-apply="3"', 'PERSONAL STYLE ARCHIVE']) {
+    assert.ok(page.includes(token), `Missing advanced profile feature: ${token}`);
+  }
+  for (const token of ['suraya-profile-loadouts-v1', 'function captureLoadout()', 'function applyLoadout(slot)', 'refreshLoadoutSlots()', 'profileDirty=true']) {
+    assert.ok(script.includes(token), `Missing profile preset behavior: ${token}`);
+  }
+});
