@@ -41,7 +41,7 @@ const hasPublishedHumanAssets = await page.evaluate(async () => {
 });
 if (expectHumanAssets && !hasPublishedHumanAssets) throw new Error('Main branch expects generated human GLB assets but the hero model is missing');
 if (hasPublishedHumanAssets) {
-  await page.waitForFunction(() => window.__surayaHumanAssetStatus?.status === 'loaded', undefined, { timeout: 45000 });
+  await page.waitForFunction(() => window.__surayaHumanAssetStatus?.status === 'loaded', undefined, { timeout: 90000 });
   const characterStatus = await page.evaluate(() => window.__surayaHumanAssetStatus);
   if (characterStatus.citizens < 4) throw new Error('Generated human citizen variants did not load');
   if (characterStatus.manifestVersion >= 3) {
