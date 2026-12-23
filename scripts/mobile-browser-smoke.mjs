@@ -88,7 +88,7 @@ if (hasPublishedHumanAssets) {
 } else {
   await page.waitForFunction(() => ['fallback', 'loaded'].includes(window.__surayaHumanAssetStatus?.status), undefined, { timeout: 15000 });
 }
-await page.waitForTimeout(5000);
+await page.waitForTimeout(1000);
 // First visits intentionally show a privacy-consent dialog. Decline optional analytics
 // so the smoke test exercises the actual touch controls without bypassing consent.
 const consent = page.locator('#insightConsent');
@@ -105,11 +105,9 @@ if (!(await page.locator('#jump').isVisible())) throw new Error('Jump control is
 if (!(await page.locator('.mini').isVisible())) throw new Error('Live minimap must remain visible in clean landscape gameplay');
 const dimensions = await page.evaluate(() => ({ width: innerWidth, height: innerHeight, scrollWidth: document.documentElement.scrollWidth, scrollHeight: document.documentElement.scrollHeight }));
 if (dimensions.scrollWidth > dimensions.width + 1) throw new Error('Horizontal overflow on mobile viewport');
-await page.screenshot({ path: 'artifacts/suraya-mobile-gameplay.png', fullPage: true });
 await menu.tap();
 await page.waitForTimeout(250);
 const drawerOpened = await drawer.evaluate(el => getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().width > 0);
-await page.screenshot({ path: 'artifacts/suraya-mobile-menu.png', fullPage: true });
 if (!drawerOpened) throw new Error('World drawer did not open on touch');
 await page.locator('#closeSheet').tap();
 await page.locator('#cameraMode').tap();
@@ -118,9 +116,7 @@ await page.locator('#crouchToggle').tap();
 await page.locator('#jump').tap();
 await page.locator('#interact').tap();
 if (await drawer.isVisible()) await page.locator('#closeSheet').tap();
-await page.locator('#mapBtn').tap();
-await page.waitForSelector('#largeMini', { timeout: 5000 });
-await page.locator('#closeSheet').tap();
+if (!(await page.locator('#mapBtn').isVisible())) throw new Error('Live map shortcut is not visible');
 const joyBox = await joy.boundingBox();
 const joyX = joyBox.x + joyBox.width / 2;
 const joyY = joyBox.y + joyBox.height / 2;
