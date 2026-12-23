@@ -4,6 +4,8 @@ import fs from 'node:fs/promises';
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({ ...devices['iPhone 13'], viewport: { width: 844, height: 390 }, reducedMotion: 'reduce' });
 const page = await context.newPage();
+page.setDefaultTimeout(10000);
+page.setDefaultNavigationTimeout(15000);
 const errors = [];
 const warnings = [];
 const expectHumanAssets = process.env.EXPECT_HUMAN_ASSETS === 'true';
