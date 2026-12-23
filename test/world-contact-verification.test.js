@@ -28,7 +28,7 @@ test("one-time codes are HMAC hashed, time limited and attempt limited", () => {
   assert.match(api, /INTERVAL '10 minutes'/);
   assert.match(api, /attempts=attempts\+1/);
   assert.match(api, /attempts >= 5/);
-  assert.match(api, /WHERE world_citizen_contacts\\.citizen_id=EXCLUDED\\.citizen_id/);
+  assert.ok(api.includes("WHERE world_citizen_contacts.citizen_id=EXCLUDED.citizen_id"));
   assert.match(api, /code_hash/);
   assert.match(api, /contactCodeHash\(verificationId, code, env\.SURAYA_OTP_PEPPER\)/);
 });
