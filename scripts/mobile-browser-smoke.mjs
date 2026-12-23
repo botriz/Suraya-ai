@@ -2,7 +2,7 @@ import { chromium, devices } from 'playwright';
 import fs from 'node:fs/promises';
 
 const browser = await chromium.launch({ headless: true });
-const context = await browser.newContext({ ...devices['iPhone 13'], reducedMotion: 'reduce' });
+const context = await browser.newContext({ ...devices['iPhone 13'], viewport: { width: 844, height: 390 }, reducedMotion: 'reduce' });
 const page = await context.newPage();
 const errors = [];
 const warnings = [];
@@ -26,6 +26,12 @@ page.on('console', message => {
 });
 await page.goto('http://127.0.0.1:10000/world/play.html?mobile-smoke=1', { waitUntil: 'commit', timeout: 60000 });
 await page.waitForSelector('#game canvas', { timeout: 30000 });
+const portraitGate = page.locator('#portraitGate');
+if (await portraitGate.isVisible()) throw new Error('Landscape gameplay gate should be hidden in landscape viewport');
+await page.setViewportSize({ width: 390, height: 844 });
+if (!(await portraitGate.isVisible())) throw new Error('Portrait viewport must request landscape orientation');
+await page.setViewportSize({ width: 844, height: 390 });
+if (await portraitGate.isVisible()) throw new Error('Landscape viewport should restore gameplay controls');
 const hasPublishedHumanAssets = await page.evaluate(async () => {
   const response = await fetch('/world/assets/characters/suraya-human.glb', { method: 'HEAD', cache: 'no-store' });
   return response.ok;
