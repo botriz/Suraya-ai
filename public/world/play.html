@@ -554,14 +554,14 @@ async function loadHumanCharacterAssets(){
   if(!manifestResponse.ok)throw new Error("Character manifest unavailable");
   const manifest=await manifestResponse.json();
   if(!Array.isArray(manifest.citizens)||manifest.citizens.length<4)throw new Error("Citizen model set incomplete");
-  window.__surayaHumanAssetStatus={status:"hero-loaded",hero:true,citizens:0,manifestVersion:manifest.version,heroAnimations:hero.animations.map(clip=>clip.name),citizenAnimations:[]};
+  window.__surayaHumanAssetStatus={status:"hero-loaded",hero:!!(playerHumanVisual||playerAraCharacter),citizens:0,manifestVersion:manifest.version,heroAnimations:hero.animations.map(clip=>clip.name),citizenAnimations:[]};
   crowdCharacterSources=await Promise.all(manifest.citizens.map(file=>loader.loadAsync("/world/assets/characters/"+encodeURIComponent(file))));
   npcs.forEach((npc,index)=>replaceCitizenVisual(npc,crowdCharacterSources[index%crowdCharacterSources.length],31+index));
   cityResidents.forEach((resident,index)=>{resident.group=replaceCitizenVisual(resident.npc,crowdCharacterSources[(index+npcs.length)%crowdCharacterSources.length],1000+index)});
   window.__surayaHumanAssetStatus={status:"loaded",manifestVersion:manifest.version,citizens:crowdCharacterSources.length,heroAnimations:hero.animations.map(clip=>clip.name),citizenAnimations:crowdCharacterSources[0]?.animations.map(clip=>clip.name)||[]};
   console.info("Suraya human character assets loaded", window.__surayaHumanAssetStatus);
  }catch(error){
-  window.__surayaHumanAssetStatus={status:playerHumanVisual?"hero-loaded":"fallback",hero:!!playerHumanVisual,citizens:0,error:String(error?.message||error)};
+  window.__surayaHumanAssetStatus={status:(playerHumanVisual||playerAraCharacter)?"hero-loaded":"fallback",hero:!!(playerHumanVisual||playerAraCharacter),citizens:0,error:String(error?.message||error)};
   console.warn("Suraya human character assets are not ready; keeping the temporary fallback rig.",error);
  }
 }
