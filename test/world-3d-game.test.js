@@ -378,3 +378,9 @@ test("citizen profile provides multiple reusable appearance presets without clon
     assert.ok(script.includes(token), `Missing profile preset behavior: ${token}`);
   }
 });
+
+test("clean landscape gameplay keeps the live minimap visible and exposes a map shortcut", () => {
+  assert.match(html, /\.world-clean \.mini\{display:block!important\}/);
+  assert.match(html, /id="mapBtn" aria-label="نقشه زنده"/);
+  assert.match(html, /\$\("mini"\)\.addEventListener\("click"/);
+});
