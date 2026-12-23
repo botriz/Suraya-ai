@@ -332,16 +332,16 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit, env = proc
     const value = typeof raw === "string" ? raw.trim() : "";
     if (type === "email") {
       const normalized = value.toLowerCase();
-      if (value.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalized)) return null;
+      if (value.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) return null;
       return { value: normalized, normalized };
     }
     if (type === "phone") {
-      const digits = value.replace(/[\\s()-]/g, "");
+      const digits = value.replace(/[\s()-]/g, "");
       const normalized = digits.startsWith("0098") ? "+" + digits.slice(2)
         : digits.startsWith("09") && digits.length === 11 ? "+98" + digits.slice(1)
         : digits.startsWith("989") && digits.length === 12 ? "+" + digits
         : digits;
-      if (!/^\\+989[0-9]{9}$/.test(normalized)) return null;
+      if (!/^\+989[0-9]{9}$/.test(normalized)) return null;
       return { value: normalized, normalized };
     }
     return null;
@@ -359,7 +359,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit, env = proc
         headers: { Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
         body: JSON.stringify({
           from: env.SURAYA_EMAIL_FROM, to: [value], subject: "کد تأیید حساب ثریا",
-          text: "کد تأیید حساب ثریا: " + code + "\\nاین کد ۱۰ دقیقه اعتبار دارد و آن را در اختیار هیچ‌کس قرار ندهید.",
+          text: "کد تأیید حساب ثریا: " + code + "\nاین کد ۱۰ دقیقه اعتبار دارد و آن را در اختیار هیچ‌کس قرار ندهید.",
           html: "<div dir=\"rtl\"><h2>تأیید حساب ثریا</h2><p>کد یک‌بارمصرف شما:</p><strong style=\"font-size:28px;letter-spacing:6px\">" + code + "</strong><p>اعتبار: ۱۰ دقیقه</p></div>"
         })
       });
