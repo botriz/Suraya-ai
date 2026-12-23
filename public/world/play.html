@@ -101,6 +101,7 @@ body.layout-edit .control-deck [data-layout-control]:active{cursor:grabbing}
 <script type="module">
 import * as THREE from "three";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {MeshoptDecoder} from "three/addons/libs/meshopt_decoder.module.js";
 import {clone as cloneSkeleton} from "three/addons/utils/SkeletonUtils.js";
 import {createAraCharacter} from "./character-builder.js";
 // The same saved character recipe powers the profile studio, public card and live player avatar.
@@ -537,7 +538,7 @@ function replaceCitizenVisual(npc,source,seed){
 }
 async function loadHumanCharacterAssets(){
  window.__surayaHumanAssetStatus={status:"loading",citizens:0};
- const loader=new GLTFLoader();
+ const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
  try{
   const heroAssetUrl="/world/assets/characters/suraya-human.glb";
   const heroProbe=await fetch(heroAssetUrl,{method:"HEAD",cache:"no-store"});
