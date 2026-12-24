@@ -277,8 +277,38 @@ async function loadProfileHumanModel(){
 function updateAvatar(p){if(!scene)initAvatar();if(araCharacterEnabled){regenerateAraProfileCharacter(p).catch(error=>{console.warn("Character regeneration failed.",error);araCharacterEnabled=false;status("profileStatus","مولد آنلاین موقتاً در دسترس نیست؛ پیش‌نمایش جایگزین حفظ می‌شود.",true);if(!humanModelTemplate)loadProfileHumanModel();});}else if(scene)buildAvatar(p);}
 function markDirty(){profileDirty=true;}
 for(const id of [...fields,"showAchievements","showActivity","showBusiness","reducedMotion","soundEffects"]){$(id)?.addEventListener("change",()=>{markDirty();if(fields.includes(id)){const p=readForm();updateAvatar(p);$("heroName").textContent=p.displayName;$("heroBio").textContent=p.biography;}});}
+function renderCareerSkillTree(data){
+ const root=$("careerSkillTree");if(!root)return;
+ root.replaceChildren();
+ const selected=(data.paths||[]).filter(path=>path.selected);
+ if(!selected.length){
+  const empty=document.createElement("p");empty.className="muted";empty.textContent="ابتدا حداکثر سه مسیر مهارتی را در بالا انتخاب و ذخیره کنید تا درخت اختصاصی آن‌ها نمایش داده شود.";
+  root.append(empty);status("careerTreeStatus","هنوز مسیری انتخاب نشده");return;
+ }
+ for(const path of selected){
+  const track=document.createElement("section");track.className="career-track";
+  const heading=document.createElement("h3");heading.textContent=path.icon+" "+path.title;track.append(heading);
+  const summary=document.createElement("p");summary.textContent=path.summary;track.append(summary);
+  const list=document.createElement("div");list.className="career-skill-list";
+  for(const skill of path.skills||[]){
+   const item=document.createElement("article");item.className="career-skill "+(skill.status==="available"?"available":"locked");
+   const title=document.createElement("b");title.textContent=skill.order+". "+skill.title;item.append(title);
+   const desc=document.createElement("small");desc.textContent=skill.description;item.append(desc);
+   const state=document.createElement("small");state.className="skill-state";
+   state.textContent=skill.completed?"تکمیل‌شده":skill.status==="available"?"آمادهٔ شروع آموزش":"قفل · سطح "+skill.minLevel+" و "+skill.minXp+" XP لازم";
+   item.append(state);list.append(item);
+  }
+  track.append(list);root.append(track);
+ }
+ const count=selected.reduce((sum,path)=>sum+(path.skills||[]).filter(skill=>skill.status==="available").length,0);
+ status("careerTreeStatus",selected.length+" مسیر · "+count+" مهارت آمادهٔ شروع");
+}
+async function loadCareerSkillTree(){
+ try{const data=await get("/game/career-pathways");renderCareerSkillTree(data);}
+ catch(error){status("careerTreeStatus",error.message,true);}
+}
 async function loadProfile(){
- const data=await get("/game/profile");paintProfile(data.profile);
+ const data=await get("/game/profile");paintProfile(data.profile);await loadCareerSkillTree();
  $("loginGate").style.display="none";status("loginStatus","پروفایل بارگذاری شد.");
  loadProfileHumanModel().catch(error=>console.warn("Profile character generation will use its fallback.",error));
 }
