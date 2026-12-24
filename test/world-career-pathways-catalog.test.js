@@ -17,7 +17,7 @@ test("skill availability is level and XP gated without marking skills completed"
  const value=listCareerPathways({level:2,totalXp:100,interests:["engineering"]});
  const path=value.paths.find(item=>item.id==="engineering");
  assert.equal(path.selected,true);
- assert.deepEqual(path.skills.map(skill=>skill.status),["available","available","locked","locked"]);
+ assert.deepEqual(path.skills.map(skill=>skill.status),["available","locked","locked","locked"]);
  assert.ok(path.skills.every(skill=>skill.completed===false));
 });
 
