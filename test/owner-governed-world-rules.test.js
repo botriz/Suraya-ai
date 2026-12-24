@@ -19,7 +19,7 @@ test("owner rules API uses a separate owner secret and constant-time comparison"
 test("rule edits are draft-only until explicit owner publication",()=>{
  assert.match(ownerApi,/router\.put\("\/rules\/:key\/draft"/);
  assert.match(ownerApi,/router\.post\("\/rules\/:key\/publish"/);
- assert.match(ownerApi,/publishRequired:true/);
+ assert.match(ownerApi,/publishRequired:\s*true/);
  assert.match(ownerApi,/draft_definition=NULL,draft_reason=NULL/);
  assert.match(ownerApi,/BEGIN/);
  assert.match(ownerApi,/FOR UPDATE/);
