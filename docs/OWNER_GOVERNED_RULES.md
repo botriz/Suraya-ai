@@ -8,6 +8,10 @@ Configure `SURAYA_OWNER_TOKEN` as a high-entropy secret in the hosting environme
 
 If this environment variable is unset, owner rule management is closed (401). Rotating the secret requires updating the hosting environment and redeploying. Never reuse the citizen session token or operator token.
 
+## Owner screen
+
+Open `/world/owner-rules.html` after the owner secret has been configured. Enter the owner key to load the six rule domains, edit JSON, save a draft, inspect history and explicitly publish a new version. The key stays in page memory only and is cleared when the page is closed or the owner logs out.
+
 ## Workflow
 
 1. Read `GET /api/owner/v1/rules`.
