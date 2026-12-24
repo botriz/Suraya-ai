@@ -1,6 +1,7 @@
 let ownerToken="";
 let selectedRule=null;
 let selectedRuleKey="";
+let rulesCache=[];
 const $=id=>document.getElementById(id);
 async function request(path,options={}){
  const response=await fetch("/api/owner/v1"+path,{...options,headers:{"Content-Type":"application/json","X-Suraya-Owner-Token":ownerToken,...options.headers}});
@@ -21,6 +22,7 @@ async function connect(){
  }catch(error){ownerToken="";status("authStatus",error.message,true);}
 }
 function renderRules(rules){
+ rulesCache=rules;
  $("ruleList").replaceChildren();
  for(const rule of rules){
   const button=document.createElement("button");button.className="rule";button.type="button";
@@ -36,7 +38,7 @@ function selectRule(rule){
  $("definition").value=JSON.stringify(rule.draft_definition||rule.active_definition||{},null,2);
  $("reason").value=rule.draft_reason||"";$("publish").disabled=!rule.draft_definition;
  $("historyView").hidden=true;status("editStatus","پیش‌نویس تا زمان انتشار، روی بازی اثر ندارد.");
- renderRules([...document.querySelectorAll(".rule")].map(()=>rule));
+ renderRules(rulesCache);
 }
 async function refreshRules(){
  const data=await request("/rules");renderRules(data.rules||[]);
