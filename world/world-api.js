@@ -6,7 +6,7 @@ import { listSimulationModels, previewScenario } from "./simulation-engine.js";
 import { reputationPolicySummary } from "./reputation-policy.js";
 import { progressionFor } from "./game-progression.js";
 import { validateCharacterProfile, characterProfileDefaults } from "./character-profile.js";
-import { listCareerPathways } from "./career-pathways.js";
+import { listCareerPathways, previousCareerSkillActivity } from "./career-pathways.js";
 import { evaluateMissionEvidence, applyShahparMissionDecision, SHAHPAR_GAME_POLICY_VERSION } from "./shahpar-game-governance.js";
 
 const manifest = {
@@ -977,7 +977,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit, env = proc
     if (!ready()) return unavailable(res);
     try {
       const result=await pool.query(
-        `SELECT slug,display_name,domain,system_slug,description,instructions,base_xp,min_level,verification_mode,sort_order
+        `SELECT slug,display_name,domain,system_slug,description,instructions,base_xp,min_level,min_xp,verification_mode,sort_order
          FROM world_game_activities WHERE is_active=TRUE ORDER BY sort_order,display_name`
       );
       return res.set("Cache-Control","public, max-age=60").json({ok:true,activities:result.rows,count:result.rowCount,
@@ -1382,9 +1382,13 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit, env = proc
          WHERE character.citizen_id=$1 LIMIT 1`,[session.citizen_id]);
       if(!result.rowCount)return res.status(404).json({ok:false,error:"کاراکتر شهروند پیدا نشد."});
       const row=result.rows[0],preferences=row.profile_preferences||{};
+      const approved=await pool.query(
+        "SELECT DISTINCT activity_slug FROM world_game_activity_claims WHERE citizen_id=$1 AND review_status='approved'",
+        [session.citizen_id]);
       const catalog=listCareerPathways({
         interests:Array.isArray(preferences.careerInterests)?preferences.careerInterests:[],
-        level:Number(row.level)||1,totalXp:Number(row.total_xp)||0
+        level:Number(row.level)||1,totalXp:Number(row.total_xp)||0,
+        completedActivitySlugs:approved.rows.map(item=>item.activity_slug)
       });
       return res.set("Cache-Control","no-store").json({
         ok:true,...catalog,player:{level:Number(row.level)||1,totalXp:Number(row.total_xp)||0},
@@ -1463,11 +1467,21 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit, env = proc
         !verifySignature(null,identityProofMessage(proof.challengeBytes,"game-activity",{activitySlug,evidenceText,evidenceUrl}),key.key,proof.signatureBytes)){
         await client.query("ROLLBACK");return res.status(401).json({ok:false,error:"امضای مأموریت معتبر نیست."});
       }
-      const activity=await client.query("SELECT slug,display_name,description,instructions,base_xp,min_level,verification_mode FROM world_game_activities WHERE slug=$1 AND is_active=TRUE FOR SHARE",[activitySlug]);
+      const activity=await client.query("SELECT slug,display_name,description,instructions,base_xp,min_level,min_xp,verification_mode FROM world_game_activities WHERE slug=$1 AND is_active=TRUE FOR SHARE",[activitySlug]);
       if(!activity.rowCount){await client.query("ROLLBACK");return res.status(404).json({ok:false,error:"مأموریت فعال پیدا نشد."});}
-      const character=await client.query("SELECT level FROM world_game_characters WHERE citizen_id=$1 FOR UPDATE",[citizen.citizen_id]);
-      if(!character.rowCount||Number(character.rows[0].level)<Number(activity.rows[0].min_level)){
-        await client.query("ROLLBACK");return res.status(403).json({ok:false,error:"سطح کاراکتر برای این مأموریت کافی نیست."});
+      const previousSkillActivity=previousCareerSkillActivity(activitySlug);
+      if(previousSkillActivity){
+        const prerequisite=await client.query(
+          "SELECT 1 FROM world_game_activity_claims WHERE citizen_id=$1 AND activity_slug=$2 AND review_status='approved' LIMIT 1",
+          [citizen.citizen_id,previousSkillActivity]);
+        if(!prerequisite.rowCount){
+          await client.query("ROLLBACK");
+          return res.status(403).json({ok:false,error:"برای شروع این مهارت، مأموریت مهارت قبلی باید ابتدا توسط شاهپر تأیید شود."});
+        }
+      }
+      const character=await client.query("SELECT level,total_xp FROM world_game_characters WHERE citizen_id=$1 FOR UPDATE",[citizen.citizen_id]);
+      if(!character.rowCount||Number(character.rows[0].level)<Number(activity.rows[0].min_level)||Number(character.rows[0].total_xp)<Number(activity.rows[0].min_xp)){
+        await client.query("ROLLBACK");return res.status(403).json({ok:false,error:"سطح یا XP کاراکتر برای این مأموریت کافی نیست."});
       }
       const existing=await client.query(
         "SELECT claim_id,review_status FROM world_game_activity_claims WHERE citizen_id=$1 AND activity_slug=$2 AND review_status IN ('pending','approved') LIMIT 1",

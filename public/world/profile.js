@@ -295,7 +295,7 @@ function renderCareerSkillTree(data){
    const title=document.createElement("b");title.textContent=skill.order+". "+skill.title;item.append(title);
    const desc=document.createElement("small");desc.textContent=skill.description;item.append(desc);
    const state=document.createElement("small");state.className="skill-state";
-   state.textContent=skill.completed?"تکمیل‌شده":skill.status==="available"?"آمادهٔ شروع آموزش":"قفل · سطح "+skill.minLevel+" و "+skill.minXp+" XP لازم";
+   state.textContent=skill.completed?"تکمیل‌شده":skill.status==="available"?"آمادهٔ شروع آموزش":"قفل · سطح "+skill.minLevel+" و "+skill.minXp+" XP لازم"+(skill.order>1?"؛ تکمیل مهارت قبلی نیز لازم است":"");
    item.append(state);list.append(item);
   }
   track.append(list);root.append(track);
