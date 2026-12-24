@@ -39,6 +39,14 @@ const paths = [
   ]}
 ];
 
+export function previousCareerSkillActivity(activitySlug) {
+  for (const path of paths) {
+    const index=path.skills.findIndex(skill=>skill[5]===activitySlug);
+    if(index>0)return path.skills[index-1][5];
+  }
+  return null;
+}
+
 export function listCareerPathways({interests=[],level=1,totalXp=0,completedActivitySlugs=[]}={}) {
   const selected=new Set(Array.isArray(interests)?interests:[]);
   const completed=new Set(Array.isArray(completedActivitySlugs)?completedActivitySlugs:[]);
