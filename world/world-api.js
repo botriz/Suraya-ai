@@ -6,6 +6,7 @@ import { listSimulationModels, previewScenario } from "./simulation-engine.js";
 import { reputationPolicySummary } from "./reputation-policy.js";
 import { progressionFor } from "./game-progression.js";
 import { validateCharacterProfile, characterProfileDefaults } from "./character-profile.js";
+import { listCareerPathways } from "./career-pathways.js";
 import { evaluateMissionEvidence, applyShahparMissionDecision, SHAHPAR_GAME_POLICY_VERSION } from "./shahpar-game-governance.js";
 
 const manifest = {
@@ -1367,6 +1368,31 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit, env = proc
       return res.set("Cache-Control","no-store").json({ok:true,profile:result.rows[0],progress:progressionFor(Number(result.rows[0].total_xp)),
         privacy:{visibility:result.rows[0].profile_visibility,publicByDefault:false}});
     } catch(error) { return publicError(res,error,"دریافت پروفایل شهروند ممکن نشد."); }
+  });
+
+  router.get("/game/career-pathways", async (req,res) => {
+    if(!ready()) return unavailable(res);
+    try {
+      const session=await resolveGameSession(req);
+      if(!session) return res.status(401).json({ok:false,error:"برای مشاهدهٔ مسیرهای مهارتی وارد شهر شوید."});
+      const result=await pool.query(
+        `SELECT character.level,character.total_xp,profile.profile_preferences
+         FROM world_game_characters character
+         LEFT JOIN world_game_character_profiles profile ON profile.citizen_id=character.citizen_id
+         WHERE character.citizen_id=$1 LIMIT 1`,[session.citizen_id]);
+      if(!result.rowCount)return res.status(404).json({ok:false,error:"کاراکتر شهروند پیدا نشد."});
+      const row=result.rows[0],preferences=row.profile_preferences||{};
+      const catalog=listCareerPathways({
+        interests:Array.isArray(preferences.careerInterests)?preferences.careerInterests:[],
+        level:Number(row.level)||1,totalXp:Number(row.total_xp)||0
+      });
+      return res.set("Cache-Control","no-store").json({
+        ok:true,...catalog,player:{level:Number(row.level)||1,totalXp:Number(row.total_xp)||0},
+        policy:{completionRequiresVerifiedMission:true,shahparEvaluatesMissionEvidence:true,
+          lockedSkillsAreNotOwned:true,financialValue:false,transferability:false},
+        note:"وضعیت available فقط به معنی مجاز بودن شروع آموزش است؛ هیچ مهارتی تا تکمیل مأموریت معتبر و ارزیابی شاهپر کامل محسوب نمی‌شود."
+      });
+    } catch(error) { return publicError(res,error,"دریافت درخت مهارت‌ها ممکن نشد."); }
   });
 
   router.patch("/game/profile", identityRateLimit, async (req,res) => {
