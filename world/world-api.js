@@ -973,6 +973,20 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit, env = proc
     } catch(error) { return publicError(res,error,"دریافت سیاست مدیریت شاهپر ممکن نشد."); }
   });
 
+  router.get("/rules/active", async (_req,res) => {
+    if(!ready()) return unavailable(res);
+    try {
+      const result=await pool.query(
+        `SELECT r.rule_key,r.title,r.current_version,v.definition,v.change_reason,v.created_at AS effective_since
+         FROM world_owner_rules r
+         JOIN world_owner_rule_versions v ON v.rule_key=r.rule_key AND v.version=r.current_version
+         WHERE r.current_version>0 ORDER BY r.rule_key`
+      );
+      return res.set("Cache-Control","no-store").json({ok:true,rules:result.rows,
+        governance:{mutableBy:"owner-only",publishedVersionsImmutable:true,draftsPrivate:true}});
+    } catch(error) { return publicError(res,error,"دریافت قوانین فعال جهان ممکن نشد."); }
+  });
+
   router.get("/game/activities", async (_req,res) => {
     if (!ready()) return unavailable(res);
     try {
