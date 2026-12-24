@@ -16,6 +16,13 @@ test("career pathway endpoint is authenticated and derives selection from privat
  assert.match(route,/listCareerPathways\(/);
  assert.match(route,/Cache-Control","no-store"/);
  assert.match(route,/financialValue:false/);
+ assert.ok(route.includes("review_status='approved'"));
+ assert.match(route,/completedActivitySlugs/);
+});
+
+test("skill mission claims require both level and XP and expose XP requirement in activity catalog",()=>{
+ assert.match(api,/min_level,min_xp,verification_mode/);
+ assert.ok(api.includes("total_xp)<Number(activity.rows[0].min_xp)"));
 });
 
 test("profile renders the skill tree from the authenticated endpoint without HTML injection",()=>{
