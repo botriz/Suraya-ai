@@ -41,3 +41,7 @@ VALUES
  ('world.economy','قوانین اقتصاد و دارایی‌های مجازی','تفکیک امتیاز بازی از پول واقعی، دارایی قابل انتقال و هرگونه توکن مالی.',0),
  ('world.safety','قوانین ایمنی و رفتار شهروندی','حریم خصوصی، ایمنی، ضدتقلب، اعتراض و رسیدگی منصفانه.',0)
 ON CONFLICT (rule_key) DO NOTHING;
+
+INSERT INTO world_schema_migrations(version)
+VALUES ('030_owner_governed_world_rules')
+ON CONFLICT(version) DO NOTHING;

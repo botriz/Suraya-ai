@@ -171,6 +171,10 @@ async function initializeDatabase() {
       await pool.query(shahparGameGovernance);
       const verifiedContactAccounts = await readFile(path.join(__dirname, "migrations", "028_world_verified_contact_accounts.sql"), "utf8");
       await pool.query(verifiedContactAccounts);
+      const careerSkillMissions = await readFile(path.join(__dirname, "migrations", "029_career_skill_learning_missions.sql"), "utf8");
+      await pool.query(careerSkillMissions);
+      const ownerGovernedRules = await readFile(path.join(__dirname, "migrations", "030_owner_governed_world_rules.sql"), "utf8");
+      await pool.query(ownerGovernedRules);
       for (const material of listMaterialDefinitions()) {
         const { code, name, family, algorithmVersion, specificationHash, ...specification } = material;
         await pool.query(
