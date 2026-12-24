@@ -37,7 +37,7 @@ const paths = [
     ["operations-and-quality","عملیات و کیفیت","فرایند، موجودی، کیفیت و رضایت مشتری.",4,450],
     ["business-planning","طرح کسب‌وکار","مدل درآمد، ریسک، مجوزها و برنامهٔ عملیاتی.",6,1000]
   ]}
-].map(([id,title,icon,summary,skills])=>({id,title,icon,summary,skills}));
+];
 
 export function listCareerPathways({interests=[],level=1,totalXp=0}={}) {
   const selected=new Set(Array.isArray(interests)?interests:[]);
