@@ -6,6 +6,8 @@ const ownerApi=await readFile(new URL("../routes/owner-rules-api.js",import.meta
 const worldApi=await readFile(new URL("../world/world-api.js",import.meta.url),"utf8");
 const server=await readFile(new URL("../server.js",import.meta.url),"utf8");
 const migration=await readFile(new URL("../migrations/030_owner_governed_world_rules.sql",import.meta.url),"utf8");
+const ownerHtml=await readFile(new URL("../public/world/owner-rules.html",import.meta.url),"utf8");
+const ownerJs=await readFile(new URL("../public/world/owner-rules.js",import.meta.url),"utf8");
 
 test("owner rules API uses a separate owner secret and constant-time comparison",()=>{
  assert.match(server,/createOwnerRulesRouter/);
@@ -48,4 +50,22 @@ test("unsafe financial and token activation flags remain blocked",()=>{
  assert.match(ownerApi,/cashoutEnabled/);
  assert.match(ownerApi,/tokenIssuanceEnabled/);
  assert.match(ownerApi,/realPropertyTransferEnabled/);
+});
+
+test("owner rules screen requires a secret and keeps it out of persistent browser storage",()=>{
+ assert.match(ownerHtml,/id="ownerKey" type="password"/);
+ assert.match(ownerHtml,/owner-rules\.js/);
+ assert.match(ownerJs,/X-Suraya-Owner-Token/);
+ assert.doesNotMatch(ownerJs,/localStorage|sessionStorage|document\.cookie/);
+ assert.match(ownerJs,/pagehide/);
+});
+
+test("owner screen separates draft save from explicit publish and displays history",()=>{
+ assert.match(ownerHtml,/id="saveDraft"/);
+ assert.match(ownerHtml,/id="publish"/);
+ assert.match(ownerHtml,/id="history"/);
+ assert.match(ownerJs,/\/draft/);
+ assert.match(ownerJs,/\/publish/);
+ assert.match(ownerJs,/\/history/);
+ assert.match(ownerJs,/confirm\(/);
 });
