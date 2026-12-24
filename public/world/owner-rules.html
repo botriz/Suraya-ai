@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101820"><title>مرکز قوانین مالک | ثریا</title>
+<link rel="stylesheet" href="/world/world.css">
+<style>
+:root{color-scheme:dark}body{margin:0;background:#0b1118;color:#eef3f6;font-family:Tahoma,Arial,sans-serif}
+.owner-shell{max-width:980px;margin:auto;padding:22px 16px 48px}.owner-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.owner-head h1{font-size:clamp(20px,4vw,30px);margin:0}.muted{color:#9eabb7;font-size:13px;line-height:1.9}
+.panel{background:#121e28;border:1px solid #2a3c4b;border-radius:16px;padding:16px;margin-top:16px}
+input,textarea,button{font:inherit}input,textarea{width:100%;box-sizing:border-box;background:#09131c;color:#f4f7fa;border:1px solid #3a5265;border-radius:10px;padding:12px}
+textarea{min-height:260px;direction:ltr;text-align:left;font:13px/1.6 ui-monospace,monospace;resize:vertical}
+button{border:1px solid #49667b;border-radius:10px;background:#1a3445;color:#fff;padding:11px 15px;cursor:pointer}
+button.primary{background:#176a59;border-color:#238c73}button:disabled{opacity:.5;cursor:wait}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}
+.rule-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.rule{background:#0b151e;border:1px solid #2a3c4b;border-radius:12px;padding:12px;text-align:right}
+.rule[aria-pressed=true]{border-color:#5bc8a7;background:#102820}
+.status{min-height:24px;color:#8fd7bd;white-space:pre-wrap}.danger{color:#ffb7a9}
+@media(max-width:600px){.owner-shell{padding:16px 12px 32px}.panel{padding:13px}.row button{width:100%}}
+</style>
+</head>
+<body>
+<main class="owner-shell">
+<header class="owner-head"><div><h1>مرکز قانون‌گذاری ثریا</h1><p class="muted">ویژهٔ سازنده و مالک اصلی · پیش‌نویس، بازبینی، انتشار و تاریخچهٔ نسخه‌ها</p></div><a href="/world/">بازگشت به جهان</a></header>
+<section class="panel" id="authPanel">
+<h2>احراز هویت مالک</h2><p class="muted">کلید مالک فقط برای این نشست در حافظهٔ صفحه نگهداری می‌شود و در مرورگر ذخیره نخواهد شد.</p>
+<div class="row"><input id="ownerKey" type="password" autocomplete="off" placeholder="کلید محرمانهٔ مالک"><button id="connect" class="primary">ورود به مرکز مالک</button></div>
+<p class="status" id="authStatus" role="status"></p>
+</section>
+<section class="panel" id="workspace" hidden>
+<div class="owner-head"><div><h2>قوانین قابل مدیریت</h2><p class="muted">انتخاب یک حوزه برای مشاهدهٔ نسخهٔ فعال یا ساخت پیش‌نویس جدید.</p></div><button id="logout">خروج امن</button></div>
+<div class="rule-list" id="ruleList"></div>
+<div class="panel" id="editor" hidden>
+<h2 id="ruleTitle">ویرایش قانون</h2><p class="muted" id="ruleMeta"></p>
+<label for="definition">تعریف قانون به قالب JSON</label><textarea id="definition" spellcheck="false"></textarea>
+<label for="reason">دلیل تغییر</label><input id="reason" maxlength="1000" placeholder="چرا این قانون باید تغییر کند؟">
+<div class="row" style="margin-top:12px"><button id="saveDraft">ذخیرهٔ پیش‌نویس</button><button id="publish" class="primary" disabled>انتشار نسخهٔ جدید</button><button id="history">تاریخچهٔ نسخه‌ها</button></div>
+<p class="status" id="editStatus" role="status"></p><pre id="historyView" class="muted" hidden></pre>
+</div>
+</section>
+<section class="panel"><h2>قواعد حاکمیتی</h2><p class="muted">فقط مالک می‌تواند نسخهٔ جدیدی از قوانین منتشر کند. شاهپر قوانین منتشرشده را اجرا می‌کند، اما اختیار تغییر یا انتشار آن‌ها را ندارد. نسخه‌های منتشرشده قابل ویرایش یا حذف نیستند و هر اصلاح، نسخهٔ تازه‌ای می‌سازد. قابلیت‌های مالی واقعی، صدور توکن و انتقال املاک تا آماده‌شدن زیرساخت‌های مستقل، قفل باقی می‌مانند.</p></section>
+</main>
+<script type="module" src="/world/owner-rules.js"></script>
+</body></html>
