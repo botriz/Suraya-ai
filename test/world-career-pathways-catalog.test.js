@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CAREER_PATHWAY_VERSION, listCareerPathways } from "../world/career-pathways.js";
+import { CAREER_PATHWAY_VERSION, listCareerPathways, previousCareerSkillActivity } from "../world/career-pathways.js";
 
 test("career catalog exposes six structured paths with four ordered skills each",()=>{
  const value=listCareerPathways();
@@ -38,3 +38,5 @@ test("invalid or absent progression safely defaults to first level",()=>{
 });
 
 test("later skills require the previous skill to be Shahpar-approved",()=>{ const value=listCareerPathways({level:6,totalXp:1000,interests:["engineering"]}); const path=value.paths.find(item=>item.id==="engineering"); assert.deepEqual(path.skills.map(skill=>skill.status),["available","locked","locked","locked"]); const afterFirst=listCareerPathways({level:6,totalXp:1000,interests:["engineering"],completedActivitySlugs:["career-engineering-math"]}); assert.deepEqual(afterFirst.paths.find(item=>item.id==="engineering").skills.map(skill=>skill.status),["completed","available","locked","locked"]); });
+
+test("server prerequisite resolver maps each later skill to the immediately preceding mission",()=>{ assert.equal(previousCareerSkillActivity("career-engineering-drawing"),"career-engineering-math"); assert.equal(previousCareerSkillActivity("career-engineering-materials"),"career-engineering-drawing"); assert.equal(previousCareerSkillActivity("career-engineering-math"),null); assert.equal(previousCareerSkillActivity("unknown-mission"),null); });
