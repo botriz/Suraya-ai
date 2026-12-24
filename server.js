@@ -9,6 +9,7 @@ import { createWorldRouter } from "./world/world-api.js";
 import { createSensoryRouter } from "./world/sensory-api.js";
 import { createHealthRouter } from "./health/health-router.js";
 import { createOperatorRouter } from "./routes/operator-api.js";
+import { createOwnerRulesRouter } from "./routes/owner-rules-api.js";
 import { createCreatorRouter } from "./routes/creator-api.js";
 import { createContentEngine } from "./ai/content-engine.js";
 import { buildCapabilities } from "./health/capabilities.js";
@@ -244,6 +245,7 @@ app.use("/api/world/v1/insights", createGameInsightsRouter({ pool, isDatabaseRea
 app.use("/api/world/v1/resources", createResourceRouter({ isDatabaseReady: () => worldDatabaseReady }));
 app.use("/api/world/v1/sensory", createSensoryRouter({ pool, isDatabaseReady: () => worldDatabaseReady }));
 app.use("/api/operator/v1", createOperatorRouter({ pool, getToken: () => process.env.SURAYA_OPERATOR_TOKEN }));
+app.use("/api/owner/v1", createOwnerRulesRouter({ pool, getOwnerToken: () => process.env.SURAYA_OWNER_TOKEN }));
 app.use("/api/order", createCustomerOrderRouter({ pool, isDatabaseReady: () => databaseReady }));
 app.use("/api/creator/v1", createCreatorRouter({ engine: contentEngine, rateLimit }));
 app.use("/api/agent/v1", createAgentRouter({ agent: autonomousAgent, getToken: () => process.env.SURAYA_OPERATOR_TOKEN }));
