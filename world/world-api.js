@@ -6,7 +6,7 @@ import { listSimulationModels, previewScenario } from "./simulation-engine.js";
 import { reputationPolicySummary } from "./reputation-policy.js";
 import { progressionFor } from "./game-progression.js";
 import { validateCharacterProfile, characterProfileDefaults } from "./character-profile.js";
-import { listCareerPathways } from "./career-pathways.js";
+import { listCareerPathways, previousCareerSkillActivity } from "./career-pathways.js";
 import { evaluateMissionEvidence, applyShahparMissionDecision, SHAHPAR_GAME_POLICY_VERSION } from "./shahpar-game-governance.js";
 
 const manifest = {
@@ -1469,6 +1469,16 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit, env = proc
       }
       const activity=await client.query("SELECT slug,display_name,description,instructions,base_xp,min_level,min_xp,verification_mode FROM world_game_activities WHERE slug=$1 AND is_active=TRUE FOR SHARE",[activitySlug]);
       if(!activity.rowCount){await client.query("ROLLBACK");return res.status(404).json({ok:false,error:"مأموریت فعال پیدا نشد."});}
+      const previousSkillActivity=previousCareerSkillActivity(activitySlug);
+      if(previousSkillActivity){
+        const prerequisite=await client.query(
+          "SELECT 1 FROM world_game_activity_claims WHERE citizen_id=$1 AND activity_slug=$2 AND review_status='approved' LIMIT 1",
+          [citizen.citizen_id,previousSkillActivity]);
+        if(!prerequisite.rowCount){
+          await client.query("ROLLBACK");
+          return res.status(403).json({ok:false,error:"برای شروع این مهارت، مأموریت مهارت قبلی باید ابتدا توسط شاهپر تأیید شود."});
+        }
+      }
       const character=await client.query("SELECT level,total_xp FROM world_game_characters WHERE citizen_id=$1 FOR UPDATE",[citizen.citizen_id]);
       if(!character.rowCount||Number(character.rows[0].level)<Number(activity.rows[0].min_level)||Number(character.rows[0].total_xp)<Number(activity.rows[0].min_xp)){
         await client.query("ROLLBACK");return res.status(403).json({ok:false,error:"سطح یا XP کاراکتر برای این مأموریت کافی نیست."});
