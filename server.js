@@ -177,6 +177,8 @@ async function initializeDatabase() {
       await pool.query(ownerGovernedRules);
       const initialWorldRuleBaselines = await readFile(path.join(__dirname, "migrations", "031_initial_world_rule_baselines.sql"), "utf8");
       await pool.query(initialWorldRuleBaselines);
+      const activateInitialWorldRuleBaselines = await readFile(path.join(__dirname, "migrations", "032_activate_initial_world_rule_baselines.sql"), "utf8");
+      await pool.query(activateInitialWorldRuleBaselines);
       for (const material of listMaterialDefinitions()) {
         const { code, name, family, algorithmVersion, specificationHash, ...specification } = material;
         await pool.query(
