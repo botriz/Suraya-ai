@@ -18,9 +18,10 @@ const pool = {
     release() {}
   }; }
 };
-before(async()=>{const app=express();app.use(express.json());app.use("/api/operator/v1",createOperatorRouter({pool,getToken:()=>"test-secret"}));server=createServer(app);await new Promise(r=>server.listen(0,"127.0.0.1",r));baseUrl="http://127.0.0.1:"+server.address().port;});
+before(async()=>{const app=express();app.use(express.json());app.use("/api/operator/v1",createOperatorRouter({pool,getToken:()=>"test-secret",getOwnerToken:()=>"owner-test-secret"}));server=createServer(app);await new Promise(r=>server.listen(0,"127.0.0.1",r));baseUrl="http://127.0.0.1:"+server.address().port;});
 after(async()=>{if(server)await new Promise((r,j)=>server.close(e=>e?j(e):r()));});
 test("operator API rejects missing token",async()=>{const r=await fetch(baseUrl+"/api/operator/v1/orders");assert.equal(r.status,401);});
+test("owner profile token can access the protected operator workspace",async()=>{const r=await fetch(baseUrl+"/api/operator/v1/orders",{headers:{Authorization:"Bearer owner-test-secret"}});const b=await r.json();assert.equal(r.status,200);assert.equal(b.orders.length,1);});
 test("operator API lists orders with valid token",async()=>{const r=await fetch(baseUrl+"/api/operator/v1/orders",{headers:{Authorization:"Bearer test-secret"}});const b=await r.json();assert.equal(r.status,200);assert.equal(b.orders.length,1);});
 test("operator API validates order status",async()=>{const r=await fetch(baseUrl+"/api/operator/v1/orders/SUR-ABCDEF1234",{method:"PATCH",headers:{Authorization:"Bearer test-secret","Content-Type":"application/json"},body:JSON.stringify({status:"paid"})});assert.equal(r.status,400);});
 test("operator cannot accept a quote on behalf of the customer",async()=>{const r=await fetch(baseUrl+"/api/operator/v1/orders/SUR-ABCDEF1234",{method:"PATCH",headers:{Authorization:"Bearer test-secret","Content-Type":"application/json"},body:JSON.stringify({status:"accepted"})});assert.equal(r.status,400);});
