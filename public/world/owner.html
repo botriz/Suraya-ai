@@ -47,7 +47,18 @@ button.primary{background:#146b5d;border-color:#288c79}button:disabled{opacity:.
 <a class="module" href="/world/businesses.html"><strong>کسب‌وکارها و خدمات</strong><span>فضای تجاری، خدمات و حضور سازمان‌ها.</span></a>
 <a class="module" href="/world/creators.html"><strong>سازندگان و محتوا</strong><span>مشارکت سازندگان، روایت‌ها و دارایی‌های محتوایی.</span></a>
 <a class="module" href="/world/developers.html"><strong>ابزار توسعه و API</strong><span>رابط‌های فنی، مستندات و اتصال ماژول‌ها.</span></a>
+<a class="module" href="/world/participation-admin.html"><strong>مدیریت مشارکت‌ها</strong><span>بررسی مشارکت، شهرت، ممیزی و تصمیم‌های مدیریتی.</span></a>
+<a class="module" href="/world/identity.html"><strong>هویت و حساب‌ها</strong><span>مسیرهای ثبت‌نام، هویت و تجربهٔ حساب شهروند.</span></a>
+<a class="module" href="/world/explorer.html"><strong>کاوشگر جهان</strong><span>بررسی نواحی، موجودیت‌ها و سامانه‌های جهان.</span></a>
+<a class="module" href="/world/province.html"><strong>استان و گسترش جغرافیا</strong><span>نمایش مسیر توسعه از شهر به استان.</span></a>
+<a class="module" href="/world/observatory.html"><strong>رصدخانهٔ جهان</strong><span>شاخص‌ها، وضعیت و داده‌های نظارتی.</span></a>
+<a class="module" href="/world/lab.html"><strong>آزمایشگاه جهان</strong><span>سناریوها، مدل‌ها و قابلیت‌های آزمایشی.</span></a>
+<a class="module" href="/world/visitors.html"><strong>بازدیدکنندگان</strong><span>نمای کلی تجربهٔ ورود و حضور مخاطبان.</span></a>
 </div></section>
+<section class="panel"><h2>بازرس سراسری جهان</h2><p class="muted">این بخش داده‌های خواندنی ماژول‌های متصل را یک‌جا جمع می‌کند؛ برای جلوگیری از تغییر ناخواسته، گزارش‌ها فقط خواندنی هستند.</p>
+<div class="row"><button data-world-load="worldStatus">وضعیت جهان</button><button data-world-load="manifest">ساختار ماژول‌ها</button><button data-world-load="regions">نواحی</button><button data-world-load="entities">موجودیت‌ها</button><button data-world-load="systems">سامانه‌ها</button><button data-world-load="scenarios">سناریوها</button><button data-world-load="agents">عامل‌ها</button><button data-world-load="sources">منابع داده</button></div>
+<div class="row"><button data-world-load="gameGovernance">حاکمیت بازی</button><button data-world-load="gameActivities">فعالیت‌ها</button><button data-world-load="gameStatus">وضعیت بازی</button><button data-world-load="gameResidents">ساکنان</button><button data-world-load="gameIndustry">صنعت و تولید</button><button data-world-load="gameBusinesses">کسب‌وکارهای بازی</button><button data-world-load="geography">جغرافیا</button><button data-world-load="environment">محیط زیست</button><button data-world-load="metrics">شاخص‌ها</button><button data-world-load="events">رویدادها</button><button data-world-load="snapshot">تصویر کلی داده‌ها</button></div>
+<pre class="data" id="worldInspectorResult" aria-live="polite">برای بررسی یک بخش، گزارش آن را انتخاب کنید.</pre><p class="status" id="worldInspectorStatus" role="status"></p></section>
 <section class="panel"><h2>پنل عملیات مدیریتی</h2><p class="muted">این پنل از همان مجوز مالک برای APIهای مدیریتی استفاده می‌کند؛ هر عملیات فقط در محدودهٔ API موجود و قواعد امنیتی آن انجام می‌شود.</p>
 <div class="row"><button data-load="citizens">فهرست شهروندان</button><button data-load="contributions">مشارکت‌ها</button><button data-load="orders">فهرست سفارش‌ها</button><button data-load="audit">ممیزی زنجیره</button><button data-load="gameClaims">درخواست‌های مأموریت شاهپر</button><button data-load="reputationPolicy">سیاست شهرت</button><button data-load="rules">قوانین فعال</button><button data-load="capabilities">قابلیت‌های هوش و سامانه</button></div>
 <pre class="data" id="result" aria-live="polite">برای مشاهدهٔ گزارش، یکی از بخش‌ها را انتخاب کنید.</pre><p class="status" id="dataStatus" role="status"></p>
