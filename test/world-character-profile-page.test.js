@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 
 const html=await readFile(new URL("../public/world/profile.html",import.meta.url),"utf8");
+const citizenHtml=await readFile(new URL("../public/world/citizen.html",import.meta.url),"utf8");
 const js=await readFile(new URL("../public/world/profile.js",import.meta.url),"utf8");
 const api=await readFile(new URL("../world/world-api.js",import.meta.url),"utf8");
 const server=await readFile(new URL("../server.js",import.meta.url),"utf8");
@@ -47,7 +48,7 @@ test("profile migration is registered at startup and version is exposed",()=>{
 test("public citizen card renders only explicitly shared scenario showcase preferences",()=>{
  assert.match(api,/if\(prefs\.showActivity===true\)/);
  assert.match(api,/publicProfile\.showcase=/);
- assert.match(html,/id="showcase"/);
+ assert.match(citizenHtml,/id="showcase"/);
  assert.match(js,/p\.showcase/);
  assert.match(js,/showcaseScenario/);
 });
