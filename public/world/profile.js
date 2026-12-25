@@ -314,7 +314,8 @@ function updateShowcasePreview(){
 }
 for(const id of ["profileMotto","featuredScenario","preferredTeamRole","playstyle"])$(id)?.addEventListener("input",updateShowcasePreview);
 $("saveShowcase")?.addEventListener("click",async()=>{if(!currentProfile){status("showcaseStatus","ابتدا وارد حساب شهروندی شوید.",true);return;}await saveProfile();if(!profileDirty)status("showcaseStatus","کارت معرفی در پروفایل شهروند ذخیره شد.");});
-\nasync function loadProfile(){
+
+async function loadProfile(){
  const data=await get("/game/profile");paintProfile(data.profile);await loadCareerSkillTree();
  $("loginGate").style.display="none";status("loginStatus","پروفایل بارگذاری شد.");
  loadProfileHumanModel().catch(error=>console.warn("Profile character generation will use its fallback.",error));
