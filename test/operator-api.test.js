@@ -7,7 +7,7 @@ import { createOperatorRouter } from "../routes/operator-api.js";
 let server, baseUrl;
 const orders = [{ public_id: "SUR-ABCDEF1234", customer_name: "Test", service_title: "Test service", status: "pending" }];
 const pool = {
-  async query(sql, params) { if (/FROM suraya_order_events/.test(sql)) return { rows: [{ event_type: "operator.status_changed", details: { status: "quoted" }, created_at: "2026-12-19T10:00:00Z" }] }; assert.match(sql, /FROM suraya_orders/); return { rows: orders }; },
+  async query(sql, params) { if (/FROM world_owner_credentials/.test(sql)) return { rowCount: 0, rows: [] }; if (/FROM suraya_order_events/.test(sql)) return { rows: [{ event_type: "operator.status_changed", details: { status: "quoted" }, created_at: "2026-12-19T10:00:00Z" }] }; assert.match(sql, /FROM suraya_orders/); return { rows: orders }; },
   async connect() { return {
     async query(sql, params) {
       if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK") return { rowCount: 0, rows: [] };

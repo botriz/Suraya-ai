@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const ownerApi=await readFile(new URL("../routes/owner-rules-api.js",import.meta.url),"utf8");
+const ownerAuth=await readFile(new URL("../utils/owner-auth.js",import.meta.url),"utf8");
 const worldApi=await readFile(new URL("../world/world-api.js",import.meta.url),"utf8");
 const server=await readFile(new URL("../server.js",import.meta.url),"utf8");
 const migration=await readFile(new URL("../migrations/030_owner_governed_world_rules.sql",import.meta.url),"utf8");
@@ -13,7 +14,8 @@ test("owner rules API uses a separate owner secret and constant-time comparison"
  assert.match(server,/createOwnerRulesRouter/);
  assert.match(server,/SURAYA_OWNER_TOKEN/);
  assert.match(ownerApi,/x-suraya-owner-token/);
- assert.match(ownerApi,/timingSafeEqual/);
+ assert.match(ownerApi,/verifyOwnerToken/);
+ assert.match(ownerAuth,/timingSafeEqual/);
  assert.match(ownerApi,/router\.use\(authorizeOwner\)/);
  assert.doesNotMatch(ownerApi,/SURAYA_OPERATOR_TOKEN/);
 });

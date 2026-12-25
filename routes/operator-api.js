@@ -2,6 +2,7 @@ import express from "express";
 import { timingSafeEqual, createHash, randomUUID } from "node:crypto";
 import { reputationPolicySummary, suggestReputationPoints } from "../world/reputation-policy.js";
 import { progressionFor } from "../world/game-progression.js";
+import { verifyOwnerToken } from "../utils/owner-auth.js";
 
 const allowedStatuses = new Set(["pending", "quoted", "accepted", "in_progress", "delivered", "cancelled"]);
 const operatorWritableStatuses = new Set(["pending", "quoted", "in_progress", "delivered", "cancelled"]);
@@ -9,7 +10,7 @@ const operatorWritableStatuses = new Set(["pending", "quoted", "in_progress", "d
 export function createOperatorRouter({ pool, getToken, getOwnerToken = () => process.env.SURAYA_OWNER_TOKEN }) {
   const router = express.Router();
 
-  function authorize(req, res, next) {
+  async function authorize(req, res, next) {
     const supplied = req.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1] || "";
     const matches = (expected) => {
       const actualBuffer = Buffer.from(supplied);
@@ -17,7 +18,9 @@ export function createOperatorRouter({ pool, getToken, getOwnerToken = () => pro
       return Boolean(expected) && actualBuffer.length > 0 &&
         actualBuffer.length === expectedBuffer.length && timingSafeEqual(actualBuffer, expectedBuffer);
     };
-    if (!matches(getToken?.()) && !matches(getOwnerToken?.())) {
+    const managerAllowed = matches(getToken?.());
+    const ownerAllowed = managerAllowed ? false : await verifyOwnerToken({ pool, supplied, getOwnerToken });
+    if (!managerAllowed && !ownerAllowed) {
       return res.status(401).json({ ok: false, error: "دسترسی مدیر یا مالک تأیید نشد." });
     }
     res.set("Cache-Control", "no-store");

@@ -130,9 +130,12 @@ await page.goto('http://127.0.0.1:10000/world/owner.html?mobile-smoke=1', { wait
 await page.waitForSelector('#ownerKey', { timeout: 10000 });
 if (!(await page.locator('#authPanel').isVisible())) throw new Error('Owner authentication panel is not visible');
 if (!(await page.locator('#connect').isVisible())) throw new Error('Owner sign-in control is not visible');
+await page.locator('#showRecovery').tap();
+if (!(await page.locator('#ownerRecovery').isVisible())) throw new Error('Owner key recovery panel did not open on mobile');
+if (!(await page.locator('#recoveryChannel').isVisible())) throw new Error('Owner recovery channel selector is not visible');
 const ownerDimensions = await page.evaluate(() => ({ width: innerWidth, scrollWidth: document.documentElement.scrollWidth, scrollHeight: document.documentElement.scrollHeight }));
 if (ownerDimensions.scrollWidth > ownerDimensions.width + 1) throw new Error('Horizontal overflow on owner mobile profile');
 await page.screenshot({ path: 'artifacts/suraya-owner-login-mobile.png', fullPage: true });
 if (errors.length) throw new Error('Browser errors: ' + errors.join(' | '));
-await fs.writeFile('artifacts/suraya-mobile-smoke.json', JSON.stringify({ ok: true, viewport: dimensions, canvas, touchControls: ['joystick', 'camera-look', 'drawer', 'camera-mode', 'run', 'crouch', 'jump', 'interact'], browserErrors: errors, environmentWarnings: warnings, ownerProfile: { unauthenticatedLoginVisible: true, viewport: ownerDimensions }, humanAssets: await page.evaluate(() => window.__surayaHumanAssetStatus || null) }, null, 2));
+await fs.writeFile('artifacts/suraya-mobile-smoke.json', JSON.stringify({ ok: true, viewport: dimensions, canvas, touchControls: ['joystick', 'camera-look', 'drawer', 'camera-mode', 'run', 'crouch', 'jump', 'interact'], browserErrors: errors, environmentWarnings: warnings, ownerProfile: { unauthenticatedLoginVisible: true, recoveryPanelVisible: true, viewport: ownerDimensions }, humanAssets: await page.evaluate(() => window.__surayaHumanAssetStatus || null) }, null, 2));
 await browser.close();

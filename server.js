@@ -10,6 +10,7 @@ import { createSensoryRouter } from "./world/sensory-api.js";
 import { createHealthRouter } from "./health/health-router.js";
 import { createOperatorRouter } from "./routes/operator-api.js";
 import { createOwnerRulesRouter } from "./routes/owner-rules-api.js";
+import { createOwnerRecoveryRouter } from "./routes/owner-recovery-api.js";
 import { createCreatorRouter } from "./routes/creator-api.js";
 import { createContentEngine } from "./ai/content-engine.js";
 import { buildCapabilities } from "./health/capabilities.js";
@@ -179,6 +180,8 @@ async function initializeDatabase() {
       await pool.query(initialWorldRuleBaselines);
       const activateInitialWorldRuleBaselines = await readFile(path.join(__dirname, "migrations", "032_activate_initial_world_rule_baselines.sql"), "utf8");
       await pool.query(activateInitialWorldRuleBaselines);
+      const ownerKeyRecovery = await readFile(path.join(__dirname, "migrations", "033_owner_key_recovery.sql"), "utf8");
+      await pool.query(ownerKeyRecovery);
       for (const material of listMaterialDefinitions()) {
         const { code, name, family, algorithmVersion, specificationHash, ...specification } = material;
         await pool.query(
@@ -252,6 +255,7 @@ app.use("/api/world/v1", createWorldRouter({ pool, isDatabaseReady: () => worldD
 app.use("/api/world/v1/insights", createGameInsightsRouter({ pool, isDatabaseReady: () => worldDatabaseReady }));
 app.use("/api/world/v1/resources", createResourceRouter({ isDatabaseReady: () => worldDatabaseReady }));
 app.use("/api/world/v1/sensory", createSensoryRouter({ pool, isDatabaseReady: () => worldDatabaseReady }));
+app.use("/api/owner/recovery", createOwnerRecoveryRouter({ pool, rateLimit }));
 app.use("/api/operator/v1", createOperatorRouter({ pool, getToken: () => process.env.SURAYA_OPERATOR_TOKEN, getOwnerToken: () => process.env.SURAYA_OWNER_TOKEN }));
 app.use("/api/owner/v1", createOwnerRulesRouter({ pool, getOwnerToken: () => process.env.SURAYA_OWNER_TOKEN }));
 app.use("/api/order", createCustomerOrderRouter({ pool, isDatabaseReady: () => databaseReady }));

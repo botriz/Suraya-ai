@@ -1,17 +1,13 @@
 import express from "express";
-import { timingSafeEqual } from "node:crypto";
+import { verifyOwnerToken } from "../utils/owner-auth.js";
 
 export function createOwnerRulesRouter({ pool, getOwnerToken = () => process.env.SURAYA_OWNER_TOKEN } = {}) {
   const router = express.Router();
 
-  function authorizeOwner(req, res, next) {
-    const expected = String(getOwnerToken() || "");
+  async function authorizeOwner(req, res, next) {
     const supplied = String(req.get("x-suraya-owner-token") || "");
-    const a = Buffer.from(supplied);
-    const b = Buffer.from(expected);
-    if (!expected || a.length !== b.length || a.length === 0 || !timingSafeEqual(a, b)) {
-      return res.status(401).json({ ok: false, error: "دسترسی سازنده تأیید نشد." });
-    }
+    const allowed = await verifyOwnerToken({ pool, supplied, getOwnerToken });
+    if (!allowed) return res.status(401).json({ ok: false, error: "دسترسی سازنده تأیید نشد." });
     res.set("Cache-Control", "no-store");
     return next();
   }
