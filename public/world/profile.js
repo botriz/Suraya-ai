@@ -65,14 +65,14 @@ async function establishSession(password){
 const fields=["displayName","biography","avatarStyle","bodyStyle","hairStyle","hairColor","outfitStyle","outfitColor","accentColor","companionStyle","bannerStyle","profileVisibility"];
 function readForm(){
  const value={};for(const key of fields)value[key]=$(key).value;
- value.preferences={showAchievements:$("showAchievements").checked,showActivity:$("showActivity").checked,showBusiness:$("showBusiness").checked,reducedMotion:$("reducedMotion").checked,soundEffects:$("soundEffects").checked,faceSeed:Number(currentProfile?.preferences?.faceSeed??1),careerInterests:[...document.querySelectorAll("[data-career-interest]:checked")].map(input=>input.dataset.careerInterest)};
+ value.preferences={showAchievements:$("showAchievements").checked,showActivity:$("showActivity").checked,showBusiness:$("showBusiness").checked,reducedMotion:$("reducedMotion").checked,soundEffects:$("soundEffects").checked,faceSeed:Number(currentProfile?.preferences?.faceSeed??1),careerInterests:[...document.querySelectorAll("[data-career-interest]:checked")].map(input=>input.dataset.careerInterest),profileMotto:$("profileMotto")?.value||"",featuredScenario:$("featuredScenario")?.value||"exploration",preferredTeamRole:$("preferredTeamRole")?.value||"scout",playstyle:$("playstyle")?.value||"balanced"};
  return value;
 }
 function fillForm(p){
  for(const key of fields)if($(key))$(key).value=p[key]??defaults[key];
  const prefs=p.profile_preferences||p.preferences||defaults.preferences;
  for(const key of Object.keys(defaults.preferences))$(key).checked=Boolean(prefs[key]??defaults.preferences[key]);
- const interests=new Set(Array.isArray(prefs.careerInterests)?prefs.careerInterests:[]);document.querySelectorAll("[data-career-interest]").forEach(input=>input.checked=interests.has(input.dataset.careerInterest));updateCareerPathStatus();
+ const interests=new Set(Array.isArray(prefs.careerInterests)?prefs.careerInterests:[]);document.querySelectorAll("[data-career-interest]").forEach(input=>input.checked=interests.has(input.dataset.careerInterest));if($("profileMotto"))$("profileMotto").value=prefs.profileMotto||"";if($("featuredScenario"))$("featuredScenario").value=prefs.featuredScenario||"exploration";if($("preferredTeamRole"))$("preferredTeamRole").value=prefs.preferredTeamRole||"scout";if($("playstyle"))$("playstyle").value=prefs.playstyle||"balanced";updateShowcasePreview();updateCareerPathStatus();
 }
 function normalizeProfile(p){
  return {...p,displayName:p.display_name??p.displayName??defaults.displayName,
@@ -307,7 +307,14 @@ async function loadCareerSkillTree(){
  try{const data=await get("/game/career-pathways");renderCareerSkillTree(data);}
  catch(error){status("careerTreeStatus",error.message,true);}
 }
-async function loadProfile(){
+function updateShowcasePreview(){
+ const labels={scenario:{exploration:"اکتشاف و ماجراجویی",story:"داستان و انتخاب‌های روایی",cooperative:"همکاری و تیم‌سازی",creation:"ساخت‌وساز و توسعهٔ شهر",competition:"رقابت و چالش مهارتی",survival:"بقا و مدیریت منابع"},role:{scout:"پیشاهنگ و کاوشگر",builder:"سازنده و مهندس",strategist:"طراح راهبرد",support:"پشتیبان گروه",trader:"بازرگان و مذاکره‌کننده",solo:"بازی مستقل"},style:{balanced:"متعادل",creative:"خلاق و سازنده",social:"اجتماعی و گروهی",tactical:"راهبردی و تاکتیکی",explorer:"اکتشاف‌محور"}};
+ const motto=$("profileMotto")?.value.trim()||"";const scenario=$("featuredScenario")?.value||"exploration",role=$("preferredTeamRole")?.value||"scout",style=$("playstyle")?.value||"balanced";
+ const preview=$("showcasePreview");if(preview)preview.textContent=[motto,labels.scenario[scenario],labels.role[role],labels.style[style]].filter(Boolean).join(" · ");
+}
+for(const id of ["profileMotto","featuredScenario","preferredTeamRole","playstyle"])$(id)?.addEventListener("input",updateShowcasePreview);
+$("saveShowcase")?.addEventListener("click",async()=>{if(!currentProfile){status("showcaseStatus","ابتدا وارد حساب شهروندی شوید.",true);return;}await saveProfile();if(!profileDirty)status("showcaseStatus","کارت معرفی در پروفایل شهروند ذخیره شد.");});
+\nasync function loadProfile(){
  const data=await get("/game/profile");paintProfile(data.profile);await loadCareerSkillTree();
  $("loginGate").style.display="none";status("loginStatus","پروفایل بارگذاری شد.");
  loadProfileHumanModel().catch(error=>console.warn("Profile character generation will use its fallback.",error));
