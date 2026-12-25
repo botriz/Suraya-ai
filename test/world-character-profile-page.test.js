@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 const html=await readFile(new URL("../public/world/profile.html",import.meta.url),"utf8");
 const citizenHtml=await readFile(new URL("../public/world/citizen.html",import.meta.url),"utf8");
 const js=await readFile(new URL("../public/world/profile.js",import.meta.url),"utf8");
+const citizenJs=await readFile(new URL("../public/world/citizen.js",import.meta.url),"utf8");
 const api=await readFile(new URL("../world/world-api.js",import.meta.url),"utf8");
 const server=await readFile(new URL("../server.js",import.meta.url),"utf8");
 const game=await readFile(new URL("../public/world/play.html",import.meta.url),"utf8");
@@ -49,6 +50,6 @@ test("public citizen card renders only explicitly shared scenario showcase prefe
  assert.match(api,/if\(prefs\.showActivity===true\)/);
  assert.match(api,/publicProfile\.showcase=/);
  assert.match(citizenHtml,/id="showcase"/);
- assert.match(js,/p\.showcase/);
- assert.match(js,/showcaseScenario/);
+ assert.match(citizenJs,/p\.showcase/);
+ assert.match(citizenJs,/showcaseScenario/);
 });
