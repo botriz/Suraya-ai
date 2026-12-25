@@ -252,7 +252,7 @@ app.use("/api/world/v1", createWorldRouter({ pool, isDatabaseReady: () => worldD
 app.use("/api/world/v1/insights", createGameInsightsRouter({ pool, isDatabaseReady: () => worldDatabaseReady }));
 app.use("/api/world/v1/resources", createResourceRouter({ isDatabaseReady: () => worldDatabaseReady }));
 app.use("/api/world/v1/sensory", createSensoryRouter({ pool, isDatabaseReady: () => worldDatabaseReady }));
-app.use("/api/operator/v1", createOperatorRouter({ pool, getToken: () => process.env.SURAYA_OPERATOR_TOKEN }));
+app.use("/api/operator/v1", createOperatorRouter({ pool, getToken: () => process.env.SURAYA_OPERATOR_TOKEN, getOwnerToken: () => process.env.SURAYA_OWNER_TOKEN }));
 app.use("/api/owner/v1", createOwnerRulesRouter({ pool, getOwnerToken: () => process.env.SURAYA_OWNER_TOKEN }));
 app.use("/api/order", createCustomerOrderRouter({ pool, isDatabaseReady: () => databaseReady }));
 app.use("/api/creator/v1", createCreatorRouter({ engine: contentEngine, rateLimit }));

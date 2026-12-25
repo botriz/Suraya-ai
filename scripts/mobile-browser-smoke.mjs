@@ -124,6 +124,15 @@ await page.mouse.move(joyX, joyY);
 await page.mouse.down();
 await page.mouse.move(joyX + 28, joyY, { steps: 4 });
 await page.mouse.up();
+// Verify the owner command profile is reachable and usable on a phone-sized viewport.
+await page.setViewportSize({ width: 390, height: 844 });
+await page.goto('http://127.0.0.1:10000/world/owner.html?mobile-smoke=1', { waitUntil: 'domcontentloaded' });
+await page.waitForSelector('#ownerKey', { timeout: 10000 });
+if (!(await page.locator('#authPanel').isVisible())) throw new Error('Owner authentication panel is not visible');
+if (!(await page.locator('#connect').isVisible())) throw new Error('Owner sign-in control is not visible');
+const ownerDimensions = await page.evaluate(() => ({ width: innerWidth, scrollWidth: document.documentElement.scrollWidth, scrollHeight: document.documentElement.scrollHeight }));
+if (ownerDimensions.scrollWidth > ownerDimensions.width + 1) throw new Error('Horizontal overflow on owner mobile profile');
+await page.screenshot({ path: 'artifacts/suraya-owner-login-mobile.png', fullPage: true });
 if (errors.length) throw new Error('Browser errors: ' + errors.join(' | '));
-await fs.writeFile('artifacts/suraya-mobile-smoke.json', JSON.stringify({ ok: true, viewport: dimensions, canvas, touchControls: ['joystick', 'camera-look', 'drawer', 'camera-mode', 'run', 'crouch', 'jump', 'interact'], browserErrors: errors, environmentWarnings: warnings, humanAssets: await page.evaluate(() => window.__surayaHumanAssetStatus || null) }, null, 2));
+await fs.writeFile('artifacts/suraya-mobile-smoke.json', JSON.stringify({ ok: true, viewport: dimensions, canvas, touchControls: ['joystick', 'camera-look', 'drawer', 'camera-mode', 'run', 'crouch', 'jump', 'interact'], browserErrors: errors, environmentWarnings: warnings, ownerProfile: { unauthenticatedLoginVisible: true, viewport: ownerDimensions }, humanAssets: await page.evaluate(() => window.__surayaHumanAssetStatus || null) }, null, 2));
 await browser.close();
