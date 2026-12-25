@@ -9,7 +9,7 @@ const server=await readFile(new URL("../server.js",import.meta.url),"utf8");
 const operator=await readFile(new URL("../routes/operator-api.js",import.meta.url),"utf8");
 
 test("owner profile is mobile-first and exposes the major world administration domains",()=>{
- for(const token of ['id="authPanel"','id="workspace"','/world/owner-rules.html','/world/play.html','/world/tabriz-3d.html','/world/game.html','/world/profile.html','/world/businesses.html','/world/sensory-nature.html'])assert.ok(html.includes(token),token);
+ for(const token of ['id="authPanel"','id="workspace"','/world/owner-rules.html','/world/play.html','/world/tabriz-3d.html','/world/game.html','/world/profile.html','/world/businesses.html','/world/sensory-nature.html','id="citizenId"','id="contributionId"','id="orderId"','data-load="audit"'])assert.ok(html.includes(token),token);
  assert.match(html,/@media\(max-width:760px\)/);
  assert.match(html,/پروفایل مالک ثریا/);
 });
@@ -21,6 +21,10 @@ test("owner profile keeps the secret in page memory and uses protected APIs",()=
  assert.doesNotMatch(js,/localStorage|sessionStorage|document\.cookie/);
  assert.match(server,/getOwnerToken: \(\) => process\.env\.SURAYA_OWNER_TOKEN/);
  assert.match(operator,/getOwnerToken = \(\) => process\.env\.SURAYA_OWNER_TOKEN/);
+ assert.match(js,/\/world\/citizens\//);
+ assert.match(js,/\/world\/contributions\//);
+ assert.match(js,/\/orders\//);
+ assert.match(js,/confirm\(/);
 });
 
 test("owner profile JavaScript syntax is valid",()=>{
