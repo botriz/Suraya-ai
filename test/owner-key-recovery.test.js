@@ -40,9 +40,9 @@ test("recovered credential hash supersedes the old environment key in all owner 
 test("owner login offers recovery and displays the newly rotated key only once", () => {
   assert.match(ownerPage, /فراموشی کلید امنیتی/);
   assert.match(ownerPage, /recoveryCode/);
-  assert.match(ownerClient, /\/api\/owner\/recovery\/request/);
-  assert.match(ownerClient, /\/api\/owner\/recovery\/verify/);
-  assert.match(ownerClient, /\/api\/owner\/recovery\/reset/);
+  assert.match(ownerClient, /recoveryRequest\("\/request"/);
+  assert.match(ownerClient, /recoveryRequest\("\/verify"/);
+  assert.match(ownerClient, /recoveryRequest\("\/reset"/);
   assert.match(ownerClient, /getRandomValues/);
 });
 
