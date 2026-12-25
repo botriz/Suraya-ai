@@ -6,18 +6,21 @@ import { progressionFor } from "../world/game-progression.js";
 const allowedStatuses = new Set(["pending", "quoted", "accepted", "in_progress", "delivered", "cancelled"]);
 const operatorWritableStatuses = new Set(["pending", "quoted", "in_progress", "delivered", "cancelled"]);
 
-export function createOperatorRouter({ pool, getToken }) {
+export function createOperatorRouter({ pool, getToken, getOwnerToken = () => process.env.SURAYA_OWNER_TOKEN }) {
   const router = express.Router();
 
   function authorize(req, res, next) {
-    const expected = getToken();
     const supplied = req.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1] || "";
-    const actualBuffer = Buffer.from(supplied);
-    const expectedBuffer = Buffer.from(expected || "");
-    if (!expected || actualBuffer.length !== expectedBuffer.length || actualBuffer.length === 0 ||
-        !timingSafeEqual(actualBuffer, expectedBuffer)) {
-      return res.status(401).json({ ok: false, error: "دسترسی مدیر تأیید نشد." });
+    const matches = (expected) => {
+      const actualBuffer = Buffer.from(supplied);
+      const expectedBuffer = Buffer.from(expected || "");
+      return Boolean(expected) && actualBuffer.length > 0 &&
+        actualBuffer.length === expectedBuffer.length && timingSafeEqual(actualBuffer, expectedBuffer);
+    };
+    if (!matches(getToken?.()) && !matches(getOwnerToken?.())) {
+      return res.status(401).json({ ok: false, error: "دسترسی مدیر یا مالک تأیید نشد." });
     }
+    res.set("Cache-Control", "no-store");
     next();
   }
 
