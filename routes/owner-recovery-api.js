@@ -86,7 +86,7 @@ export function createOwnerRecoveryRouter({ pool, rateLimit = (_req,_res,next)=>
       const code = String(randomInt(100000, 1000000));
       await pool.query(
         "INSERT INTO world_owner_recovery_challenges(challenge_id,channel,destination_hash,code_hash,expires_at) VALUES($1,$2,$3,$4,NOW()+INTERVAL '10 minutes')",
-        [id, channel, sha256(destination), codeHash(id, code)]
+        [id, channel, createHmac("sha256", pepper()).update("destination:" + destination).digest("hex"), codeHash(id, code)]
       );
       try {
         if (channel === "email") await sendEmail(destination, code);
