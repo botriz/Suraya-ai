@@ -1352,6 +1352,14 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit, env = proc
         const claims=await pool.query("SELECT COUNT(*)::int AS completed FROM world_game_activity_claims WHERE citizen_id=$1 AND review_status='approved'",[p.citizen_id]);
         publicProfile.completed_missions=claims.rows[0]?.completed||0;
       }
+      if(prefs.showActivity===true){
+        publicProfile.showcase={
+          motto:typeof prefs.profileMotto==="string"?prefs.profileMotto:"",
+          featuredScenario:typeof prefs.featuredScenario==="string"?prefs.featuredScenario:"exploration",
+          preferredTeamRole:typeof prefs.preferredTeamRole==="string"?prefs.preferredTeamRole:"scout",
+          playstyle:typeof prefs.playstyle==="string"?prefs.playstyle:"balanced"
+        };
+      }
       return res.set("Cache-Control","public, max-age=60").json({ok:true,profile:publicProfile});
     } catch(error) { return publicError(res,error,"دریافت پروفایل عمومی ممکن نشد."); }
   });
