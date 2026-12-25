@@ -11,7 +11,7 @@ async function main(){
  $("name").textContent=p.display_name||"شهروند ثریا";$("bio").textContent=p.biography||"شهروند جهان ثریا · در حال ساخت مسیر خود";
  $("level").textContent="سطح "+(p.level||1);$("role").textContent=p.city_role||"شهروند";$("alias").textContent="شناسه "+p.public_id;
  $("statLevel").textContent=p.level??"—";$("missions").textContent=p.completed_missions??"نمایش داده نشده";$("builds").textContent="—";
- if(p.showcase){const labels={scenario:{exploration:"اکتشاف و ماجراجویی",story:"داستان و انتخاب‌های روایی",cooperative:"همکاری و تیم‌سازی",creation:"ساخت‌وساز و توسعهٔ شهر",competition:"رقابت و چالش مهارتی",survival:"بقا و مدیریت منابع"},role:{scout:"پیشاهنگ و کاوشگر",builder:"سازنده و مهندس",strategist:"طراح راهبرد",support:"پشتیبان گروه",trader:"بازرگان و مذاکره‌کننده",solo:"بازی مستقل"},style:{balanced:"متعادل",creative:"خلاق و سازنده",social:"اجتماعی و گروهی",tactical:"راهبردی و تاکتیکی",explorer:"اکتشاک‌محور"}};
+ if(p.showcase){const labels={scenario:{exploration:"اکتشاف و ماجراجویی",story:"داستان و انتخاب‌های روایی",cooperative:"همکاری و تیم‌سازی",creation:"ساخت‌وساز و توسعهٔ شهر",competition:"رقابت و چالش مهارتی",survival:"بقا و مدیریت منابع"},role:{scout:"پیشاهنگ و کاوشگر",builder:"سازنده و مهندس",strategist:"طراح راهبرد",support:"پشتیبان گروه",trader:"بازرگان و مذاکره‌کننده",solo:"بازی مستقل"},style:{balanced:"متعادل",creative:"خلاق و سازنده",social:"اجتماعی و گروهی",tactical:"راهبردی و تاکتیکی",explorer:"اکتشاف‌محور"}};
   $("showcaseMotto").textContent=p.showcase.motto||"سبک و مسیر منتخب این شهروند";
   $("showcaseScenario").textContent=labels.scenario[p.showcase.featuredScenario]||"سناریوی منتخب";
   $("showcaseRole").textContent=labels.role[p.showcase.preferredTeamRole]||"نقش گروهی";
