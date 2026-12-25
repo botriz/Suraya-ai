@@ -43,3 +43,11 @@ test("profile migration is registered at startup and version is exposed",()=>{
  assert.match(api,/worldVersion: "0\.36\.0"/);
  assert.match(api,/characterProfileStudio: true/);
 });
+
+test("public citizen card renders only explicitly shared scenario showcase preferences",()=>{
+ assert.match(api,/if\(prefs\.showActivity===true\)/);
+ assert.match(api,/publicProfile\.showcase=/);
+ assert.match(html,/id="showcase"/);
+ assert.match(js,/p\.showcase/);
+ assert.match(js,/showcaseScenario/);
+});
