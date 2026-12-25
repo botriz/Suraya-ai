@@ -24,3 +24,21 @@ test("profile rejects HTML, oversized biography, and unknown keys",()=>{
  assert.throws(()=>validateCharacterProfile({displayName:"آوا",preferences:{tracking:true}}));
  assert.throws(()=>validateCharacterProfile({displayName:"آوا",preferences:{faceSeed:-1}}));
 });
+
+test("profile validates scenario-ready showcase preferences",()=>{
+ const value=validateCharacterProfile({displayName:"آوا",preferences:{
+  profileMotto:"هر روز یک کشف تازه",featuredScenario:"cooperative",
+  preferredTeamRole:"strategist",playstyle:"tactical"
+ }});
+ assert.equal(value.preferences.profileMotto,"هر روز یک کشف تازه");
+ assert.equal(value.preferences.featuredScenario,"cooperative");
+ assert.equal(value.preferences.preferredTeamRole,"strategist");
+ assert.equal(value.preferences.playstyle,"tactical");
+});
+test("profile rejects unsafe or unknown showcase preferences",()=>{
+ assert.throws(()=>validateCharacterProfile({displayName:"آوا",preferences:{profileMotto:"<script>alert(1)</script>"}}));
+ assert.throws(()=>validateCharacterProfile({displayName:"آوا",preferences:{profileMotto:"x".repeat(71)}}));
+ assert.throws(()=>validateCharacterProfile({displayName:"آوا",preferences:{featuredScenario:"money-prize"}}));
+ assert.throws(()=>validateCharacterProfile({displayName:"آوا",preferences:{preferredTeamRole:"admin"}}));
+ assert.throws(()=>validateCharacterProfile({displayName:"آوا",preferences:{playstyle:"unknown"}}));
+});
