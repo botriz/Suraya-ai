@@ -25,7 +25,18 @@ button.primary{background:#146b5d;border-color:#288c79}button:disabled{opacity:.
 <header class="head"><div><h1>پروفایل مالک ثریا</h1><p class="muted">مرکز فرماندهی جهان دیجیتال · دسترسی مالک به ابزارهای مدیریتی و وضعیت سامانه</p></div><a class="action" href="/world/">بازگشت به جهان</a></header>
 <section class="panel" id="authPanel">
 <h2>ورود امن مالک</h2><p class="muted">کلید مالک از تنظیمات محرمانهٔ سرور دریافت می‌شود. کلید فقط تا زمان خروج یا بسته‌شدن این صفحه در حافظهٔ همین نشست می‌ماند؛ در کوکی یا فضای ذخیره‌سازی مرورگر ثبت نمی‌شود.</p>
-<div class="row"><input id="ownerKey" type="password" autocomplete="current-password" placeholder="کلید محرمانهٔ مالک"><button class="primary" id="connect">ورود به مرکز فرماندهی</button></div><p class="status" id="authStatus" role="status"></p>
+<div class="row"><input id="ownerKey" type="password" autocomplete="current-password" placeholder="کلید محرمانهٔ مالک"><button class="primary" id="connect">ورود به مرکز فرماندهی</button></div>
+<div class="row"><button id="showRecovery" type="button">فراموشی کلید امنیتی</button></div>
+<section class="panel" id="ownerRecovery" hidden>
+<h3>بازیابی امن کلید مالک</h3>
+<p class="muted">کد فقط به ایمیل یا شماره‌ای ارسال می‌شود که قبلاً در تنظیمات محرمانهٔ سرور برای مالک ثبت شده است. امکان واردکردن مقصد دلخواه وجود ندارد.</p>
+<div class="row"><select id="recoveryChannel"><option value="email">ایمیل / Gmail</option><option value="phone">شماره موبایل ایران</option></select><button id="requestRecoveryCode" class="primary" type="button">ارسال کد تأیید</button></div>
+<div class="row" id="recoveryCodeRow" hidden><input id="recoveryCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="کد شش‌رقمی"><button id="verifyRecoveryCode" type="button">تأیید کد</button></div>
+<div id="recoveryResetRow" hidden><p class="muted">پس از تأیید کد، کلید تازه ساخته می‌شود و کلید قبلی دیگر معتبر نخواهد بود.</p><button id="resetOwnerKey" class="primary" type="button">ساخت کلید جدید و ابطال کلید قبلی</button></div>
+<div class="row" id="recoveredKeyRow" hidden><input id="recoveredOwnerKey" readonly aria-label="کلید امنیتی جدید مالک"><button id="copyRecoveredOwnerKey" type="button">کپی کلید</button></div>
+<p class="status" id="recoveryStatus" role="status"></p>
+</section>
+<p class="status" id="authStatus" role="status"></p>
 </section>
 <section id="workspace" hidden>
 <section class="panel">
