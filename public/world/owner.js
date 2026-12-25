@@ -1,7 +1,7 @@
 let ownerToken="";
 const $=id=>document.getElementById(id);
 async function callOwner(path){const r=await fetch("/api/owner/v1"+path,{headers:{"X-Suraya-Owner-Token":ownerToken,Accept:"application/json"},cache:"no-store"});const d=await r.json().catch(()=>({ok:false,error:"پاسخ سرور قابل خواندن نیست."}));if(!r.ok||!d.ok)throw Error(d.error||"دسترسی مالک تأیید نشد.");return d;}
-async function callOps(path){const r=await fetch("/api/operator/v1"+path,{headers:{Authorization:"Bearer "+ownerToken,Accept:"application/json"},cache:"no-store"});const d=await r.json().catch(()=>({ok:false,error:"پاسخ سرور قابل خواندن نیست."}));if(!r.ok||d.ok===false)throw Error(d.error||"دریافت اطلاعات مدیریتی ناموفق بود.");return d;}
+async function callOps(path,options={}){const headers={Authorization:"Bearer "+ownerToken,Accept:"application/json",...options.headers};const r=await fetch("/api/operator/v1"+path,{...options,headers,cache:"no-store"});const d=await r.json().catch(()=>({ok:false,error:"پاسخ سرور قابل خواندن نیست."}));if(!r.ok||d.ok===false)throw Error(d.error||"دریافت اطلاعات مدیریتی ناموفق بود.");return d;}
 function status(id,message,error=false){$(id).textContent=message;$(id).classList.toggle("danger",error);}
 function show(value){$("result").textContent=JSON.stringify(value,null,2);}
 async function connect(){const token=$("ownerKey").value.trim();if(token.length<24){status("authStatus","کلید مالک معتبر نیست.",true);return;}ownerToken=token;$("connect").disabled=true;try{await callOwner("/rules");$("authPanel").hidden=true;$("workspace").hidden=false;status("authStatus","ورود مالک با موفقیت انجام شد.");await refreshOverview();}catch(e){ownerToken="";status("authStatus",e.message,true);}finally{$("connect").disabled=false;}}
