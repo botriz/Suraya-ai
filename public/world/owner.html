@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#09131d"><title>پروفایل مالک و مرکز فرماندهی | ثریا</title>
+<link rel="stylesheet" href="/world/world.css">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -20%,#18394a 0,transparent 42%),#08111a;color:#edf6f5;font-family:Tahoma,Arial,sans-serif}
+.shell{max-width:1180px;margin:auto;padding:18px 14px 42px}.head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.head h1{font-size:clamp(21px,4vw,32px);margin:0}.muted{color:#9cb1bd;font-size:13px;line-height:1.9}
+.panel{background:#101f2a;border:1px solid #294451;border-radius:17px;padding:15px;margin-top:14px;box-shadow:0 12px 35px #0002}
+input,button{font:inherit}input{width:100%;min-width:0;background:#08151e;color:#fff;border:1px solid #3c5968;border-radius:11px;padding:13px}
+button,.action{border:1px solid #456676;border-radius:11px;background:#183847;color:#fff;padding:11px 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+button.primary{background:#146b5d;border-color:#288c79}button:disabled{opacity:.5}.row{display:flex;gap:9px;flex-wrap:wrap}.row>*{flex:1}
+.status{min-height:23px;color:#8ee0c9;white-space:pre-wrap}.danger{color:#ffb6a8}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.stat{background:#0b1922;border:1px solid #263f4c;border-radius:13px;padding:13px;min-width:0}.stat b{display:block;font-size:20px;margin-top:6px;overflow-wrap:anywhere}.stat small{color:#9db1bc}
+.modules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.module{display:block;background:linear-gradient(145deg,#132b38,#0d1b25);border:1px solid #2b4654;border-radius:14px;padding:14px;color:#eff8f5;text-decoration:none;min-height:112px}.module strong{display:block;margin-bottom:7px}.module span{font-size:12px;color:#a8bdc6;line-height:1.8}
+.data{white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto;background:#08151e;border:1px solid #2b414e;border-radius:12px;padding:12px;font:12px/1.8 ui-monospace,monospace;direction:ltr;text-align:left}
+[hidden]{display:none!important}.subhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.modules{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:440px){.shell{padding:12px 10px 28px}.modules{grid-template-columns:1fr}.row{flex-direction:column}.panel{padding:12px}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header class="head"><div><h1>پروفایل مالک ثریا</h1><p class="muted">مرکز فرماندهی جهان دیجیتال · دسترسی مالک به ابزارهای مدیریتی و وضعیت سامانه</p></div><a class="action" href="/world/">بازگشت به جهان</a></header>
+<section class="panel" id="authPanel">
+<h2>ورود امن مالک</h2><p class="muted">کلید مالک از تنظیمات محرمانهٔ سرور دریافت می‌شود. کلید فقط تا زمان خروج یا بسته‌شدن این صفحه در حافظهٔ همین نشست می‌ماند؛ در کوکی یا فضای ذخیره‌سازی مرورگر ثبت نمی‌شود.</p>
+<div class="row"><input id="ownerKey" type="password" autocomplete="current-password" placeholder="کلید محرمانهٔ مالک"><button class="primary" id="connect">ورود به مرکز فرماندهی</button></div><p class="status" id="authStatus" role="status"></p>
+</section>
+<section id="workspace" hidden>
+<section class="panel">
+<div class="subhead"><div><h2>نمای کلی جهان</h2><p class="muted">خلاصهٔ زنده از APIهای مدیریتی متصل؛ برای جزئیات هر حوزه وارد ابزار مربوط شوید.</p></div><div class="row"><button id="refresh">به‌روزرسانی</button><button id="logout">خروج امن</button></div></div>
+<div class="grid">
+<div class="stat"><small>وضعیت هسته</small><b id="health">—</b></div>
+<div class="stat"><small>پایگاه داده جهان</small><b id="worldDb">—</b></div>
+<div class="stat"><small>شهروندان قابل مشاهده</small><b id="citizens">—</b></div>
+<div class="stat"><small>سفارش‌ها</small><b id="orders">—</b></div>
+</div><p class="status" id="overviewStatus" role="status"></p>
+</section>
+<section class="panel"><h2>اختیارهای مالک</h2><div class="modules">
+<a class="module" href="/world/owner-rules.html"><strong>قوانین و ساختار حاکمیتی</strong><span>ویرایش پیش‌نویس، انتشار نسخه و مشاهدهٔ تاریخچهٔ قوانین جهان.</span></a>
+<a class="module" href="/world/play.html"><strong>شهر سه‌بعدی و محیط جهان</strong><span>بازبینی محیط، مسیرها، شخصیت‌ها و تجربهٔ زندهٔ شهر.</span></a>
+<a class="module" href="/world/tabriz-3d.html"><strong>نقشه و جغرافیا</strong><span>اطلس، شهر تبریز، داده‌های مکانی و توسعهٔ نواحی.</span></a>
+<a class="module" href="/world/game.html"><strong>مأموریت‌ها و پیشرفت</strong><span>ساختار فعالیت‌ها، مأموریت‌ها و مسیرهای پیشرفت شهروندان.</span></a>
+<a class="module" href="/world/profile.html"><strong>پروفایل و هویت شهروند</strong><span>بررسی تجربهٔ پروفایل، هویت و نمایش عمومی.</span></a>
+<a class="module" href="/world/sensory-nature.html"><strong>طبیعت و زیست‌بوم</strong><span>محیط‌های طبیعی، منابع و آزمایشگاه جهان.</span></a>
+<a class="module" href="/world/businesses.html"><strong>کسب‌وکارها و خدمات</strong><span>فضای تجاری، خدمات و حضور سازمان‌ها.</span></a>
+<a class="module" href="/world/creators.html"><strong>سازندگان و محتوا</strong><span>مشارکت سازندگان، روایت‌ها و دارایی‌های محتوایی.</span></a>
+<a class="module" href="/world/developers.html"><strong>ابزار توسعه و API</strong><span>رابط‌های فنی، مستندات و اتصال ماژول‌ها.</span></a>
+</div></section>
+<section class="panel"><h2>پنل عملیات مدیریتی</h2><p class="muted">این پنل از همان مجوز مالک برای APIهای مدیریتی استفاده می‌کند؛ هر عملیات فقط در محدودهٔ API موجود و قواعد امنیتی آن انجام می‌شود.</p>
+<div class="row"><button data-load="citizens">فهرست شهروندان</button><button data-load="orders">فهرست سفارش‌ها</button><button data-load="rules">قوانین فعال</button><button data-load="capabilities">قابلیت‌های هوش و سامانه</button></div>
+<pre class="data" id="result" aria-live="polite">برای مشاهدهٔ گزارش، یکی از بخش‌ها را انتخاب کنید.</pre><p class="status" id="dataStatus" role="status"></p>
+</section>
+<section class="panel"><h2>مرزهای اختیار و ثبت رویداد</h2><p class="muted">حساب مالک دسترسی مدیریتی گسترده دارد؛ اما پرداخت واقعی، صدور دارایی قابل معامله، انتقال مالکیت حقوقی، حذف برگشت‌ناپذیر و انتشار بیرونی به زیرساخت و تأییدهای مخصوص خود نیاز دارند. تغییرات قوانین نسخه‌بندی می‌شوند. دسترسی مالک به معنی دورزدن احراز هویت، حریم خصوصی شهروندان یا کنترل‌های ایمنی نیست.</p></section>
+</section>
+</main>
+<script type="module" src="/world/owner.js"></script>
+</body></html>
