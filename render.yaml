@@ -1,0 +1,22 @@
+# Render Free + Neon Free deployment for Suraya
+# This is a $0/month low-traffic launch profile, not an always-on SLA deployment.
+services:
+  - type: web
+    name: suraya-ai-free
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_SSL
+        value: "true"
+      - key: SURAYA_OPERATOR_TOKEN
+        generateValue: true
+      - key: SURAYA_AGENT_ENABLED
+        value: "false"
