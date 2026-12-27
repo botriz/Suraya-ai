@@ -57,3 +57,11 @@ test("career pathway claims map to bounded non-accredited skill progress records
   assert.match(migration, /pathway_stage SMALLINT NOT NULL CHECK \(pathway_stage BETWEEN 1 AND 5\)/);
   assert.match(doc, /صلاحیت حرفه‌ای یا مدرک رسمی/);
 });
+
+test("game API returns the issued pathway record and the client labels it as non-accredited", async () => {
+  const api = await readFile(new URL("../world/world-api.js", import.meta.url), "utf8");
+  const game = await readFile(new URL("../public/world/game.html", import.meta.url), "utf8");
+  assert.match(api, /skillCredential:applied\.skillCredential/);
+  assert.match(game, /result\.skillCredential/);
+  assert.match(game, /مدرک رسمی یا مجوز حرفه‌ای نیست/);
+});
