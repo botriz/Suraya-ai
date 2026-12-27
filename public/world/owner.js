@@ -13,6 +13,29 @@ async function recoveryRequest(path,body){
   if(!response.ok||!data.ok)throw Error(data.error||"عملیات بازیابی ناموفق بود.");
   return data;
 }
+async function loadOwnerRecoveryMethods(){
+  try{
+    const response=await fetch("/api/owner/recovery/methods",{headers:{Accept:"application/json"},cache:"no-store"});
+    const data=await response.json().catch(()=>({ok:false}));
+    if(!response.ok||!data.ok)throw Error("وضعیت کانال‌های بازیابی دریافت نشد.");
+    const email=Boolean(data.channels?.email?.available);
+    const phone=Boolean(data.channels?.phone?.available);
+    const emailOption=$("recoveryChannel").querySelector('option[value="email"]');
+    const phoneOption=$("recoveryChannel").querySelector('option[value="phone"]');
+    emailOption.disabled=!email;
+    phoneOption.disabled=!phone;
+    if(!email&&phone)$("recoveryChannel").value="phone";
+    else if(email&&!phone)$("recoveryChannel").value="email";
+    $("requestRecoveryCode").disabled=!email&&!phone;
+    if(email)status("recoveryStatus","بازیابی از طریق ایمیل آماده است؛ کد فقط به نشانی از پیش ثبت‌شده ارسال می‌شود.");
+    else if(phone)status("recoveryStatus","بازیابی پیامکی آماده است؛ کد فقط به شماره از پیش ثبت‌شده ارسال می‌شود.");
+    else status("recoveryStatus","هیچ کانال بازیابی فعالی تنظیم نشده است؛ تنظیمات ایمیل یا پیامک سرور باید تکمیل شود.",true);
+  }catch(error){
+    $("requestRecoveryCode").disabled=true;
+    status("recoveryStatus",error.message,true);
+  }
+}
+
 async function requestOwnerRecovery(){
   status("recoveryStatus","در حال ارسال درخواست کد…");
   $("requestRecoveryCode").disabled=true;
@@ -64,6 +87,7 @@ async function reviewContribution(){const id=$("contributionId").value.trim();co
 async function updateOrder(){const id=$("orderId").value.trim().toUpperCase();if(!/^SUR-[A-F0-9]{10}$/.test(id)){status("orderStatusMessage","کد سفارش معتبر نیست.",true);return;}const body={status:$("orderStatus").value,operatorNote:$("operatorNote").value.trim(),deliveryNote:$("deliveryNote").value.trim(),deliveryUrl:$("deliveryUrl").value.trim()||null,quotedAmount:$("quotedAmount").value===""?null:Number($("quotedAmount").value),quotedCurrency:$("quotedCurrency").value||null};if(body.status==="delivered"&&!body.deliveryNote&&!body.deliveryUrl){status("orderStatusMessage","برای تحویل، توضیح یا پیوند فایل لازم است.",true);return;}if(!confirm("وضعیت و اطلاعات سفارش به‌روزرسانی شود؟"))return;try{const data=await callOps("/orders/"+encodeURIComponent(id),{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});status("orderStatusMessage","سفارش به‌روزرسانی شد: "+data.order.status);}catch(e){status("orderStatusMessage",e.message,true);}}
 $("saveCitizenStatus").addEventListener("click",saveCitizenStatus);$("reviewContribution").addEventListener("click",reviewContribution);$("updateOrder").addEventListener("click",updateOrder);
 $("showRecovery").addEventListener("click",()=>{$("ownerRecovery").hidden=!$("ownerRecovery").hidden;});
+loadOwnerRecoveryMethods();
 $("requestRecoveryCode").addEventListener("click",requestOwnerRecovery);
 $("verifyRecoveryCode").addEventListener("click",verifyOwnerRecovery);
 $("resetOwnerKey").addEventListener("click",resetOwnerRecoveryKey);
