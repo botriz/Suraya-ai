@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#08151c"><title>تنظیمات بازی | جهان ثریا</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#08151c;--panel:#11262d;--line:#c5dfd022;--ink:#f2f1e8;--muted:#a9b9b1;--accent:#a9d8b8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% -10%,#245348,transparent 48%),linear-gradient(145deg,#08151c,#10232a 55%,#071219);color:var(--ink);font-family:Vazirmatn,sans-serif;min-height:100vh}
+header{height:68px;display:flex;align-items:center;justify-content:space-between;padding:10px clamp(14px,4vw,44px);border-bottom:1px solid var(--line);background:#07141cdd;position:sticky;top:0;backdrop-filter:blur(16px);z-index:4}.brand{display:flex;align-items:center;gap:10px;font-weight:800}.seal{width:38px;height:38px;border-radius:13px;background:linear-gradient(145deg,#c0e4bd,#4d897a);display:grid;place-items:center;color:#0a201c;font-size:21px}a{color:inherit;text-decoration:none}.back{border:1px solid var(--line);border-radius:12px;padding:8px 13px;color:var(--muted);font-size:13px}
+main{width:min(1060px,94vw);margin:26px auto 60px}.heading{margin-bottom:20px}.eyebrow{color:var(--accent);font-size:12px}.heading h1{font-size:clamp(25px,4vw,38px);margin:7px 0}.heading p{color:var(--muted);line-height:1.9;font-size:13px;margin:0}
+.layout{display:grid;grid-template-columns:220px 1fr;gap:15px}.tabs,.panel{border:1px solid var(--line);background:#0d2028dd;border-radius:22px;padding:14px}.tabs{height:max-content;position:sticky;top:82px;display:grid;gap:7px}.tab{font:inherit;text-align:right;background:transparent;color:var(--muted);border:1px solid transparent;border-radius:13px;padding:11px;cursor:pointer}.tab.active{background:#a9d8b81c;color:var(--accent);border-color:#a9d8b84a}.section{display:none}.section.active{display:block}.panel{padding:clamp(16px,3vw,25px);margin-bottom:13px}.panel h2{font-size:17px;margin:0 0 5px}.desc{font-size:12px;color:var(--muted);line-height:1.8;margin:0 0 18px}.setting{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 0;border-top:1px solid var(--line)}.setting:first-of-type{border-top:0}.setting strong{font-size:13px;display:block}.setting small{font-size:11px;color:var(--muted);display:block;margin-top:3px;line-height:1.7}.setting select{min-width:135px;background:#07171e;color:var(--ink);border:1px solid #7da69766;border-radius:11px;padding:9px;font:inherit;font-size:12px}.setting input[type=range]{width:min(190px,38vw);accent-color:var(--accent)}.setting input[type=checkbox]{width:21px;height:21px;accent-color:#83cba1}.value{min-width:35px;text-align:left;color:var(--accent);font-size:12px}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.btn{border:1px solid #a9d8b866;border-radius:13px;background:#a9d8b81c;color:var(--accent);font:inherit;font-size:12px;padding:10px 15px;cursor:pointer}.btn.primary{background:var(--accent);color:#10251c;font-weight:800}.status{font-size:12px;color:var(--accent);min-height:22px;margin-top:9px}.foot{font-size:11px;color:var(--muted);line-height:1.9;margin-top:16px}
+@media(max-width:720px){.layout{grid-template-columns:1fr}.tabs{position:static;display:flex;overflow:auto;white-space:nowrap;padding:8px}.tab{flex:0 0 auto;padding:9px 13px}.setting{gap:8px}.setting select{min-width:115px}}
+</style></head>
+<body>
+<header><div class="brand"><div class="seal">⚙</div><div>تنظیمات جهان ثریا<small style="display:block;color:var(--muted);font-size:10px;font-weight:400">کنترل تجربهٔ بازی</small></div></div><a class="back" href="/world/lobby.html">بازگشت به لابی ↩</a></header>
+<main><div class="heading"><div class="eyebrow">تجربهٔ خودت را تنظیم کن</div><h1>مرکز تنظیمات</h1><p>تنظیمات نمایش، کنترل و صدا را متناسب با دستگاه و شیوهٔ بازی خودت تغییر بده. انتخاب‌ها روی همین مرورگر ذخیره می‌شوند.</p></div>
+<div class="layout">
+<nav class="tabs" aria-label="دسته‌بندی تنظیمات"><button class="tab active" data-tab="display">▧ نمایش و گرافیک</button><button class="tab" data-tab="controls">⌖ کنترل و دوربین</button><button class="tab" data-tab="audio">♫ صدا</button><button class="tab" data-tab="access">◉ دسترس‌پذیری</button></nav>
+<div>
+<section class="section active" id="display"><article class="panel"><h2>نمایش و گرافیک</h2><p class="desc">کیفیت را با توان دستگاه تنظیم کن. گزینه‌های بالاتر ممکن است روی گوشی‌های ضعیف‌تر باعث افت سرعت شوند.</p>
+<div class="setting"><div><strong>کیفیت گرافیک</strong><small>جزئیات محیط و افکت‌ها</small></div><select data-setting="graphics"><option value="auto">خودکار</option><option value="low">سبک</option><option value="medium">متعادل</option><option value="high">بالا</option></select></div>
+<div class="setting"><div><strong>نرخ فریم هدف</strong><small>نرخ بالاتر روان‌تر اما پرمصرف‌تر است</small></div><select data-setting="fps"><option value="30">۳۰ فریم</option><option value="60">۶۰ فریم</option><option value="auto">خودکار</option></select></div>
+<div class="setting"><div><strong>نمایش افقی</strong><small>در صورت پشتیبانی مرورگر، هنگام ورود به بازی درخواست قفل افقی می‌شود</small></div><button class="btn" id="landscape">درخواست حالت افقی</button></div>
+</article></section>
+<section class="section" id="controls"><article class="panel"><h2>کنترل و دوربین</h2><p class="desc">حساسیت‌ها و جهت کنترل را برای سبک بازی خودت تنظیم کن.</p>
+<div class="setting"><div><strong>حساسیت دوربین</strong><small>سرعت چرخش دوربین با لمس</small></div><input type="range" min="1" max="10" value="5" data-setting="camera"><span class="value" data-value="camera">۵</span></div>
+<div class="setting"><div><strong>حساسیت حرکت</strong><small>پاسخ‌دهی جوی‌استیک مجازی</small></div><input type="range" min="1" max="10" value="6" data-setting="movement"><span class="value" data-value="movement">۶</span></div>
+<div class="setting"><div><strong>جابجایی چپ‌دست</strong><small>قرارگیری کنترل‌های اصلی در سمت چپ یا راست</small></div><input type="checkbox" data-setting="leftHanded"></div>
+<div class="setting"><div><strong>نمایش راهنمای کنترل</strong><small>راهنمای کوتاه دکمه‌ها در شروع بازی</small></div><input type="checkbox" data-setting="hints" checked></div>
+<div class="actions"><a class="btn" href="/world/play.html">رفتن به محیط بازی</a></div>
+</article></section>
+<section class="section" id="audio"><article class="panel"><h2>صدا و موسیقی</h2><p class="desc">سطح صدا را مستقل تنظیم کن؛ این کنترل‌ها تا اتصال کامل موتور صوتی، تنظیمات ترجیحی را ذخیره می‌کنند.</p>
+<div class="setting"><div><strong>صدای محیط</strong><small>صداهای شهر و طبیعت</small></div><input type="range" min="0" max="100" step="5" value="70" data-setting="ambient"><span class="value" data-value="ambient">۷۰٪</span></div>
+<div class="setting"><div><strong>موسیقی</strong><small>موسیقی پس‌زمینه</small></div><input type="range" min="0" max="100" step="5" value="45" data-setting="music"><span class="value" data-value="music">۴۵٪</span></div>
+<div class="setting"><div><strong>صداهای رابط</strong><small>بازخورد صوتی دکمه‌ها</small></div><input type="checkbox" data-setting="uiSounds" checked></div>
+</article></section>
+<section class="section" id="access"><article class="panel"><h2>دسترس‌پذیری و راحتی</h2><p class="desc">نمایش را برای استفادهٔ طولانی و دستگاه‌های مختلف مناسب کن.</p>
+<div class="setting"><div><strong>کاهش حرکت‌های تصویری</strong><small>کاهش انیمیشن‌های تزئینی و حرکت دوربین</small></div><input type="checkbox" data-setting="reducedMotion"></div>
+<div class="setting"><div><strong>کنتراست بیشتر</strong><small>افزایش وضوح عناصر رابط</small></div><input type="checkbox" data-setting="highContrast"></div>
+<div class="setting"><div><strong>اندازهٔ رابط</strong><small>اندازهٔ نوشته و دکمه‌ها</small></div><select data-setting="uiScale"><option value="normal">معمولی</option><option value="large">بزرگ</option><option value="largest">خیلی بزرگ</option></select></div>
+</article></section>
+<div class="actions"><button class="btn primary" id="save">ذخیرهٔ تنظیمات</button><button class="btn" id="reset">بازگردانی پیش‌فرض‌ها</button></div><div class="status" id="status" role="status" aria-live="polite"></div><p class="foot">تنظیمات این صفحه فقط ترجیحات محلی رابط را ذخیره می‌کنند و به حساب کاربری یا دستگاه‌های دیگر منتقل نمی‌شوند. برخی گزینه‌ها تا زمان اتصال به موتور نهایی بازی صرفاً ذخیره می‌شوند و هنوز روی رندر سه‌بعدی اثر مستقیم ندارند.</p>
+</div></div></main>
+<script>
+(()=>{const KEY="suraya-game-preferences-v1",defaults={graphics:"auto",fps:"auto",camera:"5",movement:"6",leftHanded:false,hints:true,ambient:"70",music:"45",uiSounds:true,reducedMotion:false,highContrast:false,uiScale:"normal"};let state={...defaults};const controls=[...document.querySelectorAll("[data-setting]")],status=document.getElementById("status");
+function read(){try{const saved=JSON.parse(localStorage.getItem(KEY)||"{}");state={...defaults,...saved}}catch{state={...defaults}}controls.forEach(el=>{const k=el.dataset.setting;if(el.type==="checkbox")el.checked=!!state[k];else el.value=state[k]??defaults[k];updateValue(k,el.value)})}
+function updateValue(k,v){const out=document.querySelector('[data-value="'+k+'"]');if(out)out.textContent=(k==="ambient"||k==="music")?v+"٪":v}
+controls.forEach(el=>{el.addEventListener("input",()=>{const v=el.type==="checkbox"?el.checked:el.value;state[el.dataset.setting]=v;updateValue(el.dataset.setting,v)});el.addEventListener("change",()=>{const v=el.type==="checkbox"?el.checked:el.value;state[el.dataset.setting]=v;updateValue(el.dataset.setting,v)})});
+document.querySelectorAll("[data-tab]").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b===btn));document.querySelectorAll(".section").forEach(s=>s.classList.toggle("active",s.id===btn.dataset.tab))}));
+document.getElementById("save").onclick=()=>{try{localStorage.setItem(KEY,JSON.stringify(state));status.textContent="تنظیمات روی همین دستگاه ذخیره شد."}catch{status.textContent="ذخیره‌سازی مرورگر در دسترس نیست."}};
+document.getElementById("reset").onclick=()=>{state={...defaults};readControls();status.textContent="تنظیمات پیش‌فرض بازیابی شد؛ برای ثبت، ذخیره را بزن."};
+function readControls(){controls.forEach(el=>{const k=el.dataset.setting;if(el.type==="checkbox")el.checked=!!state[k];else el.value=state[k];updateValue(k,el.value)})}
+document.getElementById("landscape").onclick=async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen?.();await screen.orientation?.lock?.("landscape");status.textContent="درخواست نمایش افقی ارسال شد."}catch{status.textContent="مرورگر اجازهٔ قفل افقی نداد؛ گوشی را هنگام بازی افقی نگه دار."}};
+read();
+})();
+</script></body></html>
