@@ -195,7 +195,7 @@ document.getElementById("closeDrawer").addEventListener("click",closeGroup);
 backdrop.addEventListener("click",e=>{if(e.target===backdrop)closeGroup();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeGroup();});
 const clock=document.getElementById("worldClock");function updateClock(){clock.textContent="زمان جهان · "+new Intl.DateTimeFormat("fa-IR",{hour:"2-digit",minute:"2-digit",second:"2-digit"}).format(new Date());}updateClock();setInterval(updateClock,1000);
-const notice=document.getElementById("cookieNotice");if(!localStorage.getItem("suraya-world-consent-v1"))notice.hidden=false;
+const notice=document.getElementById("cookieBanner");if(!localStorage.getItem("suraya-world-consent-v1"))notice.hidden=false;
 function consent(value){localStorage.setItem("suraya-world-consent-v1",value);notice.hidden=true;}
 document.getElementById("cookieEssential").addEventListener("click",()=>consent("essential"));
 document.getElementById("cookieAllow").addEventListener("click",()=>consent("personalization"));
