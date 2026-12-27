@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { progressionFor } from "./game-progression.js";
+import { careerSkillCredentialForActivity } from "./career-pathways.js";
 
 export const SHAHPAR_GAME_POLICY_VERSION = "shahpar-game-governance-v1";
 
@@ -114,7 +115,7 @@ export async function applyShahparMissionDecision({ pool, claimId, citizenId, ac
   try {
     await client.query("BEGIN");
     const selected = await client.query(
-      `SELECT claim_id, citizen_id, review_status FROM world_game_activity_claims
+      `SELECT claim_id, citizen_id, review_status, activity_slug FROM world_game_activity_claims
        WHERE claim_id=$1 AND citizen_id=$2 FOR UPDATE`, [claimId, citizenId]
     );
     if (!selected.rowCount || !["pending", "needs_revision"].includes(selected.rows[0].review_status)) {
@@ -141,6 +142,7 @@ export async function applyShahparMissionDecision({ pool, claimId, citizenId, ac
         outcome.reason, outcome.evidenceHash, outcome.model || null]
     );
     let character = null;
+    let skillCredential = null;
     if (outcome.status === "approved" && outcome.xpAwarded > 0) {
       const current = await client.query("SELECT total_xp FROM world_game_characters WHERE citizen_id=$1 FOR UPDATE", [citizenId]);
       if (!current.rowCount) throw new Error("SHAHPAR_CHARACTER_MISSING");
@@ -153,6 +155,19 @@ export async function applyShahparMissionDecision({ pool, claimId, citizenId, ac
         [citizenId, nextXp, progression.level]
       );
       character = { ...changed.rows[0], progress: progression };
+      const pathway = careerSkillCredentialForActivity(selected.rows[0].activity_slug);
+      if (pathway) {
+        const issued = await client.query(
+          `INSERT INTO world_skill_credentials
+            (citizen_id,source_claim_id,skill_key,career_path,pathway_stage,issuer,policy_version,evidence_hash)
+           VALUES($1,$2,$3,$4,$5,'shahpar-central-ai',$6,$7)
+           ON CONFLICT(source_claim_id) DO NOTHING
+           RETURNING credential_id,skill_key,career_path,pathway_stage,policy_version,issued_at`,
+          [citizenId,claimId,pathway.skillKey,pathway.careerPath,pathway.pathwayStage,
+            outcome.policyVersion,outcome.evidenceHash]
+        );
+        skillCredential = issued.rows[0] || null;
+      }
     }
     await client.query(
       `INSERT INTO world_game_ai_review_events
@@ -162,7 +177,7 @@ export async function applyShahparMissionDecision({ pool, claimId, citizenId, ac
         outcome.confidence,outcome.score,outcome.xpAwarded,outcome.reason,outcome.evidenceHash,JSON.stringify(outcome.audit)]
     );
     await client.query("COMMIT");
-    return { applied: true, claim: updated.rows[0], character, decision: { ...outcome, evidenceText: undefined } };
+    return { applied: true, claim: updated.rows[0], character, skillCredential, decision: { ...outcome, evidenceText: undefined } };
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
     throw error;
@@ -205,7 +220,7 @@ export function startShahparReviewScheduler({ pool, isReady, env = process.env, 
             evidenceText:item.evidence_text,decision
           });
           if (applied.applied) logger.info("Shahpar automatically evaluated a queued game mission", {
-            claimId:item.claim_id,decision:outcome.status,xpAwarded:outcome.xpAwarded
+            claimId:item.claim_id,decision:applied.decision.status,xpAwarded:applied.decision.xpAwarded
           });
         } catch (error) {
           await pool.query(
