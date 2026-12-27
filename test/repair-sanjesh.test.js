@@ -25,3 +25,13 @@ test("repair assessment does not activate wallet funding, card collection or aut
   assert.doesNotMatch(page, /cardNumber|cvv|bankPassword|walletTopup|walletRefresh|id="wallet"/);
   assert.match(page, /ثبت درخواست رایگان است و به معنی پذیرش سفارش، پرداخت یا تعهد تعمیر نیست/);
 });
+
+
+test("repair tracking lets customers accept or decline a technician quote without collecting payment", () => {
+  assert.match(page, /\/api\/order\/quote\/respond/);
+  assert.match(page, /respondToQuote\('accept'/);
+  assert.match(page, /respondToQuote\('decline'/);
+  assert.match(page, /o\.status==='quoted'/);
+  assert.match(page, /پذیرش پیشنهاد به معنی پرداخت نیست/);
+  assert.doesNotMatch(page.slice(page.indexOf("async function trackOrder"), page.indexOf("async function respondToQuote")), /innerHTML/);
+});
