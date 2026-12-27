@@ -17,6 +17,7 @@ import { buildCapabilities } from "./health/capabilities.js";
 import { createAutonomousAgent } from "./ai/autonomous-agent.js";
 import { createAgentRouter } from "./routes/agent-api.js";
 import { createCustomerOrderRouter } from "./routes/customer-order-api.js";
+import { createWalletRouter } from "./routes/wallet-api.js";
 import { startCitySimulationScheduler } from "./world/city-agent-runtime.js";
 import { createGameInsightsRouter } from "./world/game-insights-api.js";
 import { createResourceRouter } from "./world/resource-api.js";
@@ -59,7 +60,8 @@ const services = {
   spreadsheet_cleanup: { title: "پاک‌سازی و سامان‌دهی فایل‌های اکسل", price: null, billing: "quote", description: "یکپارچه‌سازی، پاک‌سازی داده، فرمول‌ها، گزارش و داشبورد ساده با فایل‌های مجاز مشتری." },
   document_formatting: { title: "تایپ، ویرایش و صفحه‌آرایی اسناد", price: null, billing: "quote", description: "ویرایش نگارشی، قالب‌بندی اسناد، فهرست، جدول و آماده‌سازی فایل نهایی." },
   ai_training: { title: "آموزش کاربردی هوش مصنوعی برای کسب‌وکار", price: null, billing: "quote", description: "آموزش پرامپت‌نویسی، تولید محتوا و طراحی فرایندهای امن و کاربردی متناسب با نیاز تیم." },
-  local_business_profile: { title: "بهینه‌سازی حضور آنلاین کسب‌وکار محلی", price: null, billing: "quote", description: "متن معرفی، خدمات، پرسش‌های متداول و برنامه محتوایی برای دیده‌شدن بهتر کسب‌وکار محلی." }
+  local_business_profile: { title: "بهینه‌سازی حضور آنلاین کسب‌وکار محلی", price: null, billing: "quote", description: "متن معرفی، خدمات، پرسش‌های متداول و برنامه محتوایی برای دیده‌شدن بهتر کسب‌وکار محلی." },
+  repair_assessment: { title: "تعمیرسنج | بررسی اولیه و درخواست برآورد تعمیر موبایل و تبلت", price: null, billing: "quote", description: "ثبت علائم خرابی، دریافت راهنمای اولیه و درخواست بررسی و برآورد هزینه از تعمیرکار؛ بدون پذیرش خودکار سفارش یا دریافت وجه." }
 };
 
 const contentEngine = createContentEngine();
@@ -111,6 +113,7 @@ async function initializeDatabase() {
     await pool.query(await readFile(path.join(__dirname, "migrations", "004_autonomous_agent.sql"), "utf8"));
     await pool.query(await readFile(path.join(__dirname, "migrations", "005_customer_tracking.sql"), "utf8"));
     await pool.query(await readFile(path.join(__dirname, "migrations", "006_customer_delivery.sql"), "utf8"));
+    await pool.query(await readFile(path.join(__dirname, "migrations", "007_wallet_ledger.sql"), "utf8"));
     databaseReady = true;
     databaseError = "";
     console.log("Suraya order database ready");
@@ -261,6 +264,7 @@ app.use("/api/owner/recovery", createOwnerRecoveryRouter({ pool, rateLimit }));
 app.use("/api/operator/v1", createOperatorRouter({ pool, getToken: () => process.env.SURAYA_OPERATOR_TOKEN, getOwnerToken: () => process.env.SURAYA_OWNER_TOKEN }));
 app.use("/api/owner/v1", createOwnerRulesRouter({ pool, getOwnerToken: () => process.env.SURAYA_OWNER_TOKEN }));
 app.use("/api/order", createCustomerOrderRouter({ pool, isDatabaseReady: () => databaseReady }));
+app.use("/api/wallet", createWalletRouter({ pool, isDatabaseReady: () => databaseReady, getOwnerToken: () => process.env.SURAYA_OWNER_TOKEN }));
 app.use("/api/creator/v1", createCreatorRouter({ engine: contentEngine, rateLimit }));
 app.use("/api/agent/v1", createAgentRouter({ agent: autonomousAgent, getToken: () => process.env.SURAYA_OPERATOR_TOKEN }));
 
