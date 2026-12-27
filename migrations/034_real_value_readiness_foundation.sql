@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS world_skill_credentials (
   source_claim_id UUID NOT NULL UNIQUE REFERENCES world_game_activity_claims(claim_id) ON DELETE RESTRICT,
   skill_key VARCHAR(100) NOT NULL CHECK (skill_key ~ '^[a-z0-9][a-z0-9._-]{1,99}$'),
   career_path VARCHAR(80) NOT NULL CHECK (career_path ~ '^[a-z0-9][a-z0-9._-]{1,79}$'),
-  proficiency_level SMALLINT NOT NULL CHECK (proficiency_level BETWEEN 1 AND 5),
+  pathway_stage SMALLINT NOT NULL CHECK (pathway_stage BETWEEN 1 AND 5),
   issuer VARCHAR(40) NOT NULL CHECK (issuer='shahpar-central-ai'),
   policy_version VARCHAR(80) NOT NULL,
   evidence_hash CHAR(64) NOT NULL CHECK (evidence_hash ~ '^[a-f0-9]{64}$'),
@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS world_skill_credentials (
 CREATE INDEX IF NOT EXISTS world_skill_credentials_citizen_idx
   ON world_skill_credentials(citizen_id,issued_at DESC);
 CREATE INDEX IF NOT EXISTS world_skill_credentials_skill_idx
-  ON world_skill_credentials(skill_key,proficiency_level);
+  ON world_skill_credentials(skill_key,pathway_stage);
 
 CREATE TABLE IF NOT EXISTS world_skill_credential_revocations (
   revocation_id BIGSERIAL PRIMARY KEY,
