@@ -17,6 +17,7 @@ import { buildCapabilities } from "./health/capabilities.js";
 import { createAutonomousAgent } from "./ai/autonomous-agent.js";
 import { createAgentRouter } from "./routes/agent-api.js";
 import { createCustomerOrderRouter } from "./routes/customer-order-api.js";
+import { createWalletRouter } from "./routes/wallet-api.js";
 import { startCitySimulationScheduler } from "./world/city-agent-runtime.js";
 import { createGameInsightsRouter } from "./world/game-insights-api.js";
 import { createResourceRouter } from "./world/resource-api.js";
@@ -112,6 +113,7 @@ async function initializeDatabase() {
     await pool.query(await readFile(path.join(__dirname, "migrations", "004_autonomous_agent.sql"), "utf8"));
     await pool.query(await readFile(path.join(__dirname, "migrations", "005_customer_tracking.sql"), "utf8"));
     await pool.query(await readFile(path.join(__dirname, "migrations", "006_customer_delivery.sql"), "utf8"));
+    await pool.query(await readFile(path.join(__dirname, "migrations", "007_wallet_ledger.sql"), "utf8"));
     databaseReady = true;
     databaseError = "";
     console.log("Suraya order database ready");
@@ -262,6 +264,7 @@ app.use("/api/owner/recovery", createOwnerRecoveryRouter({ pool, rateLimit }));
 app.use("/api/operator/v1", createOperatorRouter({ pool, getToken: () => process.env.SURAYA_OPERATOR_TOKEN, getOwnerToken: () => process.env.SURAYA_OWNER_TOKEN }));
 app.use("/api/owner/v1", createOwnerRulesRouter({ pool, getOwnerToken: () => process.env.SURAYA_OWNER_TOKEN }));
 app.use("/api/order", createCustomerOrderRouter({ pool, isDatabaseReady: () => databaseReady }));
+app.use("/api/wallet", createWalletRouter({ pool, isDatabaseReady: () => databaseReady, getOwnerToken: () => process.env.SURAYA_OWNER_TOKEN }));
 app.use("/api/creator/v1", createCreatorRouter({ engine: contentEngine, rateLimit }));
 app.use("/api/agent/v1", createAgentRouter({ agent: autonomousAgent, getToken: () => process.env.SURAYA_OPERATOR_TOKEN }));
 
