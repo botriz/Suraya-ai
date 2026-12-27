@@ -114,7 +114,7 @@ export function createWalletRouter({
       await client.query("BEGIN");
       const orderResult=await client.query(
         `SELECT public_id, status, quoted_amount, quoted_currency
-         FROM suraya_orders WHERE public_id=$1 FOR UPDATE`,[orderId]
+         FROM suraya_orders WHERE public_id=$1 AND customer_user_id=$2 FOR UPDATE`,[orderId,req.walletUserId]
       );
       if(!orderResult.rowCount){await client.query("ROLLBACK");return res.status(404).json({ok:false,error:"سفارش پیدا نشد."});}
       const order=orderResult.rows[0];
