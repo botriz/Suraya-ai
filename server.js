@@ -182,6 +182,8 @@ async function initializeDatabase() {
       await pool.query(activateInitialWorldRuleBaselines);
       const ownerKeyRecovery = await readFile(path.join(__dirname, "migrations", "033_owner_key_recovery.sql"), "utf8");
       await pool.query(ownerKeyRecovery);
+      const realValueReadinessFoundation = await readFile(path.join(__dirname, "migrations", "034_real_value_readiness_foundation.sql"), "utf8");
+      await pool.query(realValueReadinessFoundation);
       for (const material of listMaterialDefinitions()) {
         const { code, name, family, algorithmVersion, specificationHash, ...specification } = material;
         await pool.query(

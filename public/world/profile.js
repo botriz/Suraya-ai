@@ -97,6 +97,7 @@ function paintProfile(raw){
  if($("publicProfileLink")){$("publicProfileLink").href=publicUrl;$("publicProfileLink").hidden=p.profile_visibility!=="public"||!publicUrl;}
  if($("copyProfileLink")){$("copyProfileLink").disabled=p.profile_visibility!=="public"||!publicUrl;$("copyProfileLink").dataset.url=publicUrl;}
  $("summaryPending").textContent=p.pending_missions??0;$("summaryBuilds").textContent=p.placed_buildings??0;$("summaryRole").textContent=p.city_role||"شهروند";
+ const nextStep=Number(p.pending_missions||0)>0?"چند فعالیت در انتظار بررسی شاهپر دارید؛ نتیجه و مسیر بعدی را در مأموریت‌ها ببینید.":Number(p.level||1)===1?"برای شروع، یک مأموریت ساده انتخاب کنید و با کشف شهر اولین گام پیشرفت را بردارید.":"به مسیر رشد خود ادامه دهید؛ مهارت‌ها و فعالیت‌های تازه را از مرکز مأموریت‌ها دنبال کنید.";if($("citizenNextStep"))$("citizenNextStep").textContent=nextStep;
  const prog=p.progress||{};const current=Number(prog.currentLevelXp||0),next=Number(prog.nextLevelXp||0);
  $("progressText").textContent="سطح "+(p.level||1)+" · "+(p.total_xp||0)+" امتیاز تجربهٔ تأییدشده";
  $("progressBar").style.width=Math.max(0,Math.min(100,current/Math.max(1,current+next)*100))+"%";
@@ -303,6 +304,28 @@ function renderCareerSkillTree(data){
  const count=selected.reduce((sum,path)=>sum+(path.skills||[]).filter(skill=>skill.status==="available").length,0);
  status("careerTreeStatus",selected.length+" مسیر · "+count+" مهارت آمادهٔ شروع");
 }
+function renderSkillCredentials(data){
+ const root=$("skillCredentials");if(!root)return;
+ root.replaceChildren();
+ const rows=Array.isArray(data.credentials)?data.credentials:[];
+ if(!rows.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="هنوز سابقهٔ مهارتی ثبت نشده است. با انجام مأموریت‌های مسیر شغلی و تأیید شاهپر، سوابق معتبر اینجا نمایش داده می‌شوند.";root.append(empty);status("credentialStatus","هنوز رکوردی وجود ندارد.");return;}
+ for(const item of rows){
+  const card=document.createElement("article");card.className="career-skill "+(item.status==="active"?"available":"locked");
+  const skillNames={"systems-thinking":"تفکر سیستمی","public-safety":"ایمنی عمومی","resource-planning":"برنامه‌ریزی منابع","urban-operations":"عملیات شهری","math-foundations":"ریاضی کاربردی","technical-drawing":"نقشه‌خوانی و ترسیم","materials-and-structures":"مصالح و سازه","business-planning":"برنامه‌ریزی کسب‌وکار"};const pathNames={"city-systems":"مدیریت و خدمات شهری","engineering":"مهندسی و ساخت‌وساز","energy-industry":"انرژی و صنعت","agriculture":"کشاورزی و دامپروری","digital-tech":"فناوری و هوش مصنوعی","trade-services":"تجارت و خدمات"};
+  const title=document.createElement("b");title.textContent=skillNames[item.skillKey]||String(item.skillKey||"مهارت");
+  const path=document.createElement("small");path.textContent="مسیر: "+(pathNames[item.careerPath]||String(item.careerPath||"—"))+" · مرحلهٔ "+Number(item.pathwayStage||0);
+  const state=document.createElement("span");state.className="skill-state";state.textContent=item.status==="active"?"تأییدشده توسط شاهپر":"لغوشده با ثبت دلیل";
+  const date=document.createElement("small");date.textContent="تاریخ ثبت: "+(item.issuedAt?new Date(item.issuedAt).toLocaleDateString("fa-IR"):"—");
+  card.append(title,path,state,date);
+  if(item.status==="revoked"&&item.revocationReason){const reason=document.createElement("small");reason.textContent="دلیل ثبت‌شده: "+String(item.revocationReason);card.append(reason);}
+  root.append(card);
+ }
+ status("credentialStatus",rows.length+" رکورد پیشرفت مهارتی · بدون ارزش مالی یا قابلیت انتقال");
+}
+async function loadSkillCredentials(){
+ try{const data=await get("/game/skill-credentials");renderSkillCredentials(data);}
+ catch(error){status("credentialStatus",error.message,true);}
+}
 async function loadCareerSkillTree(){
  try{const data=await get("/game/career-pathways");renderCareerSkillTree(data);}
  catch(error){status("careerTreeStatus",error.message,true);}
@@ -316,7 +339,7 @@ for(const id of ["profileMotto","featuredScenario","preferredTeamRole","playstyl
 $("saveShowcase")?.addEventListener("click",async()=>{if(!currentProfile){status("showcaseStatus","ابتدا وارد حساب شهروندی شوید.",true);return;}await saveProfile();if(!profileDirty)status("showcaseStatus","کارت معرفی در پروفایل شهروند ذخیره شد.");});
 
 async function loadProfile(){
- const data=await get("/game/profile");paintProfile(data.profile);await loadCareerSkillTree();
+ const data=await get("/game/profile");paintProfile(data.profile);await Promise.all([loadCareerSkillTree(),loadSkillCredentials()]);
  $("loginGate").style.display="none";status("loginStatus","پروفایل بارگذاری شد.");
  loadProfileHumanModel().catch(error=>console.warn("Profile character generation will use its fallback.",error));
 }
@@ -369,6 +392,7 @@ $("copyProfileLink")?.addEventListener("click",async()=>{
 });
 
 $("savePrivacy").addEventListener("click",saveProfile);
+document.querySelectorAll("[data-open-tab]").forEach(button=>button.addEventListener("click",()=>{const target=button.dataset.openTab;const nav=document.querySelector(`.navitem[data-tab="${target}"]`);if(nav)nav.click();}));
 document.querySelectorAll(".navitem").forEach(button=>button.addEventListener("click",()=>{
  document.querySelectorAll(".navitem").forEach(x=>x.classList.toggle("active",x===button));
  document.querySelectorAll(".section").forEach(x=>x.classList.toggle("active",x.id==="tab-"+button.dataset.tab));
