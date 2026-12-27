@@ -1540,7 +1540,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit, env = proc
           citizenId:citizen.citizen_id,activity:activityRecord,evidenceText,decision});
         if(!applied.applied) return res.status(409).json({ok:false,error:"وضعیت این مأموریت هم‌زمان تغییر کرده است."});
         return res.status(201).set("Cache-Control","no-store").json({ok:true,claim:applied.claim,
-          character:applied.character,governance:{engine:"shahpar-central-ai",policyVersion:SHAHPAR_GAME_POLICY_VERSION,
+          character:applied.character,skillCredential:applied.skillCredential,governance:{engine:"shahpar-central-ai",policyVersion:SHAHPAR_GAME_POLICY_VERSION,
             confidence:decision.confidence,score:decision.score,reason:decision.reason,guidance:decision.guidance},
           audit,note:decision.status==="approved"?"شاهپر مأموریت را تأیید کرد و XP مجازی به‌صورت خودکار افزوده شد.":"شاهپر مأموریت را ارزیابی کرد؛ برای دریافت XP، مدرک را طبق راهنمای ارائه‌شده اصلاح کنید."});
       } catch(reviewError) {
