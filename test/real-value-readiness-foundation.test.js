@@ -38,3 +38,10 @@ test("owner policy registry contains learning, credentials, opportunities, priva
   assert.match(doc, /سه دفتر جدا و مستقل/);
   assert.match(doc, /اختیار مالک و تغییر قوانین/);
 });
+
+test("portrait mode shows a real landscape-orientation guide instead of an empty hidden gate", async () => {
+  const play = await readFile(new URL("../public/world/play.html", import.meta.url), "utf8");
+  assert.match(play, /id="portraitGate" role="status"/);
+  assert.match(play, /برای تجربهٔ کامل، گوشی را افقی نگه دارید/);
+  assert.doesNotMatch(play, /id="portraitGate" hidden/);
+});
