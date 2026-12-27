@@ -397,6 +397,25 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit, env = proc
     if (!response.ok) throw new Error("SMS_DELIVERY_FAILED");
   }
 
+  router.get("/account/contact/methods", (_req, res) => {
+    res.set("Cache-Control", "no-store");
+    const emailAvailable = Boolean(
+      (env.RESEND_API_KEY && env.SURAYA_EMAIL_FROM) ||
+      (env.SURAYA_SMTP_HOST && env.SURAYA_SMTP_USER && env.SURAYA_SMTP_PASS)
+    );
+    const phoneAvailable = Boolean(
+      (env.KAVENEGAR_API_KEY && env.SURAYA_KAVENEGAR_TEMPLATE) ||
+      (env.SURAYA_SMS_API_URL && env.SURAYA_SMS_API_TOKEN)
+    );
+    return res.json({
+      ok: true,
+      channels: {
+        email: { available: emailAvailable },
+        phone: { available: phoneAvailable }
+      }
+    });
+  });
+
   router.post("/account/contact/request", identityRateLimit, async (req, res) => {
     if (!ready()) return unavailable(res);
     const contactType = req.body?.contactType;

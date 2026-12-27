@@ -20,6 +20,16 @@ test("owner recovery sends OTP only to preconfigured owner channels", () => {
   assert.doesNotMatch(api, /req\.body\?\.email|req\.body\?\.phone/);
 });
 
+test("owner recovery exposes readiness flags without revealing destinations or secrets", () => {
+  assert.match(api, /router\.get\("\/methods"/);
+  assert.match(api, /email: \{ available: Boolean\(emailDestination && emailProvider\) \}/);
+  assert.match(api, /phone: \{ available: Boolean\(phoneDestination && phoneProvider\) \}/);
+  assert.match(ownerClient, /loadOwnerRecoveryMethods/);
+  assert.match(ownerClient, /\/api\/owner\/recovery\/methods/);
+  assert.match(ownerClient, /phoneOption\.disabled=!phone/);
+  assert.match(ownerPage, /پس از اتصال سرویس پیامک/);
+});
+
 test("recovery codes and reset tickets are short-lived, attempt-limited and single-use", () => {
   assert.match(api, /INTERVAL '10 minutes'/);
   assert.match(api, /attempts\) >= 5/);

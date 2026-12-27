@@ -8,7 +8,8 @@ test("citizen identity page exposes email and Iranian mobile verification contro
   assert.match(page, /id="account-security"/);
   assert.match(page, /id="contactType"/);
   assert.match(page, /value="email">ایمیل \/ Gmail/);
-  assert.match(page, /value="phone">شماره موبایل ایران/);
+  assert.match(page, /value="phone"[^>]*>شماره موبایل ایران/);
+  assert.match(page, /phoneOption.disabled=!availableContactTypes.has\("phone"\)/);
   assert.match(page, /autocomplete="one-time-code"/);
   assert.match(page, /id="sendContactCode"/);
   assert.match(page, /id="verifyContactCode"/);
