@@ -44,10 +44,12 @@
 <div class="notice">در نسخه آزمایشی، ثبت درخواست فقط زمانی قطعی است که سامانه کد پیگیری صادر کند. هنوز هیچ پرداختی از این صفحه دریافت نمی‌شود.</div>
 </section>
 <section id="wallet" class="panel hidden">
-<h2>کیف پول تعمیرسنج</h2><p class="sub">دفتر مالی شفاف برای ثبت پرداخت‌های واقعی و برداشت‌های تأییدشده.</p>
-<div class="wallet"><div class="walletbox"><small>موجودی قابل برداشت</small><b>۰ تومان</b></div><div class="walletbox"><small>وضعیت تسویه بانکی</small><b style="font-size:15px;color:var(--gold)">اتصال فعال نشده</b></div></div>
-<div class="notice">درگاه پرداخت، دفترکل تراکنش و احراز هویت تسویه هنوز به ارائه‌دهنده مجاز متصل نشده‌اند. این صفحه موجودی یا پرداخت ساختگی نشان نمی‌دهد و اطلاعات کارت یا رمز بانکی دریافت نمی‌کند.</div>
-<div class="actions"><button class="btn secondary" disabled>افزودن حساب بانکی — پس از اتصال ارائه‌دهنده مجاز</button><button class="btn secondary" disabled>درخواست برداشت — غیرفعال</button></div>
+<h2>کیف پول من</h2><p class="sub">موجودی و پرداخت‌ها پس از ورود به حساب تأییدشده نمایش داده می‌شوند.</p>
+<div class="wallet"><div class="walletbox"><small>موجودی قابل استفاده</small><b id="customerWalletBalance">—</b></div><div class="walletbox"><small>وضعیت کیف پول</small><b id="customerWalletStatus" style="font-size:15px;color:var(--gold)">نیازمند ورود</b></div></div>
+<div class="actions"><button class="btn" id="walletTopup" type="button">شارژ کیف پول</button><button class="btn secondary" id="walletRefresh" type="button">بروزرسانی موجودی</button></div>
+<div id="walletMessage" class="notice">برای جلوگیری از دسترسی غیرمجاز، کیف پول به حساب کاربری تأییدشده متصل می‌شود. در حال حاضر سامانه ورود یکپارچه مشتریان به این بخش متصل نشده است؛ بنابراین موجودی یا شارژ آزمایشی ساخته نمی‌شود.</div>
+<h3 style="font-size:15px;margin:20px 0 8px">تراکنش‌های اخیر</h3><div id="walletTransactions" class="muted" style="font-size:12px">پس از ورود و اتصال حساب نمایش داده می‌شود.</div>
+<div class="notice">شارژ با درگاه پرداخت مجاز انجام خواهد شد. اطلاعات کارت و رمز بانکی در تعمیرسنج ذخیره نمی‌شود.</div>
 </section>
 <section id="track" class="panel hidden">
 <h2>پیگیری درخواست</h2><p class="sub">کد پیگیری محرمانه‌ای را که هنگام ثبت درخواست دریافت کردی وارد کن.</p>
@@ -59,7 +61,20 @@
 const $=id=>document.getElementById(id);
 const selectedSymptoms=()=>[...document.querySelectorAll('#symptoms .selected')].map(x=>x.textContent.trim());
 document.querySelectorAll('#symptoms .choice').forEach(b=>b.addEventListener('click',()=>b.classList.toggle('selected')));
-function switchTab(name){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));['diagnose','request','wallet','track'].forEach(id=>$(id).classList.toggle('hidden',id!==name));}
+function switchTab(name){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));['diagnose','request','wallet','track'].forEach(id=>$(id).classList.toggle('hidden',id!==name));if(name==='wallet')loadCustomerWallet();}
+async function loadCustomerWallet(){
+ $('walletMessage').textContent='در حال دریافت اطلاعات امن کیف پول…';
+ try{
+  const r=await fetch('/api/wallet/me',{cache:'no-store'});const d=await r.json();
+  if(!r.ok||!d.ok){$('customerWalletStatus').textContent='نیازمند ورود';$('walletMessage').textContent=d.error||'برای مشاهده کیف پول وارد حساب شوید.';return;}
+  $('customerWalletBalance').textContent=new Intl.NumberFormat('fa-IR').format(Number(d.wallet.balanceMinor)/10)+' تومان';
+  $('customerWalletStatus').textContent=d.wallet.accountStatus==='active'?'فعال':'محدود';
+  $('walletMessage').textContent='کیف پول با موفقیت دریافت شد.';
+  $('walletTransactions').innerHTML=d.transactions.length?d.transactions.map(t=>'<div class="walletbox" style="margin:7px 0"><b style="font-size:13px">'+t.transaction_type+'</b><div>'+t.entry_type+' · '+new Intl.NumberFormat('fa-IR').format(Number(t.amount_minor)/10)+' تومان</div><small>'+new Date(t.created_at).toLocaleString('fa-IR')+'</small></div>').join(''):'هنوز تراکنشی ثبت نشده است.';
+ }catch(e){$('walletMessage').textContent='اتصال به کیف پول برقرار نشد؛ بعداً دوباره تلاش کن.';}
+}
+$('walletRefresh').addEventListener('click',loadCustomerWallet);
+$('walletTopup').addEventListener('click',async()=>{try{const r=await fetch('/api/wallet/me/topups',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});const d=await r.json();$('walletMessage').textContent=d.error||'شارژ در دسترس نیست.';}catch(e){$('walletMessage').textContent='درخواست شارژ ارسال نشد.';}});
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
 $('analyze').addEventListener('click',()=>{
  const symptoms=selectedSymptoms(),type=$('deviceType').value;
