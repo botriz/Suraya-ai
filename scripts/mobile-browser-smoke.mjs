@@ -144,6 +144,23 @@ if (!(await ownerPage.locator('#recoveryChannel').isVisible())) throw new Error(
 const ownerDimensions = await ownerPage.evaluate(() => ({ width: innerWidth, scrollWidth: document.documentElement.scrollWidth, scrollHeight: document.documentElement.scrollHeight }));
 if (ownerDimensions.scrollWidth > ownerDimensions.width + 1) throw new Error('Horizontal overflow on owner mobile profile');
 await ownerPage.screenshot({ path: 'artifacts/suraya-owner-login-mobile.png', fullPage: true });
+// Inspect the citizen command deck on a separate portrait-sized page without
+// loading its optional 3D preview module or remote font dependencies.
+const citizenPage = await context.newPage();
+citizenPage.setDefaultTimeout(10000);
+citizenPage.on('pageerror', error => errors.push('citizen: ' + error.message));
+await citizenPage.route('**/world/profile.js*', route => route.abort());
+await citizenPage.route('https://fonts.googleapis.com/**', route => route.abort());
+await citizenPage.route('https://fonts.gstatic.com/**', route => route.abort());
+await citizenPage.setViewportSize({ width: 390, height: 844 });
+await citizenPage.goto('http://127.0.0.1:10000/world/profile.html?mobile-smoke=1', { waitUntil: 'domcontentloaded' });
+await citizenPage.waitForSelector('.citizen-command', { timeout: 10000 });
+if (!(await citizenPage.locator('#loginGate').isVisible())) throw new Error('Citizen profile secure entry gate is not visible');
+if (!(await citizenPage.locator('.citizen-action.primary').isVisible())) throw new Error('Citizen world-entry action is not visible');
+if (!(await citizenPage.locator('a[href="/world/activities.html"]').isVisible())) throw new Error('Citizen mission shortcut is not visible');
+const citizenDimensions = await citizenPage.evaluate(() => ({ width: innerWidth, scrollWidth: document.documentElement.scrollWidth, scrollHeight: document.documentElement.scrollHeight }));
+if (citizenDimensions.scrollWidth > citizenDimensions.width + 1) throw new Error('Horizontal overflow on citizen profile mobile layout');
+await citizenPage.screenshot({ path: 'artifacts/suraya-citizen-command-mobile.png', fullPage: true });
 if (errors.length) throw new Error('Browser errors: ' + errors.join(' | '));
-await fs.writeFile('artifacts/suraya-mobile-smoke.json', JSON.stringify({ ok: true, viewport: dimensions, canvas, touchControls: ['joystick', 'camera-look', 'drawer', 'camera-mode', 'run', 'crouch', 'jump', 'interact'], browserErrors: errors, environmentWarnings: warnings, ownerProfile: { unauthenticatedLoginVisible: true, recoveryPanelVisible: true, viewport: ownerDimensions }, humanAssets: await page.evaluate(() => window.__surayaHumanAssetStatus || null) }, null, 2));
+await fs.writeFile('artifacts/suraya-mobile-smoke.json', JSON.stringify({ ok: true, viewport: dimensions, canvas, touchControls: ['joystick', 'camera-look', 'drawer', 'camera-mode', 'run', 'crouch', 'jump', 'interact'], browserErrors: errors, environmentWarnings: warnings, ownerProfile: { unauthenticatedLoginVisible: true, recoveryPanelVisible: true, viewport: ownerDimensions }, citizenProfile: { secureEntryVisible: true, commandDeckVisible: true, viewport: citizenDimensions }, humanAssets: await page.evaluate(() => window.__surayaHumanAssetStatus || null) }, null, 2));
 await browser.close();
