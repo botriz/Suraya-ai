@@ -124,18 +124,26 @@ await page.mouse.move(joyX, joyY);
 await page.mouse.down();
 await page.mouse.move(joyX + 28, joyY, { steps: 4 });
 await page.mouse.up();
-// Verify the owner command profile is reachable and usable on a phone-sized viewport.
-await page.setViewportSize({ width: 390, height: 844 });
-await page.goto('http://127.0.0.1:10000/world/owner.html?mobile-smoke=1', { waitUntil: 'domcontentloaded' });
-await page.waitForSelector('#ownerKey', { timeout: 10000 });
-if (!(await page.locator('#authPanel').isVisible())) throw new Error('Owner authentication panel is not visible');
-if (!(await page.locator('#connect').isVisible())) throw new Error('Owner sign-in control is not visible');
-await page.locator('#showRecovery').tap();
-if (!(await page.locator('#ownerRecovery').isVisible())) throw new Error('Owner key recovery panel did not open on mobile');
-if (!(await page.locator('#recoveryChannel').isVisible())) throw new Error('Owner recovery channel selector is not visible');
-const ownerDimensions = await page.evaluate(() => ({ width: innerWidth, scrollWidth: document.documentElement.scrollWidth, scrollHeight: document.documentElement.scrollHeight }));
+// Verify the owner command profile in a separate phone-sized page. The game may
+// have requested fullscreen/orientation lock, so never resize that active game page.
+const ownerPage = await context.newPage();
+ownerPage.setDefaultTimeout(10000);
+ownerPage.setDefaultNavigationTimeout(15000);
+ownerPage.on('pageerror', error => errors.push('owner: ' + error.message));
+ownerPage.on('console', message => {
+  if (message.type() === 'error') errors.push('owner: ' + message.text());
+});
+await ownerPage.setViewportSize({ width: 390, height: 844 });
+await ownerPage.goto('http://127.0.0.1:10000/world/owner.html?mobile-smoke=1', { waitUntil: 'domcontentloaded' });
+await ownerPage.waitForSelector('#ownerKey', { timeout: 10000 });
+if (!(await ownerPage.locator('#authPanel').isVisible())) throw new Error('Owner authentication panel is not visible');
+if (!(await ownerPage.locator('#connect').isVisible())) throw new Error('Owner sign-in control is not visible');
+await ownerPage.locator('#showRecovery').tap();
+if (!(await ownerPage.locator('#ownerRecovery').isVisible())) throw new Error('Owner key recovery panel did not open on mobile');
+if (!(await ownerPage.locator('#recoveryChannel').isVisible())) throw new Error('Owner recovery channel selector is not visible');
+const ownerDimensions = await ownerPage.evaluate(() => ({ width: innerWidth, scrollWidth: document.documentElement.scrollWidth, scrollHeight: document.documentElement.scrollHeight }));
 if (ownerDimensions.scrollWidth > ownerDimensions.width + 1) throw new Error('Horizontal overflow on owner mobile profile');
-await page.screenshot({ path: 'artifacts/suraya-owner-login-mobile.png', fullPage: true });
+await ownerPage.screenshot({ path: 'artifacts/suraya-owner-login-mobile.png', fullPage: true });
 if (errors.length) throw new Error('Browser errors: ' + errors.join(' | '));
 await fs.writeFile('artifacts/suraya-mobile-smoke.json', JSON.stringify({ ok: true, viewport: dimensions, canvas, touchControls: ['joystick', 'camera-look', 'drawer', 'camera-mode', 'run', 'crouch', 'jump', 'interact'], browserErrors: errors, environmentWarnings: warnings, ownerProfile: { unauthenticatedLoginVisible: true, recoveryPanelVisible: true, viewport: ownerDimensions }, humanAssets: await page.evaluate(() => window.__surayaHumanAssetStatus || null) }, null, 2));
 await browser.close();
