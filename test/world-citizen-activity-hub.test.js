@@ -8,7 +8,8 @@ const game=await readFile(new URL("../public/world/game.html",import.meta.url),"
 
 test("citizen activity hub exposes categorized life paths and existing destinations",()=>{
  for(const token of ['data-filter="all"','data-filter="learn"','data-filter="city"','data-filter="work"','data-filter="explore"','data-filter="social"','/world/lab.html','/world/province.html','/world/businesses.html','/world/explorer.html','/world/visitors.html','/world/sensory-nature.html','/world/creators.html','/world/play.html','/world/profile.html','/world/profile.html#career'])assert.ok(page.includes(token),token);
- assert.match(page,/cards\.forEach\(card=>card\.hidden=/);\n assert.match(page,/aria-pressed/);
+ assert.match(page,/cards\.forEach\(card=>card\.hidden=/);
+ assert.match(page,/aria-pressed/);
  assert.match(page,/@media\(max-width:520px\)/);
 });
 
