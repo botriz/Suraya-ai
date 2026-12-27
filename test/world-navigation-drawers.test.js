@@ -92,3 +92,13 @@ test("3D gameplay menu is a right-side drawer with expandable folders", async ()
   assert.match(html, /details class="nav-folder"/);
   assert.match(html, /portal-drawers\.css/);
 });
+
+
+test("world portal privacy consent banner is connected to its live DOM element", async () => {
+  const html = await read("index.html");
+  assert.match(html, /id="cookieBanner"/);
+  assert.match(html, /getElementById\("cookieBanner"\)/);
+  assert.match(html, /cookieEssential/);
+  assert.match(html, /cookieAllow/);
+  assert.match(html, /suraya-world-consent-v1/);
+});
