@@ -81,9 +81,38 @@ $('requestForm').addEventListener('submit',async e=>{
   e.target.reset();
  }catch(err){$('requestError').textContent=err.message;}finally{btn.disabled=false;btn.textContent='ثبت درخواست برآورد';}
 });
-$('trackBtn').addEventListener('click',async()=>{
+async function trackOrder(){
  $('trackError').textContent='';$('trackResult').style.display='none';const token=$('trackingToken').value.trim();
- try{const r=await fetch('/api/order/track/'+encodeURIComponent(token),{cache:'no-store'});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'پیگیری ناموفق بود.');const o=d.order;$('trackResult').style.display='block';$('trackResult').innerHTML='<b>درخواست '+o.public_id+'</b><p>خدمت: '+o.service_title+'</p><p>وضعیت: '+o.status+'</p><p>آخرین بروزرسانی: '+new Date(o.updated_at).toLocaleString('fa-IR')+'</p>'+(o.quoted_amount?'<p>پیشنهاد ثبت‌شده: '+o.quoted_amount+' '+o.quoted_currency+'</p>':'<p>هنوز پیش‌فاکتوری ثبت نشده است.</p>');}catch(e){$('trackError').textContent=e.message;}
-});
+ try{
+  const r=await fetch('/api/order/track/'+encodeURIComponent(token),{cache:'no-store'});const d=await r.json();
+  if(!r.ok||!d.ok)throw new Error(d.error||'پیگیری ناموفق بود.');
+  const o=d.order,root=$('trackResult');root.replaceChildren();root.style.display='block';
+  const heading=document.createElement('b');heading.textContent='درخواست '+String(o.public_id||'—');
+  const service=document.createElement('p');service.textContent='خدمت: '+String(o.service_title||'—');
+  const state=document.createElement('p');state.textContent='وضعیت: '+String(o.status||'—');
+  const updated=document.createElement('p');updated.textContent='آخرین بروزرسانی: '+(o.updated_at?new Date(o.updated_at).toLocaleString('fa-IR'):'—');
+  const quote=document.createElement('p');quote.textContent=o.quoted_amount?'پیشنهاد ثبت‌شده: '+String(o.quoted_amount)+' '+String(o.quoted_currency||''):'هنوز پیش‌فاکتوری ثبت نشده است.';
+  root.append(heading,service,state,updated,quote);
+  if(o.status==='quoted'&&o.quoted_amount&&o.quoted_currency){
+   const actions=document.createElement('div');actions.className='actions';
+   const accept=document.createElement('button');accept.type='button';accept.className='btn';accept.textContent='پذیرش پیشنهاد تعمیر';
+   const decline=document.createElement('button');decline.type='button';decline.className='btn secondary';decline.textContent='رد پیشنهاد';
+   accept.addEventListener('click',()=>respondToQuote('accept',token,actions));
+   decline.addEventListener('click',()=>respondToQuote('decline',token,actions));
+   actions.append(accept,decline);root.append(actions);
+   const note=document.createElement('small');note.className='muted';note.textContent='پذیرش پیشنهاد به معنی پرداخت نیست؛ هماهنگی و پرداخت فقط طبق توافق جداگانه انجام می‌شود.';root.append(note);
+  }
+ }catch(e){$('trackError').textContent=e.message;}
+}
+async function respondToQuote(action,token,actions){
+ const buttons=[...actions.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);
+ try{
+  const r=await fetch('/api/order/quote/respond',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,action})});
+  const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'ثبت پاسخ به پیشنهاد انجام نشد.');
+  await trackOrder();
+  $('trackError').textContent=d.message||'پاسخ شما ثبت شد.';
+ }catch(e){buttons.forEach(b=>b.disabled=false);$('trackError').textContent=e.message;}
+}
+$('trackBtn').addEventListener('click',trackOrder);
 </script>
 </body></html>
