@@ -1421,6 +1421,34 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit, env = proc
     } catch(error) { return publicError(res,error,"دریافت درخت مهارت‌ها ممکن نشد."); }
   });
 
+  router.get("/game/skill-credentials", async (req,res) => {
+    if(!ready()) return unavailable(res);
+    try {
+      const session=await resolveGameSession(req);
+      if(!session) return res.status(401).json({ok:false,error:"برای مشاهدهٔ سوابق مهارتی وارد حساب شهروندی شوید."});
+      const result=await pool.query(
+        `SELECT credential.credential_id,credential.skill_key,credential.career_path,
+                credential.pathway_stage,credential.policy_version,credential.issued_at,
+                revocation.reason AS revocation_reason,revocation.created_at AS revoked_at
+         FROM world_skill_credentials credential
+         LEFT JOIN world_skill_credential_revocations revocation
+           ON revocation.credential_id=credential.credential_id
+         WHERE credential.citizen_id=$1
+         ORDER BY credential.issued_at DESC,credential.credential_id`,
+        [session.citizen_id]);
+      return res.set("Cache-Control","no-store").json({
+        ok:true,credentials:result.rows.map(row=>({
+          id:row.credential_id,skillKey:row.skill_key,careerPath:row.career_path,
+          pathwayStage:Number(row.pathway_stage),policyVersion:row.policy_version,
+          issuedAt:row.issued_at,status:row.revoked_at?"revoked":"active",
+          revocationReason:row.revocation_reason||null,revokedAt:row.revoked_at||null
+        })),
+        policy:{officialAccreditation:false,financialValue:false,transferability:false},
+        note:"این سوابق فقط پیشرفت آموزشی تأییدشده در جهان ثریا را نشان می‌دهند و مدرک رسمی یا مجوز حرفه‌ای نیستند."
+      });
+    } catch(error) { return publicError(res,error,"دریافت سوابق مهارتی ناموفق بود."); }
+  });
+
   router.patch("/game/profile", identityRateLimit, async (req,res) => {
     if(!ready()) return unavailable(res);
     let profile;
