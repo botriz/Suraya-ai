@@ -97,6 +97,7 @@ function paintProfile(raw){
  if($("publicProfileLink")){$("publicProfileLink").href=publicUrl;$("publicProfileLink").hidden=p.profile_visibility!=="public"||!publicUrl;}
  if($("copyProfileLink")){$("copyProfileLink").disabled=p.profile_visibility!=="public"||!publicUrl;$("copyProfileLink").dataset.url=publicUrl;}
  $("summaryPending").textContent=p.pending_missions??0;$("summaryBuilds").textContent=p.placed_buildings??0;$("summaryRole").textContent=p.city_role||"شهروند";
+ const nextStep=Number(p.pending_missions||0)>0?"چند فعالیت در انتظار بررسی شاهپر دارید؛ نتیجه و مسیر بعدی را در مأموریت‌ها ببینید.":Number(p.level||1)===1?"برای شروع، یک مأموریت ساده انتخاب کنید و با کشف شهر اولین گام پیشرفت را بردارید.":"به مسیر رشد خود ادامه دهید؛ مهارت‌ها و فعالیت‌های تازه را از مرکز مأموریت‌ها دنبال کنید.";if($("citizenNextStep"))$("citizenNextStep").textContent=nextStep;
  const prog=p.progress||{};const current=Number(prog.currentLevelXp||0),next=Number(prog.nextLevelXp||0);
  $("progressText").textContent="سطح "+(p.level||1)+" · "+(p.total_xp||0)+" امتیاز تجربهٔ تأییدشده";
  $("progressBar").style.width=Math.max(0,Math.min(100,current/Math.max(1,current+next)*100))+"%";
@@ -391,6 +392,7 @@ $("copyProfileLink")?.addEventListener("click",async()=>{
 });
 
 $("savePrivacy").addEventListener("click",saveProfile);
+document.querySelectorAll("[data-open-tab]").forEach(button=>button.addEventListener("click",()=>{const target=button.dataset.openTab;const nav=document.querySelector(`.navitem[data-tab="${target}"]`);if(nav)nav.click();}));
 document.querySelectorAll(".navitem").forEach(button=>button.addEventListener("click",()=>{
  document.querySelectorAll(".navitem").forEach(x=>x.classList.toggle("active",x===button));
  document.querySelectorAll(".section").forEach(x=>x.classList.toggle("active",x.id==="tab-"+button.dataset.tab));
