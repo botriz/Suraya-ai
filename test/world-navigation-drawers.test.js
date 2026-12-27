@@ -6,11 +6,44 @@ import { spawnSync } from "node:child_process";
 const root = new URL("../public/world/", import.meta.url);
 const read = name => readFile(new URL(name, root), "utf8");
 
-test("world portal uses the shared expandable corner navigation", async () => {
+test("world portal is a single-screen immersive mobile-first experience", async () => {
   const html = await read("index.html");
-  assert.match(html, /portal-drawers\.css/);
-  assert.match(html, /portal-drawers\.js/);
-  assert.match(html, /href="\/world\/game\.html"/);
+  assert.match(html, /height:100dvh/);
+  assert.match(html, /overflow:hidden/);
+  assert.match(html, /viewport-fit=cover/);
+  assert.match(html, /prefers-reduced-motion/);
+  assert.match(html, /href="\/world\/lobby\.html"/);
+  assert.match(html, /href="\/world\/identity\.html"/);
+});
+
+test("world portal rotates real destination scenes and exposes manual scene controls", async () => {
+  const html = await read("index.html");
+  for (const scene of ["lake","bazaar","mountain"]) assert.match(html, new RegExp('data-scene="' + scene + '"'));
+  assert.match(html, /El-Goli-Park\.webp/);
+  assert.match(html, /Mozaffariyeh/);
+  assert.match(html, /setInterval\(\(\)=>setScene/);
+  assert.match(html, /data-scene-index/);
+});
+
+test("four edge controls open contextual world navigation drawers", async () => {
+  const html = await read("index.html");
+  for (const group of ["world","city","citizen","create"]) {
+    assert.match(html, new RegExp('data-group="' + group + '"'));
+  }
+  assert.match(html, /drawer-backdrop/);
+  assert.match(html, /aria-expanded/);
+  assert.match(html, /function openGroup/);
+  assert.match(html, /Escape/);
+});
+
+test("world destinations are grouped by their actual subject areas", async () => {
+  const html = await read("index.html");
+  for (const path of [
+    "/world/explorer.html","/world/tabriz-atlas.html","/world/tabriz-3d.html",
+    "/world/play.html","/world/activities.html","/world/province.html",
+    "/world/profile.html","/world/settings.html","/world/identity.html",
+    "/world/creators.html","/world/businesses.html","/world/developers.html"
+  ]) assert.ok(html.includes(path), "Missing destination: " + path);
 });
 
 test("game hub groups login, homestead, missions and rules into closed folders", async () => {
@@ -33,7 +66,6 @@ test("citizen profile tabs are reached through expandable side navigation", asyn
     assert.ok(js.includes('tab:"' + tab + '"'), "Missing profile destination: " + tab);
   }
 });
-
 
 test("all world destinations expose the shared drawer without hiding their content", async () => {
   const pages = ["businesses.html","creators.html","developers.html","explorer.html","identity.html","lab.html","observatory.html","participation-admin.html","province.html","sensory-habitat-3d.html","sensory-nature.html","tabriz-3d.html","tabriz-atlas.html","visitors.html"];
