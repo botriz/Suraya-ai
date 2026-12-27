@@ -1,0 +1,47 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const migration = await readFile(new URL("../migrations/034_real_value_readiness_foundation.sql", import.meta.url), "utf8");
+const server = await readFile(new URL("../server.js", import.meta.url), "utf8");
+const ownerApi = await readFile(new URL("../routes/owner-rules-api.js", import.meta.url), "utf8");
+const doc = await readFile(new URL("../docs/real-value-economy-readiness-fa.md", import.meta.url), "utf8");
+
+test("migration 034 is applied after owner recovery migration", () => {
+  const prior = server.indexOf('migrations", "033_owner_key_recovery.sql"');
+  const next = server.indexOf('migrations", "034_real_value_readiness_foundation.sql"');
+  assert.ok(prior > 0 && next > prior);
+});
+
+test("skill credentials are linked to Shahpar-approved claims and keep evidence minimized", () => {
+  assert.match(migration, /source_claim_id UUID NOT NULL UNIQUE REFERENCES world_game_activity_claims/);
+  assert.match(migration, /issuer VARCHAR\(40\) NOT NULL CHECK \(issuer='shahpar-central-ai'\)/);
+  assert.match(migration, /evidence_hash CHAR\(64\) NOT NULL/);
+  assert.doesNotMatch(migration, /evidence_text|raw_evidence|personal_data_payload/i);
+});
+
+test("future opportunities are draft-first, adult-gated, and never enable money or contracts", () => {
+  assert.match(migration, /status VARCHAR\(12\) NOT NULL DEFAULT 'draft'/);
+  assert.match(migration, /eligibility_policy VARCHAR\(24\) NOT NULL DEFAULT 'adult-verification-required'/);
+  assert.match(migration, /real_money_enabled BOOLEAN NOT NULL DEFAULT FALSE CHECK \(real_money_enabled=FALSE\)/);
+  assert.match(migration, /payment_provider_configured BOOLEAN NOT NULL DEFAULT FALSE CHECK \(payment_provider_configured=FALSE\)/);
+  assert.match(migration, /contract_workflow_enabled BOOLEAN NOT NULL DEFAULT FALSE CHECK \(contract_workflow_enabled=FALSE\)/);
+  assert.match(migration, /interest_status VARCHAR\(10\) NOT NULL DEFAULT 'interest'/);
+});
+
+test("owner policy registry contains learning, credentials, opportunities, privacy and economic bridge", () => {
+  for (const key of ["world.learning", "world.credentials", "world.opportunities", "world.privacy", "world.economic-bridge"]) {
+    assert.ok(migration.includes(key));
+  }
+  assert.match(ownerApi, /realMoneyEnabled/);
+  assert.match(ownerApi, /cashoutEnabled/);
+  assert.match(doc, /سه دفتر جدا و مستقل/);
+  assert.match(doc, /اختیار مالک و تغییر قوانین/);
+});
+
+test("portrait mode shows a real landscape-orientation guide instead of an empty hidden gate", async () => {
+  const play = await readFile(new URL("../public/world/play.html", import.meta.url), "utf8");
+  assert.match(play, /id="portraitGate" role="status"/);
+  assert.match(play, /برای تجربهٔ کامل، گوشی را افقی نگه دارید/);
+  assert.doesNotMatch(play, /id="portraitGate" hidden/);
+});
