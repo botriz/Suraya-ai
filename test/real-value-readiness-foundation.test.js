@@ -93,3 +93,9 @@ test("private profile credential history exposes no evidence hashes and labels r
   assert.match(html, /id="skillCredentials"/);
   assert.match(html, /مدرک رسمی، مجوز اشتغال، درآمد یا دارایی قابل معامله نیستند/);
 });
+
+test("clean gameplay preserves the live map shortcut while hiding secondary top actions", async () => {
+  const play = await readFile(new URL("../public/world/play.html", import.meta.url), "utf8");
+  assert.match(play, /\.world-clean \.top-actions \.ui-btn:not\(#hudToggle\):not\(#menuBtn\):not\(#mapBtn\)\{display:none!important\}/);
+  assert.match(play, /\.world-clean \.top-actions #mapBtn\{display:block!important/);
+});
