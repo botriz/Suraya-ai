@@ -14,6 +14,14 @@ test("verified contact migration binds contacts to existing citizen identities",
   assert.match(migration, /contact-bind/);
 });
 
+test("citizen verification publishes only channel availability and gates unavailable methods", () => {
+  assert.match(api, /router\.get\("\/account\/contact\/methods"/);
+  assert.match(api, /email: \{ available: emailAvailable \}/);
+  assert.match(api, /phone: \{ available: phoneAvailable \}/);
+  assert.match(api, /KAVENEGAR_API_KEY/);
+  assert.match(api, /SURAYA_SMS_API_URL/);
+});
+
 test("contact verification requires a signed citizen key challenge", () => {
   assert.match(api, /"contact-bind"\]\.includes\(purpose\)/);
   assert.match(api, /verifySignature\(null, identityProofMessage\(proof\.challengeBytes, "contact-bind"/);
