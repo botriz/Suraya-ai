@@ -310,8 +310,9 @@ function renderSkillCredentials(data){
  if(!rows.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="هنوز سابقهٔ مهارتی ثبت نشده است. با انجام مأموریت‌های مسیر شغلی و تأیید شاهپر، سوابق معتبر اینجا نمایش داده می‌شوند.";root.append(empty);status("credentialStatus","هنوز رکوردی وجود ندارد.");return;}
  for(const item of rows){
   const card=document.createElement("article");card.className="career-skill "+(item.status==="active"?"available":"locked");
-  const title=document.createElement("b");title.textContent=String(item.skillKey||"مهارت");
-  const path=document.createElement("small");path.textContent="مسیر: "+String(item.careerPath||"—")+" · مرحلهٔ "+Number(item.pathwayStage||0);
+  const skillNames={"systems-thinking":"تفکر سیستمی","public-safety":"ایمنی عمومی","resource-planning":"برنامه‌ریزی منابع","urban-operations":"عملیات شهری","math-foundations":"ریاضی کاربردی","technical-drawing":"نقشه‌خوانی و ترسیم","materials-and-structures":"مصالح و سازه","business-planning":"برنامه‌ریزی کسب‌وکار"};const pathNames={"city-systems":"مدیریت و خدمات شهری","engineering":"مهندسی و ساخت‌وساز","energy-industry":"انرژی و صنعت","agriculture":"کشاورزی و دامپروری","digital-tech":"فناوری و هوش مصنوعی","trade-services":"تجارت و خدمات"};
+  const title=document.createElement("b");title.textContent=skillNames[item.skillKey]||String(item.skillKey||"مهارت");
+  const path=document.createElement("small");path.textContent="مسیر: "+(pathNames[item.careerPath]||String(item.careerPath||"—"))+" · مرحلهٔ "+Number(item.pathwayStage||0);
   const state=document.createElement("span");state.className="skill-state";state.textContent=item.status==="active"?"تأییدشده توسط شاهپر":"لغوشده با ثبت دلیل";
   const date=document.createElement("small");date.textContent="تاریخ ثبت: "+(item.issuedAt?new Date(item.issuedAt).toLocaleDateString("fa-IR"):"—");
   card.append(title,path,state,date);
