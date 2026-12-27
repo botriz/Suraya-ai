@@ -59,7 +59,8 @@ const services = {
   spreadsheet_cleanup: { title: "پاک‌سازی و سامان‌دهی فایل‌های اکسل", price: null, billing: "quote", description: "یکپارچه‌سازی، پاک‌سازی داده، فرمول‌ها، گزارش و داشبورد ساده با فایل‌های مجاز مشتری." },
   document_formatting: { title: "تایپ، ویرایش و صفحه‌آرایی اسناد", price: null, billing: "quote", description: "ویرایش نگارشی، قالب‌بندی اسناد، فهرست، جدول و آماده‌سازی فایل نهایی." },
   ai_training: { title: "آموزش کاربردی هوش مصنوعی برای کسب‌وکار", price: null, billing: "quote", description: "آموزش پرامپت‌نویسی، تولید محتوا و طراحی فرایندهای امن و کاربردی متناسب با نیاز تیم." },
-  local_business_profile: { title: "بهینه‌سازی حضور آنلاین کسب‌وکار محلی", price: null, billing: "quote", description: "متن معرفی، خدمات، پرسش‌های متداول و برنامه محتوایی برای دیده‌شدن بهتر کسب‌وکار محلی." }
+  local_business_profile: { title: "بهینه‌سازی حضور آنلاین کسب‌وکار محلی", price: null, billing: "quote", description: "متن معرفی، خدمات، پرسش‌های متداول و برنامه محتوایی برای دیده‌شدن بهتر کسب‌وکار محلی." },
+  repair_assessment: { title: "تعمیرسنج | بررسی اولیه و درخواست برآورد تعمیر موبایل و تبلت", price: null, billing: "quote", description: "ثبت علائم خرابی، دریافت راهنمای اولیه و درخواست بررسی و برآورد هزینه از تعمیرکار؛ بدون پذیرش خودکار سفارش یا دریافت وجه." }
 };
 
 const contentEngine = createContentEngine();
