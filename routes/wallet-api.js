@@ -128,7 +128,8 @@ export function createWalletRouter({
         return res.status(409).json({ok:false,error:"مبلغ سفارش باید عدد صحیح ریالی باشد."});
       }
       const account=await ensureUserWallet(client,req.walletUserId);
-      if(account.status!=="active"){await client.query("ROLLBACK");return res.status(423).json({ok:false,error:"کیف پول مسدود است."});}
+      const lockedAccount=await client.query("SELECT id,status FROM suraya_wallet_accounts WHERE id=$1 FOR UPDATE",[account.id]);
+      if(!lockedAccount.rowCount||lockedAccount.rows[0].status!=="active"){await client.query("ROLLBACK");return res.status(423).json({ok:false,error:"کیف پول مسدود است."});}
       const prior=await client.query(
         "SELECT id,status FROM suraya_wallet_transactions WHERE idempotency_key=$1",
         [`order-payment:${orderId}`]
