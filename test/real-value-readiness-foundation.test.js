@@ -115,10 +115,13 @@ test("citizen profile exposes a focused command deck with real destinations and 
 test("owner dashboard shows live game counts and quick command routes", async () => {
   const html = await readFile(new URL("../public/world/owner.html", import.meta.url), "utf8");
   const js = await readFile(new URL("../public/world/owner.js", import.meta.url), "utf8");
-  for (const id of ["gameActivities","gameCharacters","gamePending","gameApproved","worldPulse"]) assert.match(html, new RegExp('id="' + id + '"'));
+  for (const id of ["gameActivities","gameCharacters","gamePending","gameApproved","virtualResidents","virtualXp","worldPulse"]) assert.match(html, new RegExp('id="' + id + '"'));
   assert.match(html, /href="\/world\/owner-rules\.html"/);
   assert.match(html, /href="\/world\/activities\.html"/);
   assert.match(js, /\/api\/world\/v1\/game\/status/);
   assert.match(js, /activeActivities/);
   assert.match(js, /pendingClaims/);
+  assert.match(js, /game\/residents/);
+  assert.match(js, /totalVirtualXp/);
+  assert.match(js, /setInterval\(\(\)=>\{if\(ownerToken/);
 });
