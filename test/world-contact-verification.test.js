@@ -54,7 +54,7 @@ test("verified contact migration is applied during world database initialization
 
 
 test("six-digit contact OTP validation accepts digits and rejects malformed codes", () => {
-  const line = api.split("\\n").find(item => item.includes("test(code)"));
+  const line = api.split("\n").find(item => item.includes("test(code)"));
   assert.ok(line, "contact verification route must validate the code");
   const start = line.indexOf("|| !/") + 5;
   const end = line.indexOf("/.test(code)", start);
