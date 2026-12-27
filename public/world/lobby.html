@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#07101e"><title>لابی جهان ثریا</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--glass:#071321c9;--line:#d7f4ff38;--mint:#9af4df;--gold:#ffd98b;--text:#f4fbff;--muted:#c0d5df}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07101e;color:var(--text);font-family:Vazirmatn,sans-serif}a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}
+#scene{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+.vignette{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,#06101d99 0%,transparent 27%,transparent 72%,#06101d99 100%),linear-gradient(0deg,#06101dd9,transparent 36%,#06101d55)}
+.lobby{position:relative;z-index:2;width:100%;height:100%;display:grid;grid-template-rows:auto 1fr auto;padding: max(9px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));gap:8px}
+.topbar{display:grid;grid-template-columns:minmax(170px,1fr) auto minmax(180px,1fr);align-items:center;gap:12px}
+.identity,.wallets,.top-actions,.dock,.side-menu{display:flex;align-items:center;gap:8px}
+.glass{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(14px);box-shadow:0 10px 32px #0005}
+.identity{padding:7px 12px;border-radius:15px;min-width:0}.avatar{width:39px;height:39px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(140deg,#9cf4df,#718de2);color:#071321;font-weight:900;font-size:19px;overflow:hidden}.avatar img{width:100%;height:100%;object-fit:cover}.player-name{font-weight:800;font-size:13px;white-space:nowrap}.player-sub{font-size:10px;color:var(--muted)}
+.wallets{justify-content:center;padding:8px 13px;border-radius:14px}.currency{display:flex;align-items:center;gap:7px;min-width:65px;font-size:12px;font-weight:800}.currency i{width:14px;height:14px;display:block;transform:rotate(45deg);border-radius:3px;background:#ffcf74;box-shadow:0 0 12px #ffcf74}.currency.blue i{background:#75dfff;box-shadow:0 0 12px #75dfff}.currency.green i{background:#91f0ca;box-shadow:0 0 12px #91f0ca}.plus{border:0;border-radius:8px;padding:3px 8px;background:#ffffff1a;color:white}
+.top-actions{justify-content:flex-end}.icon-btn{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--glass);color:white;font-size:17px}
+.stage{position:relative;min-height:0;display:grid;grid-template-columns:minmax(125px,18vw) 1fr minmax(135px,19vw);align-items:stretch;gap:12px}
+.side-menu{flex-direction:column;align-items:stretch;justify-content:center;gap:8px;min-width:0}
+.menu-link{display:grid;grid-template-columns:37px 1fr;align-items:center;gap:9px;padding:8px 11px;border-radius:13px;background:linear-gradient(100deg,#08182ad9,#0d2636b8);border:1px solid #d6f4ff2d;box-shadow:0 6px 18px #0004;transition:.18s;min-height:52px}
+.menu-link:active,.menu-link:hover{transform:translateX(-3px);border-color:#9af4dfaa;background:#17404ac9}
+.menu-icon{width:35px;height:35px;border-radius:11px;background:#ffffff17;display:grid;place-items:center;font-size:18px}
+.menu-link b{display:block;font-size:12px}.menu-link small{display:block;font-size:9px;color:#b8d0dc;margin-top:1px}
+.center-stage{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0}
+.world-title{position:absolute;top:3%;left:50%;transform:translateX(-50%);white-space:nowrap;text-align:center;text-shadow:0 2px 12px #001}.world-title b{display:block;font-size:clamp(16px,2.1vw,25px);letter-spacing:.3px}.world-title small{font-size:10px;color:#e3f7ff}
+.avatar-platform{position:absolute;bottom:2%;left:50%;transform:translateX(-50%);width:min(38vw,460px);height:14%;border-radius:50%;background:radial-gradient(ellipse,#8eeedb77 0%,#6ac3d455 30%,transparent 72%);filter:blur(5px)}
+.hero-character{position:relative;width:min(23vw,245px);height:min(68vh,480px);max-height:100%;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 20px 20px #0008);animation:idle 4.8s ease-in-out infinite;transform-origin:50% 90%}
+.hero-character svg{height:100%;width:100%;overflow:visible}
+@keyframes idle{0%,100%{transform:translateY(0) rotate(-.5deg)}50%{transform:translateY(-8px) rotate(.6deg)}}
+.hero-character:after{content:"";position:absolute;bottom:0;left:15%;right:15%;height:8px;background:#b2fff0aa;filter:blur(14px);border-radius:50%}
+.hero-caption{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);white-space:nowrap;border:1px solid var(--line);background:#061421bb;padding:5px 12px;border-radius:20px;font-size:10px;color:#e4fff8}
+.promo{align-self:end;margin-bottom:8px;padding:12px;border-radius:16px;background:linear-gradient(130deg,#14364be8,#1b3150e8);border:1px solid #d2f3ff44;box-shadow:0 10px 28px #0005}
+.promo .eyebrow{font-size:9px;color:var(--mint)}.promo b{display:block;font-size:14px;margin:3px 0}.promo p{font-size:10px;color:#c3d7e3;line-height:1.6;margin:0 0 8px}.promo a{display:inline-flex;padding:6px 11px;border-radius:9px;background:linear-gradient(120deg,#a1f2de,#9cbaff);color:#071321;font-size:10px;font-weight:900}
+.right-stack{display:flex;flex-direction:column;justify-content:space-between;gap:8px}.event-stack{display:grid;gap:8px}.event-tile{padding:10px;border-radius:14px;display:flex;align-items:center;gap:9px;background:#071522bd;border:1px solid var(--line)}.event-tile .event-art{width:39px;height:39px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(140deg,#8b72dc,#49c4d2);font-size:20px}.event-tile b{display:block;font-size:11px}.event-tile small{font-size:9px;color:var(--muted)}
+.bottom-row{display:flex;align-items:end;justify-content:space-between;gap:12px}.dock{padding:7px;border-radius:15px;max-width:65vw;overflow:auto}.dock a{display:flex;align-items:center;gap:7px;padding:7px 12px;border-radius:10px;white-space:nowrap;font-size:11px;color:#e6f5fb}.dock a:hover{background:#ffffff19}.dock i{font-style:normal;font-size:17px}
+.start-panel{display:flex;align-items:center;gap:8px}.mode{padding:8px 11px;border-radius:12px;background:#071522d9;border:1px solid var(--line);font-size:10px}.start{border:0;border-radius:13px;padding:10px 24px;min-width:145px;background:linear-gradient(110deg,#ffdf81,#ffb52e);color:#271700;font-weight:900;font-size:clamp(16px,2vw,24px);box-shadow:0 5px 24px #ffbf3e55}
+.rotate-gate{display:none;position:fixed;z-index:30;inset:0;place-items:center;text-align:center;padding:25px;background:radial-gradient(circle at 50% 30%,#1d5361,#07101e 70%)}.rotate-card{max-width:310px;padding:24px;border:1px solid #9af4df77;border-radius:22px;background:#071a2add}.rotate-card .phone{font-size:52px;animation:turn 2.2s ease-in-out infinite}@keyframes turn{0%,20%{transform:rotate(0)}70%,100%{transform:rotate(90deg)}}
+.drawer{position:fixed;z-index:20;inset:0;background:#020710bb;display:none;align-items:center;justify-content:center;padding:16px}.drawer.open{display:flex}.drawer-card{width:min(560px,94vw);max-height:86vh;overflow:auto;border-radius:20px;padding:18px;background:linear-gradient(145deg,#132c40,#081522);border:1px solid var(--line)}.drawer-head{display:flex;align-items:center;justify-content:space-between}.drawer-head h2{font-size:17px;margin:0}.close{border:1px solid var(--line);background:#ffffff12;color:white;border-radius:9px;padding:6px 10px}.drawer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:13px}.drawer-grid a,.drawer-grid button{border:1px solid var(--line);background:#ffffff09;color:#f2fbff;text-align:right;padding:12px;border-radius:12px;font-size:12px}.drawer-grid small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+@media(orientation:portrait){.rotate-gate{display:grid}.lobby{visibility:hidden}}
+@media(max-height:500px) and (orientation:landscape){.lobby{gap:4px;padding-top:5px;padding-bottom:5px}.identity{padding:4px 8px}.avatar{width:30px;height:30px}.wallets{padding:5px 8px}.icon-btn{width:32px;height:32px}.menu-link{min-height:39px;padding:5px 8px;grid-template-columns:29px 1fr;gap:6px}.menu-icon{width:28px;height:28px;font-size:15px}.menu-link b{font-size:10px}.menu-link small{font-size:8px}.hero-character{height:64vh}.event-tile{padding:6px}.event-art{width:30px!important;height:30px!important}.promo{padding:8px}.promo p{display:none}.start{padding:7px 16px}.dock a{padding:5px 8px}}
+@media(max-width:740px) and (orientation:landscape){.topbar{grid-template-columns:1fr auto 1fr;gap:5px}.stage{grid-template-columns:minmax(105px,20vw) 1fr minmax(112px,20vw);gap:5px}.menu-link{grid-template-columns:28px 1fr;padding:6px;min-height:42px}.menu-icon{width:27px;height:27px}.menu-link b{font-size:10px}.menu-link small{display:none}.hero-character{width:24vw;height:66vh}.world-title b{font-size:15px}.event-tile{padding:6px}.event-tile .event-art{width:28px;height:28px}.event-tile small{display:none}.dock{max-width:60vw}.dock a{font-size:9px;padding:6px 8px}.start{min-width:105px;font-size:15px;padding:8px 12px}.mode{display:none}.identity{padding:5px 7px}.player-sub{display:none}.currency{font-size:10px;min-width:48px}}
+@media(max-width:560px) and (orientation:landscape){.side-menu.left .menu-link:nth-child(n+5),.side-menu.right .menu-link:nth-child(n+4){display:none}.promo{display:none}.hero-character{height:61vh;width:22vw}.wallets{gap:5px}.currency{min-width:40px}.top-actions .icon-btn:nth-child(2){display:none}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas><div class="vignette"></div>
+<div class="rotate-gate"><div class="rotate-card"><div class="phone">📱</div><h2>برای ورود به جهان، گوشی را افقی بگیر</h2><p>لابی ثریا برای نمایش گسترده و کنترل راحت‌تر در حالت افقی طراحی شده است.</p><button class="start" id="rotateTry">ورود تمام‌صفحه</button></div></div>
+<main class="lobby">
+<header class="topbar">
+<a class="identity glass" href="/world/profile.html"><span class="avatar" id="avatar">ث</span><span><span class="player-name" id="playerName">شهروند مهمان</span><span class="player-sub">سطح <b id="level">۱</b> · پروفایل من</span></span></a>
+<div class="wallets glass"><span class="currency"><i></i><span>۱٬۶۶۱</span><button class="plus" data-panel="wallet">+</button></span><span class="currency blue"><i></i><span>۰</span><button class="plus" data-panel="wallet">+</button></span><span class="currency green"><i></i><span>۰</span></span></div>
+<div class="top-actions"><button class="icon-btn" aria-label="دوستان" data-panel="social">♧</button><button class="icon-btn" aria-label="پیام‌ها" data-panel="social">✉</button><button class="icon-btn" aria-label="تنظیمات" data-panel="settings">⚙</button></div>
+</header>
+<section class="stage">
+<nav class="side-menu left" aria-label="بخش‌های اصلی بازی">
+<a class="menu-link" href="/world/game.html"><span class="menu-icon">▣</span><span><b>مأموریت‌ها</b><small>فعالیت و پیشرفت</small></span></a>
+<a class="menu-link" href="/world/profile.html"><span class="menu-icon">♙</span><span><b>پروفایل و شخصیت</b><small>ظاهر و هویت شهروند</small></span></a>
+<a class="menu-link" href="/world/explorer.html"><span class="menu-icon">⌖</span><span><b>نقشه و کاوش</b><small>مکان‌ها و مسیرها</small></span></a>
+<a class="menu-link" href="/world/businesses.html"><span class="menu-icon">▤</span><span><b>بازار و کسب‌وکار</b><small>خدمات و سازندگان</small></span></a>
+<a class="menu-link" href="/world/creators.html"><span class="menu-icon">✧</span><span><b>کارگاه سازندگان</b><small>ساخت تجربه و مکان</small></span></a>
+</nav>
+<div class="center-stage">
+<div class="world-title"><b>جهان زندهٔ ثریا</b><small>تبریز · فصل آغازین</small></div>
+<div class="avatar-platform"></div>
+<div class="hero-character" aria-label="نمایش کاراکتر بازیکن">
+<svg viewBox="0 0 180 470" role="img" aria-label="کاراکتر نمونهٔ سه‌بعدی‌نما">
+<defs><linearGradient id="skin" x2="1" y2="1"><stop stop-color="#f4c9a4"/><stop offset="1" stop-color="#a96f58"/></linearGradient><linearGradient id="coat" x2="1" y2="1"><stop stop-color="#35b8ad"/><stop offset=".5" stop-color="#164b68"/><stop offset="1" stop-color="#14213c"/></linearGradient><linearGradient id="pants" x2="1"><stop stop-color="#b5a58b"/><stop offset="1" stop-color="#5c5b61"/></linearGradient></defs>
+<ellipse cx="90" cy="456" rx="43" ry="7" fill="#06101c" opacity=".8"/>
+<path d="M66 310 L57 410 Q54 429 67 431 L83 430 L91 343 L99 430 Q112 437 126 428 L116 310Z" fill="url(#pants)" stroke="#d7c6a9" stroke-opacity=".35" stroke-width="2"/>
+<path d="M59 408 L55 438 Q53 450 72 451 L86 448 L84 430 L69 426Z M99 430 L100 449 Q119 458 135 447 L126 426 L115 431Z" fill="#172333" stroke="#90d5d0" stroke-opacity=".4" stroke-width="2"/>
+<path d="M64 160 Q46 168 48 218 L57 314 Q88 328 121 313 L132 211 Q135 172 114 160 L104 145 L76 145Z" fill="url(#coat)" stroke="#8be9d7" stroke-opacity=".6" stroke-width="2"/>
+<path d="M77 150 L90 190 L105 150 L99 143 L82 143Z" fill="#e7d8b8"/><path d="M89 191 L83 300 M96 191 L105 300" stroke="#9ef3de" stroke-width="2" opacity=".7"/>
+<path d="M56 178 Q37 183 32 238 L28 289 Q32 303 45 298 L62 235 L72 190Z" fill="#16435a" stroke="#8cebd5" stroke-width="2"/>
+<path d="M119 177 Q141 185 147 231 L153 281 Q151 299 137 297 L119 238 L108 191Z" fill="#16435a" stroke="#8cebd5" stroke-width="2"/>
+<path d="M28 282 Q20 299 34 311 L48 302 L45 287Z M137 291 Q145 305 158 299 L160 285 L149 277Z" fill="url(#skin)"/>
+<path d="M67 77 Q68 39 92 37 Q119 38 119 79 L113 126 Q106 147 91 150 Q73 144 66 122Z" fill="url(#skin)" stroke="#754c43" stroke-width="2"/>
+<path d="M66 81 Q67 35 92 32 Q120 34 121 78 L111 65 Q92 77 70 66Z" fill="#25252b"/><path d="M73 91 Q80 86 87 91 M98 91 Q106 86 113 91" stroke="#362a29" stroke-width="3" stroke-linecap="round"/><ellipse cx="81" cy="99" rx="3" ry="2" fill="#17202a"/><ellipse cx="105" cy="99" rx="3" ry="2" fill="#17202a"/><path d="M91 100 L87 115 L95 116 M82 128 Q92 133 102 127" fill="none" stroke="#754c43" stroke-width="2" stroke-linecap="round"/>
+<path d="M58 72 Q90 12 128 70 L122 78 Q92 59 64 82Z" fill="#d0a15e" stroke="#ffe0a0" stroke-width="3"/><path d="M57 71 Q92 52 130 72" stroke="#654b35" stroke-width="5"/>
+<path d="M70 151 L90 190 L110 151" fill="none" stroke="#e9d8bb" stroke-width="3"/>
+<path d="M68 203 L111 203 M68 218 L111 218" stroke="#65d9c6" stroke-width="2" opacity=".65"/>
+</svg>
+</div>
+<div class="hero-caption">کاراکتر من · <span id="characterLabel">شهروند تازه‌وارد</span></div>
+</div>
+<aside class="right-stack">
+<div class="event-stack">
+<div class="event-tile"><span class="event-art">✦</span><span><b>رویدادهای جهان</b><small>رویدادهای در دسترس</small></span></div>
+<div class="event-tile"><span class="event-art">❄</span><span><b>فصل تبریز</b><small>کاوش و کشف شهر</small></span></div>
+<div class="event-tile"><span class="event-art">♧</span><span><b>جامعه شهروندان</b><small>گروه‌ها و ارتباطات</small></span></div>
+</div>
+<div class="promo"><span class="eyebrow">پیشنهاد امروز</span><b>شهر را از نو کشف کن</b><p>مکان‌های تازه را پیدا کن، مهارت بیاموز و در رشد جهان مشارکت داشته باش.</p><a href="/world/explorer.html">کاوش جهان</a></div>
+<nav class="side-menu right" aria-label="بخش‌های تکمیلی">
+<a class="menu-link" href="/world/province.html"><span class="menu-icon">⌁</span><span><b>سفر استانی</b><small>فراتر از مرکز شهر</small></span></a>
+<a class="menu-link" href="/world/sensory-nature.html"><span class="menu-icon">❋</span><span><b>طبیعت و زیست‌بوم</b><small>محیط‌های زنده</small></span></a>
+<a class="menu-link" href="/world/visitors.html"><span class="menu-icon">◎</span><span><b>راهنمای جهان</b><small>آشنایی با امکانات</small></span></a>
+</nav>
+</aside>
+</section>
+<footer class="bottom-row">
+<nav class="dock glass" aria-label="دسترسی سریع"><a href="/world/profile.html"><i>♙</i>پروفایل</a><a href="/world/game.html"><i>▣</i>فعالیت‌ها</a><a href="/world/explorer.html"><i>⌖</i>نقشه</a><a href="/world/creators.html"><i>✧</i>سازندگان</a><a href="/world/businesses.html"><i>▤</i>خدمات</a></nav>
+<div class="start-panel"><span class="mode">حالت بازی · زندگی شهری</span><button class="start" id="startGame">ورود به شهر ←</button></div>
+</footer>
+</main>
+<div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle"><section class="drawer-card"><header class="drawer-head"><h2 id="drawerTitle">بخش</h2><button class="close" id="closeDrawer">بستن ✕</button></header><div id="drawerContent"></div></section></div>
+<script>
+(()=>{const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');let w=0,h=0,dpr=1,stars=[],t=0;function resize(){w=innerWidth;h=innerHeight;dpr=Math.min(devicePixelRatio||1,1.7);canvas.width=w*dpr;canvas.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);stars=Array.from({length:Math.max(45,Math.round(w*h/9000))},()=>({x:Math.random()*w,y:Math.random()*h*.72,r:Math.random()*1.7+.3,s:Math.random()*.55+.12,p:Math.random()*6.28}))}function paint(){t+=.008;ctx.clearRect(0,0,w,h);let sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#153c58');sky.addColorStop(.48,'#678eaa');sky.addColorStop(1,'#112e48');ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);let glow=ctx.createRadialGradient(w*.52,h*.27,0,w*.52,h*.27,w*.52);glow.addColorStop(0,'#d4f7ed77');glow.addColorStop(1,'#77cce000');ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);for(const s of stars){ctx.globalAlpha=.35+Math.sin(t*2+s.p)*.35;ctx.fillStyle='#e7fff9';ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;
+function mountain(y,amp,color,phase){ctx.beginPath();ctx.moveTo(0,h);for(let x=0;x<=w+10;x+=10){let yy=y+Math.sin(x*.006+phase+t*.2)*amp+Math.sin(x*.015+phase)*amp*.3;ctx.lineTo(x,yy)}ctx.lineTo(w,h);ctx.closePath();ctx.fillStyle=color;ctx.fill()}mountain(h*.49,h*.08,'#24445c',.2);mountain(h*.57,h*.07,'#17364c',1.8);
+let cityY=h*.58;for(let i=0;i<Math.ceil(w/55);i++){let bw=24+(i*19%36),bh=h*(.07+(i*17%19)/100),x=i*55;ctx.fillStyle=i%3?'#1a3b50':'#244c60';ctx.fillRect(x,cityY-bh,bw,bh);ctx.fillStyle='#a7e9db55';for(let yy=cityY-bh+8;yy<cityY-7;yy+=13)for(let xx=x+6;xx<x+bw-4;xx+=11)ctx.fillRect(xx,yy,3,5)}
+let water=ctx.createLinearGradient(0,h*.6,0,h);water.addColorStop(0,'#4ab6c288');water.addColorStop(1,'#071e38');ctx.fillStyle=water;ctx.fillRect(0,h*.6,w,h*.4);for(let i=0;i<16;i++){let x=(i*97+t*18)%w,y=h*(.67+(i%6)*.045);ctx.strokeStyle='#a8f4e455';ctx.lineWidth=1+(i%3);ctx.beginPath();ctx.ellipse(x,y,18+(i%4)*9,2,0,0,Math.PI*2);ctx.stroke()}
+for(let i=0;i<7;i++){let x=w*(.08+i*.14)+Math.sin(t+i)*12,y=h*(.48+(i%3)*.035);ctx.fillStyle='#d5fff2';ctx.globalAlpha=.3+Math.sin(t*2+i)*.18;ctx.beginPath();ctx.arc(x,y,2.5+(i%2),0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;requestAnimationFrame(paint)}addEventListener('resize',resize);resize();paint();
+const drawer=document.getElementById('drawer'),title=document.getElementById('drawerTitle'),content=document.getElementById('drawerContent');const panels={wallet:['کیف دارایی مجازی','<p>این موجودی‌ها در نسخهٔ فعلی فقط شاخص‌ها و دارایی‌های غیرمالی داخل بازی هستند؛ خرید، برداشت یا انتقال پول فعال نیست.</p><div class="drawer-grid"><a href="/world/profile.html">نمایش پیشرفت و دستاوردها<small>سطح و امتیاز تجربه</small></a><a href="/world/game.html">فعالیت‌های قابل انجام<small>کسب تجربه در جهان</small></a></div>'],social:['اجتماع و ارتباطات','<div class="drawer-grid"><a href="/world/visitors.html">شهروندان و بازدیدکنندگان<small>آشنایی با جامعه</small></a><a href="/world/businesses.html">کسب‌وکارها<small>خدمات جهان</small></a></div>'],settings:['تنظیمات بازی','<div class="drawer-grid"><button id="fullscreen">نمای تمام‌صفحه<small>گسترش محیط بازی</small></button><button id="reduceMotion">کاهش حرکت‌ها<small>برای آسایش دیداری</small></button><a href="/world/profile.html">تنظیمات پروفایل<small>ظاهر و اطلاعات شهروند</small></a><a href="/world/visitors.html">راهنما و پشتیبانی<small>شناخت امکانات</small></a></div>']};function openPanel(key){const p=panels[key];if(!p)return;title.textContent=p[0];content.innerHTML=p[1];drawer.classList.add('open');const fs=document.getElementById('fullscreen');if(fs)fs.onclick=goFullscreen;const rm=document.getElementById('reduceMotion');if(rm)rm.onclick=()=>{document.body.classList.toggle('reduced-motion');document.body.classList.contains('reduced-motion')?document.documentElement.style.setProperty('--motion','0'):document.documentElement.style.removeProperty('--motion')}}
+document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>openPanel(b.dataset.panel)));document.getElementById('closeDrawer').onclick=()=>drawer.classList.remove('open');drawer.addEventListener('click',e=>{if(e.target===drawer)drawer.classList.remove('open')});async function goFullscreen(){try{await document.documentElement.requestFullscreen?.();try{await screen.orientation?.lock?.('landscape')}catch{}}catch{}}document.getElementById('rotateTry').onclick=goFullscreen;document.getElementById('startGame').onclick=()=>location.href='/world/play.html';const name=localStorage.getItem('suraya.player.displayName');const avatar=localStorage.getItem('suraya.player.avatar');if(name){document.getElementById('playerName').textContent=name;document.getElementById('characterLabel').textContent=name}if(avatar){document.getElementById('avatar').innerHTML='<img alt="" src="'+avatar+'">'}const level=localStorage.getItem('suraya.player.level');if(level)document.getElementById('level').textContent=level;
+})();
+</script>
+</body></html>
