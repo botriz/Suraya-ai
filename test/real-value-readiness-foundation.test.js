@@ -79,3 +79,17 @@ test("only catalogued career-skill missions create pathway progress records", ()
   assert.equal(careerSkillCredentialForActivity("city-explorer"), null);
   assert.equal(careerSkillCredentialForActivity("unknown-mission"), null);
 });
+
+test("private profile credential history exposes no evidence hashes and labels records as non-financial", async () => {
+  const api = await readFile(new URL("../world/world-api.js", import.meta.url), "utf8");
+  const profile = await readFile(new URL("../public/world/profile.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../public/world/profile.html", import.meta.url), "utf8");
+  assert.match(api, /router\.get\("\/game\/skill-credentials"/);
+  assert.match(api, /WHERE credential\.citizen_id=\$1/);
+  assert.match(api, /officialAccreditation:false,financialValue:false,transferability:false/);
+  assert.doesNotMatch(api.slice(api.indexOf('router.get("/game/skill-credentials"'),api.indexOf('router.patch("/game/profile"')), /evidence_hash/);
+  assert.match(profile, /loadSkillCredentials/);
+  assert.match(profile, /renderSkillCredentials/);
+  assert.match(html, /id="skillCredentials"/);
+  assert.match(html, /مدرک رسمی، مجوز اشتغال، درآمد یا دارایی قابل معامله نیستند/);
+});
