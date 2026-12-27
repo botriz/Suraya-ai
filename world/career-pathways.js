@@ -67,3 +67,22 @@ export function listCareerPathways({interests=[],level=1,totalXp=0,completedActi
     }))
   };
 }
+
+/**
+ * Return a non-accredited pathway progress record for an approved career mission.
+ * This is a learning milestone, not proof of professional competence.
+ */
+export function careerSkillCredentialForActivity(activitySlug) {
+  for (const path of paths) {
+    const index = path.skills.findIndex(skill => skill[5] === activitySlug);
+    if (index >= 0) {
+      return {
+        skillKey: path.skills[index][0],
+        careerPath: path.id,
+        pathwayStage: index + 1,
+        pathwayVersion: CAREER_PATHWAY_VERSION
+      };
+    }
+  }
+  return null;
+}
