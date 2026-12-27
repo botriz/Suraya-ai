@@ -59,7 +59,7 @@ export function createWalletRouter({
   }
 
   async function requireOwner(req, res, next) {
-    const supplied = req.get("authorization")?.match(/^Bearer\\s+(.+)$/i)?.[1] || "";
+    const supplied = req.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1] || "";
     try {
       const allowed = await verifyOwnerToken({ pool, supplied, getOwnerToken });
       if (!allowed) return res.status(401).json({ ok:false, error:"دسترسی مالک تأیید نشد." });
