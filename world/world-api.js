@@ -302,7 +302,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit, env = proc
     const purpose = req.body?.purpose;
     const publicKey = parseEd25519PublicKey(req.body?.publicKey);
     if (!publicKey) return res.status(400).json({ ok: false, error: "کلید عمومی Ed25519 معتبر نیست." });
-    if (!["register","contribution","profile","resolve","revoke","game-profile","game-activity","game-session","contact-bind"].includes(purpose)) return res.status(400).json({ ok: false, error: "هدف درخواست هویت معتبر نیست." });
+    if (!["register","contribution","profile","resolve","revoke","game-profile","game-activity","game-presence","game-session","contact-bind"].includes(purpose)) return res.status(400).json({ ok: false, error: "هدف درخواست هویت معتبر نیست." });
     try {
       await pool.query("DELETE FROM world_identity_challenges WHERE expires_at < NOW() - INTERVAL '1 day' OR consumed_at < NOW() - INTERVAL '1 day'");
       if (purpose === "register") {
