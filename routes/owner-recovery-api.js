@@ -63,6 +63,25 @@ export function createOwnerRecoveryRouter({ pool, rateLimit = (_req,_res,next)=>
     throw new Error("SMS_PROVIDER_NOT_CONFIGURED");
   }
 
+  router.get("/methods", (_req, res) => {
+    res.set("Cache-Control", "no-store");
+    const emailDestination = String(process.env.SURAYA_OWNER_RECOVERY_EMAIL || "").trim();
+    const emailProvider = Boolean(
+      (process.env.RESEND_API_KEY && process.env.SURAYA_EMAIL_FROM) ||
+      (process.env.SURAYA_SMTP_HOST && process.env.SURAYA_SMTP_USER &&
+       process.env.SURAYA_SMTP_PASS && process.env.SURAYA_EMAIL_FROM)
+    );
+    const phoneDestination = normalizePhone(process.env.SURAYA_OWNER_RECOVERY_PHONE);
+    const phoneProvider = Boolean(process.env.KAVENEGAR_API_KEY && process.env.SURAYA_KAVENEGAR_TEMPLATE);
+    return res.json({
+      ok: true,
+      channels: {
+        email: { available: Boolean(emailDestination && emailProvider) },
+        phone: { available: Boolean(phoneDestination && phoneProvider) }
+      }
+    });
+  });
+
   router.post("/request", rateLimit, async (req, res) => {
     res.set("Cache-Control", "no-store");
     if (!pool) return res.status(503).json({ ok:false, error:"پایگاه دادهٔ بازیابی در دسترس نیست." });
