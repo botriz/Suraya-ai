@@ -22,6 +22,6 @@ test("repair assessment collects device, symptoms and contact details without pr
 });
 
 test("repair assessment does not activate wallet funding, card collection or automatic payment", () => {
-  assert.doesNotMatch(page, /cardNumber|cvv|bankPassword|walletTopup/);
+  assert.doesNotMatch(page, /cardNumber|cvv|bankPassword|walletTopup|walletRefresh|id="wallet"/);
   assert.match(page, /ثبت درخواست رایگان است و به معنی پذیرش سفارش، پرداخت یا تعهد تعمیر نیست/);
 });
