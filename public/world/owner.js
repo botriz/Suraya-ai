@@ -102,7 +102,13 @@ function setupAdminLayout(){
  $("oaMenu").addEventListener("click",()=>{sidebar.classList.toggle("open");overlay.classList.toggle("show",sidebar.classList.contains("open"));});
  overlay.addEventListener("click",()=>{sidebar.classList.remove("open");overlay.classList.remove("show");});
  $("oaLogout").addEventListener("click",()=>$("logout").click());
- const storage={get(k,d){try{return localStorage.getItem("suraya-owner-"+k)||d}catch{return d}},set(k,v){try{localStorage.setItem("suraya-owner-"+k,v)}catch{}}};
+ const preferenceCache={};let preferenceDb=null;
+ const storage={
+  ready:new Promise(resolve=>{if(!("indexedDB"in window)){resolve();return;}const req=indexedDB.open("suraya-owner-preferences",1);req.onupgradeneeded=()=>req.result.createObjectStore("prefs");req.onsuccess=()=>{preferenceDb=req.result;const tx=preferenceDb.transaction("prefs","readonly"),getAll=tx.objectStore("prefs").getAllKeys();getAll.onsuccess=()=>{let left=getAll.result.length;if(!left){resolve();return;}for(const key of getAll.result){const q=tx.objectStore("prefs").get(key);q.onsuccess=()=>{preferenceCache[key]=q.result;if(!--left)resolve();};q.onerror=()=>{if(!--left)resolve();};}};getAll.onerror=resolve;};req.onerror=resolve;}),
+  get(k,d){return Object.prototype.hasOwnProperty.call(preferenceCache,k)?preferenceCache[k]:d;},
+  set(k,v){preferenceCache[k]=v;if(preferenceDb){try{preferenceDb.transaction("prefs","readwrite").objectStore("prefs").put(v,k);}catch{}}},
+  remove(k){delete preferenceCache[k];if(preferenceDb){try{preferenceDb.transaction("prefs","readwrite").objectStore("prefs").delete(k);}catch{}}}
+ };
  function applyTheme(theme){document.body.classList.toggle("oa-light",theme==="light"||(theme==="system"&&matchMedia("(prefers-color-scheme: light)").matches));storage.set("theme",theme);document.querySelectorAll("[data-theme]").forEach(b=>b.classList.toggle("active",b.dataset.theme===theme));}
  applyTheme(storage.get("theme","dark"));
  document.querySelectorAll("[data-theme]").forEach(b=>b.addEventListener("click",()=>applyTheme(b.dataset.theme)));
@@ -112,7 +118,9 @@ function setupAdminLayout(){
  function setAvatar(src){["oaAvatar","oaSideAvatar"].forEach(id=>$(id).src=src||"");}
  const savedAvatar=storage.get("avatar","");if(savedAvatar)setAvatar(savedAvatar);
  $("oaAvatarFile").addEventListener("change",()=>{const file=$("oaAvatarFile").files?.[0];if(!file)return;if(!file.type.startsWith("image/")||file.size>2*1024*1024){alert("تصویر باید حداکثر ۲ مگابایت باشد.");$("oaAvatarFile").value="";return;}const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{const canvas=document.createElement("canvas");const scale=Math.min(1,512/Math.max(img.width,img.height));canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);const data=canvas.toDataURL("image/jpeg",.82);storage.set("avatar",data);setAvatar(data);};img.src=reader.result;};reader.readAsDataURL(file);});
- $("oaAvatarClear").addEventListener("click",()=>{try{localStorage.removeItem("suraya-owner-avatar")}catch{}setAvatar("");});
+ $("oaAvatarClear").addEventListener("click",()=>{storage.remove("avatar");setAvatar("");});
  $("oaNameInput").value=storage.get("name","مدیر سامانه");$("oaProfileName").textContent=$("oaNameInput").value;
  $("oaNameSave").addEventListener("click",()=>{const v=$("oaNameInput").value.trim().slice(0,40)||"مدیر سامانه";storage.set("name",v);$("oaProfileName").textContent=v;});
+ storage.ready.then(()=>{applyTheme(storage.get("theme","dark"));const savedAccent=storage.get("accent","#7c5cff");document.documentElement.style.setProperty("--oa-accent",savedAccent);$("oaAccent").value=savedAccent;const avatar=storage.get("avatar","");if(avatar)setAvatar(avatar);const displayName=storage.get("name","مدیر سامانه");$("oaNameInput").value=displayName;$("oaProfileName").textContent=displayName;});
+
 }
