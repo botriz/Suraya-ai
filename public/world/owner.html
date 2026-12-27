@@ -53,7 +53,7 @@ body:has(#workspace[hidden]) #authPanel button:focus-visible,body:has(#workspace
 <section class="panel" id="ownerRecovery" hidden>
 <h3>بازیابی امن کلید مالک</h3>
 <p class="muted">کد فقط به ایمیل یا شماره‌ای ارسال می‌شود که قبلاً در تنظیمات محرمانهٔ سرور برای مالک ثبت شده است. امکان واردکردن مقصد دلخواه وجود ندارد.</p>
-<div class="row"><select id="recoveryChannel"><option value="email">ایمیل / Gmail</option><option value="phone" disabled>شماره موبایل ایران (پس از اتصال سرویس پیامک)</option></select><button id="requestRecoveryCode" class="primary" type="button">ارسال کد تأیید</button></div>
+<div class="row"><select id="recoveryChannel"><option value="email">ایمیل / Gmail</option><option value="phone" disabled>شماره موبایل ایران (پس از اتصال سرویس پیامک)</option></select><button id="requestRecoveryCode" class="primary" type="button" disabled>ارسال کد تأیید</button></div>
 <div class="row" id="recoveryCodeRow" hidden><input id="recoveryCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="کد شش‌رقمی"><button id="verifyRecoveryCode" type="button">تأیید کد</button></div>
 <div id="recoveryResetRow" hidden><p class="muted">پس از تأیید کد، کلید تازه ساخته می‌شود و کلید قبلی دیگر معتبر نخواهد بود.</p><button id="resetOwnerKey" class="primary" type="button">ساخت کلید جدید و ابطال کلید قبلی</button></div>
 <div class="row" id="recoveredKeyRow" hidden><input id="recoveredOwnerKey" readonly aria-label="کلید امنیتی جدید مالک"><button id="copyRecoveredOwnerKey" type="button">کپی کلید</button></div>
