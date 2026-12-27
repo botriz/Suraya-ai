@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { careerSkillCredentialForActivity } from "../world/career-pathways.js";
 
 const migration = await readFile(new URL("../migrations/034_real_value_readiness_foundation.sql", import.meta.url), "utf8");
 const server = await readFile(new URL("../server.js", import.meta.url), "utf8");
@@ -64,4 +65,17 @@ test("game API returns the issued pathway record and the client labels it as non
   assert.match(api, /skillCredential:applied\.skillCredential/);
   assert.match(game, /result\.skillCredential/);
   assert.match(game, /مدرک رسمی یا مجوز حرفه‌ای نیست/);
+});
+
+test("only catalogued career-skill missions create pathway progress records", () => {
+  assert.deepEqual(careerSkillCredentialForActivity("career-city-systems-thinking"), {
+    skillKey: "systems-thinking", careerPath: "city-systems", pathwayStage: 1,
+    pathwayVersion: "suraya-career-pathways-v1"
+  });
+  assert.deepEqual(careerSkillCredentialForActivity("career-trade-business-plan"), {
+    skillKey: "business-planning", careerPath: "trade-services", pathwayStage: 4,
+    pathwayVersion: "suraya-career-pathways-v1"
+  });
+  assert.equal(careerSkillCredentialForActivity("city-explorer"), null);
+  assert.equal(careerSkillCredentialForActivity("unknown-mission"), null);
 });
