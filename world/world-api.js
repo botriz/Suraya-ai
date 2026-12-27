@@ -466,7 +466,7 @@ export function createWorldRouter({ pool, isDatabaseReady, rateLimit, env = proc
     if (!ready()) return unavailable(res);
     const verificationId = String(req.body?.verificationId || "").toLowerCase();
     const code = typeof req.body?.code === "string" ? req.body.code.trim() : "";
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(verificationId) || !/^\\d{6}$/.test(code))
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(verificationId) || !/^\d{6}$/.test(code))
       return res.status(400).json({ ok: false, error: "شناسه یا کد تأیید معتبر نیست." });
     if (!env.SURAYA_OTP_PEPPER) return res.status(503).json({ ok: false, error: "زیرساخت امن کد تأیید هنوز پیکربندی نشده است." });
     let client;
