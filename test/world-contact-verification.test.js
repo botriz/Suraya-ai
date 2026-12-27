@@ -54,7 +54,8 @@ test("verified contact migration is applied during world database initialization
 
 
 test("six-digit contact OTP validation accepts digits and rejects malformed codes", () => {
-  const match = api.match(/\\|\\|\\s*!\\/([^/]+)\\/\\.test\\(code\\)/);
+  const line = api.split("\\n").find(item => item.includes("test(code)"));
+  const match = line?.match(/!\\s*\\/([^/]+)\\/\\.test\\(code\\)/);
   assert.ok(match, "contact verification must contain an explicit six-digit code guard");
   const pattern = new RegExp(match[1]);
   assert.equal(pattern.test("123456"), true);
