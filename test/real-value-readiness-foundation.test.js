@@ -45,3 +45,15 @@ test("portrait mode shows a real landscape-orientation guide instead of an empty
   assert.match(play, /برای تجربهٔ کامل، گوشی را افقی نگه دارید/);
   assert.doesNotMatch(play, /id="portraitGate" hidden/);
 });
+
+test("career pathway claims map to bounded non-accredited skill progress records", async () => {
+  const career = await readFile(new URL("../world/career-pathways.js", import.meta.url), "utf8");
+  const governance = await readFile(new URL("../world/shahpar-game-governance.js", import.meta.url), "utf8");
+  assert.match(career, /careerSkillCredentialForActivity/);
+  assert.match(governance, /INSERT INTO world_skill_credentials/);
+  assert.match(governance, /pathwayStage/);
+  assert.match(governance, /applied\.decision\.status/);
+  assert.doesNotMatch(governance, /decision:outcome\.status/);
+  assert.match(migration, /pathway_stage SMALLINT NOT NULL CHECK \(pathway_stage BETWEEN 1 AND 5\)/);
+  assert.match(doc, /صلاحیت حرفه‌ای یا مدرک رسمی/);
+});
