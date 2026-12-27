@@ -1,5 +1,8 @@
 -- Wallet foundation: double-entry, append-only ledger.
 -- This schema does not itself authorize custody, deposits, or bank payouts.
+ALTER TABLE suraya_orders ADD COLUMN IF NOT EXISTS customer_user_id VARCHAR(160);
+CREATE INDEX IF NOT EXISTS suraya_orders_customer_user_id_idx ON suraya_orders(customer_user_id, created_at DESC);
+
 CREATE TABLE IF NOT EXISTS suraya_wallet_accounts (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   owner_type VARCHAR(16) NOT NULL CHECK (owner_type IN ('user','platform','system')),
