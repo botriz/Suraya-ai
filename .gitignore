@@ -19,3 +19,8 @@ _private/
 data/
 *.sqlite
 *.db
+
+# Local encrypted backups and temporary database dumps
+backups/
+*.dump
+*.dump.enc
