@@ -77,4 +77,3 @@ body{min-height:100dvh}
 .face-morph-control label{font-size:10px;color:#e4f0f8}
 .face-morph-control input{grid-column:1/-1;width:100%;accent-color:#7ce8d1;min-width:0}
 .face-morph-control output{font-size:9px;color:#91cfc2}
-@media(max-width:520px){.face-morph-grid{grid-template-columns:1fr}.face-morph-control{grid-template-columns:1fr auto}}
