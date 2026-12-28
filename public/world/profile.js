@@ -241,6 +241,7 @@ async function regenerateAraProfileCharacter(profile){
  const scale=2.12/Math.max(size.y,.001);visual.scale.setScalar(scale);visual.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
  avatarRoot.add(visual);
  humanModelMixer=new THREE.AnimationMixer(visual);
+ renderProfileAnimationControls(hero.animations||[]);
  const idle=hero.clip?.("idle")||hero.animations?.find(clip=>/idle/i.test(clip.name));
  if(idle){humanModelAction=humanModelMixer.clipAction(idle);humanModelAction.play();}
  if(profile.companionStyle!=="none"){
@@ -270,10 +271,52 @@ async function loadProfileHumanModel(){
   if(!response.ok)throw new Error("مدل انسانی هنوز در دسترس نیست.");
   const gltf=await loader.loadAsync("/world/assets/characters/suraya-human.glb");
   humanModelTemplate=gltf.scene;humanModelTemplate.animations=gltf.animations||[];
-  buildAvatar(currentProfile||defaults);
+  buildAvatar(currentProfile||defaults);renderProfileAnimationControls(gltf.animations||[]);
   const stageLabel=document.querySelector(".stage-label");if(stageLabel)stageLabel.textContent="مدل انسانی سه‌بعدی ثریا · پیش‌نمایش زنده";
   window.__surayaProfileCharacterStatus={status:"fallback-glb",engine:"published-glb",animations:gltf.animations?.map(clip=>clip.name)||[]};
  }catch(error){window.__surayaProfileCharacterStatus={status:"fallback-procedural",engine:"procedural"};console.warn("Profile human model unavailable; procedural preview remains active.",error);}
+}
+const profileAnimationLabels=[
+ ["idle",/idle|stand|breath/i,"ایستادن"],
+ ["walk",/walk|walking/i,"راه‌رفتن"],
+ ["run",/run|running|sprint/i,"دویدن"],
+ ["jump",/jump|leap/i,"پرش"],
+ ["wave",/wave|hello|greet/i,"سلام‌دادن"],
+ ["sit",/sit|sitting/i,"نشستن"]
+];
+function renderProfileAnimationControls(clips){
+ const panel=$("avatarAnimationPanel"),root=$("avatarAnimationButtons"),label=$("avatarAnimationStatus");
+ if(!panel||!root)return;
+ root.replaceChildren();
+ const available=Array.isArray(clips)?clips.filter(clip=>clip&&typeof clip.name==="string"):[];
+ const chosen=[];
+ for(const [key,pattern,title] of profileAnimationLabels){
+  const clip=available.find(item=>pattern.test(item.name));
+  if(clip&&!chosen.some(item=>item.name===clip.name))chosen.push({name:clip.name,title});
+ }
+ if(!chosen.length&&available.length)chosen.push({name:available[0].name,title:"حرکت اصلی"});
+ if(!chosen.length){panel.hidden=true;if(label)label.textContent="برای این مدل، حرکت جداگانه‌ای در فایل سه‌بعدی ثبت نشده است.";return;}
+ panel.hidden=false;
+ for(const item of chosen){
+  const button=document.createElement("button");button.type="button";button.className="avatar-animation-button";
+  button.textContent=item.title;button.dataset.animationName=item.name;
+  button.addEventListener("click",()=>playProfileAnimation(item.name));
+  root.append(button);
+ }
+ if(label)label.textContent=chosen.length+" حرکت واقعی از فایل مدل بارگذاری شد.";
+}
+function playProfileAnimation(name){
+ const clips=araActiveCharacter?.animations||humanModelTemplate?.animations||[];
+ const clip=clips.find(item=>item.name===name);
+ if(!clip||!humanModelMixer){status("avatarAnimationStatus","این حرکت در مدل فعلی موجود نیست.",true);return;}
+ const next=humanModelMixer.clipAction(clip);
+ if(humanModelAction&&humanModelAction!==next)humanModelAction.fadeOut(.16);
+ next.reset().fadeIn(.16).play();humanModelAction=next;
+ document.querySelectorAll(".avatar-animation-button").forEach(button=>{
+  const active=button.dataset.animationName===name;
+  button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active));
+ });
+ status("avatarAnimationStatus","حرکت «"+(document.querySelector('[data-animation-name="'+CSS.escape(name)+'"]')?.textContent||name)+"» فعال شد.");
 }
 function updateAvatar(p){if(!scene)initAvatar();if(araCharacterEnabled){regenerateAraProfileCharacter(p).catch(error=>{console.warn("Character regeneration failed.",error);araCharacterEnabled=false;status("profileStatus","مولد آنلاین موقتاً در دسترس نیست؛ پیش‌نمایش جایگزین حفظ می‌شود.",true);if(!humanModelTemplate)loadProfileHumanModel();});}else if(scene)buildAvatar(p);}
 function markDirty(){profileDirty=true;}
