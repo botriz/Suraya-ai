@@ -38,5 +38,9 @@ test("public profile exposes character appearance preferences but not private ca
   const publicShape = api.slice(start, end);
   assert.match(publicShape, /preferences:\{faceSeed:Number\(prefs\.faceSeed\?\?1\),characterGender:/);
   assert.match(publicShape, /characterAgeYears:/);
+  assert.match(publicShape, /characterEyeColor:/);
+  assert.match(publicShape, /characterSkinTint:/);
+  assert.match(publicShape, /characterFacialHair:/);
+  assert.match(publicShape, /characterAccessory:/);
   assert.doesNotMatch(publicShape, /careerInterests/);
 });
