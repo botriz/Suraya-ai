@@ -20,7 +20,7 @@ test("citizen account is a viewport-fitted app with a mobile drawer instead of a
 
 test("citizen character studio exposes only animations actually present in the loaded model",()=>{
  for(const token of ['id="avatarAnimationPanel"','id="avatarAnimationButtons"','id="avatarAnimationStatus"'])assert.ok(html.includes(token),token);
- for(const token of ["renderProfileAnimationControls(hero.animations||[])","renderProfileAnimationControls(gltf.animations||[])","humanModelMixer.clipAction(clip)","fadeIn(.16)","clip.name===name"])assert.ok(profile.includes(token),token);
+ for(const token of ["renderProfileAnimationControls(hero.animations||[])","renderProfileAnimationControls(gltf.animations||[])","humanModelMixer.clipAction(clip)","fadeIn(.16)","item.name===name"])assert.ok(profile.includes(token),token);
  assert.match(profile,/profileAnimationLabels/);
 });
 
