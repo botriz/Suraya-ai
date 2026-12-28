@@ -27,6 +27,7 @@ test("profile studio connects to authenticated profile endpoints and persists us
  assert.match(api,/characterSkinTint:/);
  assert.match(api,/characterFacialHair:/);
  assert.match(api,/characterAccessory:/);
+ assert.match(api,/characterFaceModifiers:/);
  assert.match(html,/character-advanced/);
 });
 test("profile studio uses WebGL preview and valid JavaScript syntax",()=>{
