@@ -18,7 +18,7 @@ test("advanced character appearance persists through profile editing and saved l
  for(const key of ["characterEyeColor","characterSkinTint","characterFacialHair","characterAccessory"])assert.ok(profile.includes(key),key);
  assert.ok(profile.includes("syncCharacterAppearanceFields"));
  assert.ok(profile.includes("const characterAppearanceFields="));
- assert.ok(profile.includes("characterAccessory"]"));
+ assert.ok(profile.includes("characterAccessory"));
 });
 
 test("public profile exposes only allowlisted appearance settings for the rendered avatar",()=>{
