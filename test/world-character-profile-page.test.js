@@ -23,6 +23,11 @@ test("profile studio connects to authenticated profile endpoints and persists us
  assert.match(api,/router\.get\("\/game\/profiles\/:publicId"/);
  assert.match(api,/preferences:\{faceSeed:Number\(prefs\.faceSeed\?\?1\),characterGender:/);
  assert.match(api,/characterAgeYears:/);
+ assert.match(api,/characterEyeColor:/);
+ assert.match(api,/characterSkinTint:/);
+ assert.match(api,/characterFacialHair:/);
+ assert.match(api,/characterAccessory:/);
+ assert.match(html,/character-advanced/);
 });
 test("profile studio uses WebGL preview and valid JavaScript syntax",()=>{
  assert.match(js,/new THREE\.WebGLRenderer/);
