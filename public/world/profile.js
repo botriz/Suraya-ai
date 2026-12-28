@@ -229,7 +229,7 @@ async function regenerateAraProfileCharacter(profile){
  status("profileStatus","در حال ساخت چهره و بدن اختصاصی با مدل انسانی…");
  window.__surayaProfileCharacterStatus={status:"building",engine:"ara3d"};
  const mobile=matchMedia("(max-width:700px)").matches;
- const hero=await createAraCharacter(profile,{detail:mobile?"medium":"high",animations:["idle"]});
+ const hero=await createAraCharacter(profile,{detail:mobile?"medium":"high",animations:["idle","walk","run","jump_start","jump_air","jump_land","sit_idle","talk_gestures","wave","punch_combo","kick_front","kick_roundhouse","slide_tackle","standing_tackle","vault_over","roll_forward","dodge_left","dodge_right","block"]});
  if(sequence!==araBuildSequence){hero.dispose?.();return false;}
  if(avatarRoot)scene.remove(avatarRoot);
  if(companionRoot){scene.remove(companionRoot);companionRoot=null;}
@@ -281,8 +281,16 @@ const profileAnimationLabels=[
  ["walk",/walk|walking/i,"راه‌رفتن"],
  ["run",/run|running|sprint/i,"دویدن"],
  ["jump",/jump|leap/i,"پرش"],
+ ["sit",/sit|sitting/i,"نشستن"],
  ["wave",/wave|hello|greet/i,"سلام‌دادن"],
- ["sit",/sit|sitting/i,"نشستن"]
+ ["talk",/talk|gesture/i,"گفت‌وگو"],
+ ["punch",/punch/i,"مشت"],
+ ["kick",/kick/i,"لگد"],
+ ["tackle",/tackle/i,"تکل"],
+ ["vault",/vault/i,"عبور آکروباتیک"],
+ ["roll",/roll/i,"غلت"],
+ ["dodge",/dodge_left|dodge_right/i,"جا خالی"],
+ ["block",/block/i,"دفاع"]
 ];
 function renderProfileAnimationControls(clips){
  const panel=$("avatarAnimationPanel"),root=$("avatarAnimationButtons"),label=$("avatarAnimationStatus");
@@ -310,6 +318,9 @@ function playProfileAnimation(name){
  const clip=clips.find(item=>item.name===name);
  if(!clip||!humanModelMixer){status("avatarAnimationStatus","این حرکت در مدل فعلی موجود نیست.",true);return;}
  const next=humanModelMixer.clipAction(clip);
+ const oneShot=/punch|kick|tackle|vault|roll|dodge|block|jump/i.test(name);
+ next.setLoop(oneShot?THREE.LoopOnce:THREE.LoopRepeat,oneShot?1:Infinity);
+ next.clampWhenFinished=oneShot;
  if(humanModelAction&&humanModelAction!==next)humanModelAction.fadeOut(.16);
  next.reset().fadeIn(.16).play();humanModelAction=next;
  document.querySelectorAll(".avatar-animation-button").forEach(button=>{
