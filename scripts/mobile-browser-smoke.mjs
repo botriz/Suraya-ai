@@ -2,6 +2,7 @@ import { chromium, devices } from 'playwright';
 import fs from 'node:fs/promises';
 
 const browser = await chromium.launch({ headless: true });
+try {
 const context = await browser.newContext({ ...devices['iPhone 13'], viewport: { width: 844, height: 390 }, reducedMotion: 'reduce' });
 const page = await context.newPage();
 page.setDefaultTimeout(10000);
@@ -124,6 +125,14 @@ await page.locator('#crouchToggle').tap();
 await page.locator('#jump').tap();
 await page.locator('#interact').tap();
 if (await drawer.isVisible()) await page.locator('#closeSheet').tap();
+if (!(await page.locator('#actionsMenu').isVisible())) throw new Error('Character action menu shortcut is not visible');
+await page.locator('#actionsMenu').tap();
+await page.waitForFunction(() => document.querySelector('#drawer')?.classList.contains('open'));
+if ((await page.locator('#sheetTitle').innerText()) !== 'حرکات و ژست‌های کاراکتر') throw new Error('Character action drawer did not open');
+const restAction = page.locator('[data-character-action="rest"]');
+if (!(await restAction.isVisible())) throw new Error('Rest action is missing from the character action drawer');
+if (!(await restAction.isDisabled())) throw new Error('Rest action must stay disabled when the loaded model has no verified rest clips');
+await page.locator('#closeSheet').tap();
 if (!(await page.locator('#mapBtn').isVisible())) throw new Error('Live map shortcut is not visible');
 const joyBox = await joy.boundingBox();
 const joyX = joyBox.x + joyBox.width / 2;
@@ -171,4 +180,6 @@ if (citizenDimensions.scrollWidth > citizenDimensions.width + 1) throw new Error
 await saveScreenshot(citizenPage, 'artifacts/suraya-citizen-command-mobile.png');
 if (errors.length) throw new Error('Browser errors: ' + errors.join(' | '));
 await fs.writeFile('artifacts/suraya-mobile-smoke.json', JSON.stringify({ ok: true, viewport: dimensions, canvas, touchControls: ['joystick', 'camera-look', 'drawer', 'camera-mode', 'run', 'crouch', 'jump', 'interact'], browserErrors: errors, environmentWarnings: warnings, ownerProfile: { unauthenticatedLoginVisible: true, recoveryPanelVisible: true, viewport: ownerDimensions }, citizenProfile: { secureEntryVisible: true, commandDeckVisible: true, viewport: citizenDimensions }, humanAssets: await page.evaluate(() => window.__surayaHumanAssetStatus || null) }, null, 2));
-await browser.close();
+} finally {
+  await browser.close();
+}
