@@ -14,11 +14,11 @@ test("live player requests real rest, sitting, climbing and emote clips",()=>{
 });
 
 test("rest state chains lie down to sleep and get-up, while locking movement",()=>{
- for(const token of ['actions.lieDown','actions.sleep','actions.getUp','restMode==="lyingDown"','restMode==="sleeping"','restMode==="waking"','isResting=false','const forward=isSitting||isResting?0:','const side=isSitting||isResting?0:','function startRest()','function wakeFromRest()'])assert.ok(game.includes(token),token);
+ for(const token of ['actions.lieDown','actions.sleep','actions.getUp','restMode==="lyingDown"','restMode="sleeping"','restMode==="waking"','isResting=false','const forward=isSitting||isResting?0:','const side=isSitting||isResting?0:','function startRest()','function wakeFromRest()'])assert.ok(game.includes(token),token);
 });
 
 test("mobile action drawer exposes rest and social emotes but fails closed without clips",()=>{
- for(const token of ['id="actionsMenu"','function openCharacterActions()','data-character-action="rest"','rest.disabled=','button.disabled=!controller?.actions[key]','حرکات و ژست‌های کاراکتر'])assert.ok(game.includes(token),token);
+ for(const token of ['id="actionsMenu"','function openCharacterActions()','rest.dataset.characterAction="rest"','rest.disabled=','button.disabled=!controller?.actions[key]','حرکات و ژست‌های کاراکتر'])assert.ok(game.includes(token),token);
  for(const token of ["#actionsMenu","data-character-action=\"rest\"","restAction.isDisabled()"])assert.ok(smoke.includes(token),token);
 });
 
