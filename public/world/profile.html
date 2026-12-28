@@ -24,6 +24,7 @@ a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit}.
 <div class="layout">
 <aside class="sidebar">
 <button class="navitem active" data-tab="overview"><span class="navicon">◈</span>نمای کلی</button>
+<button class="navitem" data-tab="wallet"><span class="navicon">◉</span>کیف پول آنا</button>
 <button class="navitem" data-tab="character"><span class="navicon">♙</span>شخصیت و ظاهر</button>
 <button class="navitem" data-tab="loadouts"><span class="navicon">◈</span>چیدمان‌های شخصیت</button>
 <button class="navitem" data-tab="achievements"><span class="navicon">✦</span>افتخارات و مسیر رشد</button>
@@ -47,15 +48,35 @@ a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit}.
   <a class="citizen-action primary" href="/world/play.html"><span>🌆</span><b>ورود به شهر زنده</b><small>ادامهٔ تجربهٔ سه‌بعدی</small></a>
   <a class="citizen-action" href="/world/activities.html"><span>🧭</span><b>مأموریت‌ها</b><small>فعالیت و پیشرفت من</small></a>
   <button class="citizen-action" type="button" data-open-tab="character"><span>♙</span><b>استودیوی شخصیت</b><small>ظاهر و هویت کاراکتر</small></button>
+  <button class="citizen-action" type="button" data-open-tab="wallet"><span>◉</span><b>کیف پول آنا</b><small>موجودی و سوابق مجازی</small></button>
   <button class="citizen-action" type="button" data-open-tab="pathways"><span>✦</span><b>مسیر مهارت‌ها</b><small>رشد و دفترچهٔ مهارتی</small></button>
   <a class="citizen-action" href="/world/tabriz-atlas.html"><span>🗺️</span><b>نقشهٔ جهان</b><small>کاوش شهر و نواحی</small></a>
   <button class="citizen-action" type="button" data-open-tab="privacy"><span>⚙</span><b>کنترل حریم خصوصی</b><small>تنظیمات حساب و نمایش</small></button>
  </div>
 </section>
 <section class="section active" id="tab-overview"><div class="two"><article class="panel"><h2>مسیر پیشرفت</h2><p id="progressText">برای مشاهدهٔ مسیر رشد، وارد حساب شهروندی شوید.</p><div style="height:8px;background:#24394c;border-radius:20px;overflow:hidden"><div id="progressBar" style="height:100%;width:0;background:linear-gradient(90deg,#7ce8d1,#8eb6ff);border-radius:20px"></div></div><p id="progressNext">پیشرفت بعدی در انتظار ورود است.</p></article><article class="panel"><h2>خلاصهٔ فعالیت</h2><div class="cards"><div class="mini-card"><b id="summaryPending">—</b><small>در انتظار بررسی</small></div><div class="mini-card"><b id="summaryBuilds">—</b><small>سازه‌های شخصی</small></div><div class="mini-card"><b id="summaryRole">—</b><small>نقش فعلی</small></div></div><p>امتیازهای تجربه فقط برای پیشرفت در بازی هستند و ارزش مالی یا قابلیت انتقال ندارند.</p></article></div></section>
+<section class="section" id="tab-wallet">
+ <article class="panel wallet-overview">
+  <div><small>کیف پول مجازی شهروند</small><h2>آنا · ANA</h2><strong id="walletBalance">— آنا</strong><p id="walletStatus" aria-live="polite">برای مشاهدهٔ موجودی، وارد حساب شهروندی شوید.</p></div>
+  <div class="wallet-facts"><span id="walletAccountState">وضعیت حساب: —</span><span id="walletLedgerCount">تعداد ثبت‌ها: —</span><b>فاقد ارزش مالی · غیرقابل برداشت</b><button class="btn" type="button" id="walletReload">به‌روزرسانی</button></div>
+ </article>
+ <div class="two wallet-columns">
+  <article class="panel"><h2>انتقال آنا به شهروند دیگر</h2><p>انتقال فقط بین حساب‌های احرازشدهٔ ثریا انجام می‌شود و به موجودی کافی نیاز دارد.</p>
+   <div class="field"><label for="walletRecipient">شناسهٔ عمومی دریافت‌کننده</label><input id="walletRecipient" maxlength="100" autocomplete="off" placeholder="شناسهٔ عمومی شهروند"></div>
+   <div class="field"><label for="walletAmount">مقدار آنا</label><input id="walletAmount" type="number" min="1" max="1000000" step="1" inputmode="numeric" placeholder="مثلاً ۱۰"></div>
+   <div class="field"><label for="walletMemo">یادداشت (اختیاری)</label><input id="walletMemo" maxlength="140" placeholder="توضیح کوتاه انتقال"></div>
+   <button class="btn primary" type="button" id="walletTransfer" disabled>انتقال آنا</button><div class="status" id="walletTransferStatus" aria-live="polite"></div>
+  </article>
+  <article class="panel"><h2>تاریخچهٔ کیف پول</h2><div id="walletHistory" class="wallet-history"><p class="muted">پس از ورود، سوابق نمایش داده می‌شود.</p></div></article>
+ </div>
+ <div class="notice">آنا در این نسخه فقط واحد مجازی داخل جهان ثریا است. واریز ریالی، برداشت، تبدیل به رمزارز، خریدوفروش و صدور پاداش مالی فعال نیستند. هیچ مبلغ واقعی از این صفحه جابه‌جا نمی‌شود.</div>
+</section>
 <section class="section" id="tab-character"><article class="panel"><h2>استودیوی شخصیت</h2><p>پیش‌نمایش سمت چپ هم‌زمان با تغییر گزینه‌ها به‌روز می‌شود. در این نسخه، ظاهرها از مدل انسانی سه‌بعدی به‌همراه تنظیمات ظاهری؛ گزینه‌های انتخابی شما ذخیره می‌شوند.</p><div class="two">
 <div class="field"><label for="displayName">نام کاراکتر</label><input id="displayName" maxlength="40" minlength="2" placeholder="نام نمایشی"></div>
 <div class="field"><label for="avatarStyle">هویت ظاهری / سبک شخصیت</label><select id="avatarStyle"><option value="traveler">کاوشگر</option><option value="artisan">هنرمند و صنعتگر</option><option value="guardian">نگهبان</option><option value="scholar">پژوهشگر</option><option value="ranger">طبیعت‌گرد</option><option value="engineer">مهندس</option></select></div>
+<div class="field"><label for="characterGender">جنسیت ظاهری کاراکتر</label><select id="characterGender"><option value="1">مردانه</option><option value="0">زنانه</option></select></div>
+<div class="field"><label for="characterAgeYears">سن ظاهری کاراکتر</label><select id="characterAgeYears"><option value="18">۱۸ سال</option><option value="25" selected>۲۵ سال</option><option value="35">۳۵ سال</option><option value="45">۴۵ سال</option><option value="55">۵۵ سال</option><option value="65">۶۵ سال</option><option value="75">۷۵ سال</option><option value="85">۸۵ سال</option></select></div>
+<div class="notice">این دو گزینه فقط ظاهر شخصیت مجازی را تعیین می‌کنند و جنسیت یا سن واقعی مخاطب را ثبت نمی‌کنند.</div>
 <div class="field"><label for="bodyStyle">ساختار اندامی</label><select id="bodyStyle"><option value="athletic">ورزیده</option><option value="slim">ظریف</option><option value="strong">تنومند</option><option value="average">متوسط</option></select></div>
 <div class="field"><label for="hairStyle">مدل مو</label><select id="hairStyle"><option value="short">کوتاه</option><option value="long">بلند</option><option value="curly">فر</option><option value="tied">بسته</option><option value="shaved">تراشیده</option></select></div>
 <div class="field"><label for="hairColor">رنگ مو</label><select id="hairColor"><option value="#d7dce7">نقره‌ای</option><option value="#111827">مشکی</option><option value="#6c3e32">قهوه‌ای</option><option value="#f0c66c">طلایی</option></select></div>

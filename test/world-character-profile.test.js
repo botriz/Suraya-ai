@@ -42,3 +42,12 @@ test("profile rejects unsafe or unknown showcase preferences",()=>{
  assert.throws(()=>validateCharacterProfile({displayName:"آوا",preferences:{preferredTeamRole:"admin"}}));
  assert.throws(()=>validateCharacterProfile({displayName:"آوا",preferences:{playstyle:"unknown"}}));
 });
+
+test("character presentation preferences are bounded and independent of citizen identity",()=>{
+ const value=validateCharacterProfile({displayName:"آوا",preferences:{characterGender:0,characterAgeYears:42}});
+ assert.equal(value.preferences.characterGender,0);
+ assert.equal(value.preferences.characterAgeYears,42);
+ assert.throws(()=>validateCharacterProfile({displayName:"آوا",preferences:{characterGender:2}}));
+ assert.throws(()=>validateCharacterProfile({displayName:"آوا",preferences:{characterAgeYears:17}}));
+ assert.throws(()=>validateCharacterProfile({displayName:"آوا",preferences:{characterAgeYears:91}}));
+});

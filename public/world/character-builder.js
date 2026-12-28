@@ -14,8 +14,11 @@ export function createAraCharacterInput(profile={}){
  const displayName=value(profile,"displayName","display_name","Suraya Citizen");
  const prefs=profile.preferences||profile.profile_preferences||{};
  const body=bodyFor(bodyStyle);
- const params={name:displayName,ageYears:27,muscle:body.muscle,weight:body.weight,hair:hairFor(hairStyle),hairTint:hairColor,hairColor,outfitTint:outfitColor,outfitPattern:"solid",skin:"auto",eyes:"darkbrown",expression:"neutral",faceBones:true,faceShapes:true,speechShapes:true,rig:"game",animations:true,weapon:"none",carry:"none"};
- const outfit=outfitFor(outfitStyle);if(outfit)params.outfit=outfit;
+ const gender=Number(prefs.characterGender??1)===0?0:1;
+ const requestedAge=Number(prefs.characterAgeYears??25);
+ const ageYears=Number.isInteger(requestedAge)&&requestedAge>=18&&requestedAge<=90?requestedAge:25;
+ const params={name:displayName,gender,ageYears,muscle:body.muscle,weight:body.weight,hair:hairFor(hairStyle),hairTint:hairColor,hairColor,outfitTint:outfitColor,outfitPattern:"solid",skin:"auto",eyes:"darkbrown",expression:"neutral",faceBones:true,faceShapes:true,speechShapes:true,rig:"game",animations:true,weapon:"none",carry:"none"};
+ const outfit=gender===1?outfitFor(outfitStyle):null;if(outfit)params.outfit=outfit;
  const input={kind:"ara-character",version:1,preset:presetFor(avatarStyle),newFace:Math.max(0,Math.min(1000000000,Number(prefs.faceSeed??1)||1)),params};
  return input;
 }
