@@ -10,6 +10,7 @@ let currentProfile = null;
 let renderer = null, scene = null, camera = null, avatarRoot = null, companionRoot = null;
 let humanModelTemplate=null,humanModelMixer=null,humanModelAction=null,araCharacterEnabled=false,araActiveCharacter=null,araBuildSequence=0,profileYaw=0,profileDragging=false,profileLastX=0;
 let profileDirty = false;
+let profileIdleAnimationName=null;
 const defaults = {
  displayName:"شهروند ثریا",biography:"",avatarStyle:"traveler",bodyStyle:"athletic",hairStyle:"short",
  hairColor:"#d7dce7",outfitStyle:"explorer",outfitColor:"#172b43",accentColor:"#77e6d1",
@@ -241,7 +242,7 @@ async function regenerateAraProfileCharacter(profile){
  const scale=2.12/Math.max(size.y,.001);visual.scale.setScalar(scale);visual.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
  avatarRoot.add(visual);
  humanModelMixer=new THREE.AnimationMixer(visual);
- renderProfileAnimationControls(hero.animations||[]);
+ bindProfileAnimationReturn(hero.animations||[]);renderProfileAnimationControls(hero.animations||[]);
  const idle=hero.clip?.("idle")||hero.animations?.find(clip=>/idle/i.test(clip.name));
  if(idle){humanModelAction=humanModelMixer.clipAction(idle);humanModelAction.play();}
  if(profile.companionStyle!=="none"){
@@ -271,7 +272,7 @@ async function loadProfileHumanModel(){
   if(!response.ok)throw new Error("مدل انسانی هنوز در دسترس نیست.");
   const gltf=await loader.loadAsync("/world/assets/characters/suraya-human.glb");
   humanModelTemplate=gltf.scene;humanModelTemplate.animations=gltf.animations||[];
-  buildAvatar(currentProfile||defaults);renderProfileAnimationControls(gltf.animations||[]);
+  buildAvatar(currentProfile||defaults);bindProfileAnimationReturn(gltf.animations||[]);renderProfileAnimationControls(gltf.animations||[]);
   const stageLabel=document.querySelector(".stage-label");if(stageLabel)stageLabel.textContent="مدل انسانی سه‌بعدی ثریا · پیش‌نمایش زنده";
   window.__surayaProfileCharacterStatus={status:"fallback-glb",engine:"published-glb",animations:gltf.animations?.map(clip=>clip.name)||[]};
  }catch(error){window.__surayaProfileCharacterStatus={status:"fallback-procedural",engine:"procedural"};console.warn("Profile human model unavailable; procedural preview remains active.",error);}
@@ -292,6 +293,15 @@ const profileAnimationLabels=[
  ["dodge",/dodge_left|dodge_right/i,"جا خالی"],
  ["block",/block/i,"دفاع"]
 ];
+function bindProfileAnimationReturn(clips){
+ profileIdleAnimationName=(clips||[]).find(clip=>/idle/i.test(String(clip.name||"")))?.name||null;
+ const boundMixer=humanModelMixer;
+ if(!boundMixer||!profileIdleAnimationName)return;
+ boundMixer.addEventListener("finished",event=>{
+  if(boundMixer!==humanModelMixer||event.action!==humanModelAction)return;
+  if(/punch|kick|tackle|vault|roll|dodge|block|jump/i.test(event.action.getClip().name))playProfileAnimation(profileIdleAnimationName);
+ });
+}
 function renderProfileAnimationControls(clips){
  const panel=$("avatarAnimationPanel"),root=$("avatarAnimationButtons"),label=$("avatarAnimationStatus");
  if(!panel||!root)return;
