@@ -60,3 +60,9 @@ body{min-height:100dvh}
 .wallet-entry .outgoing{color:#ffb5a6}
 .wallet-empty{font-size:12px;color:var(--muted)}
 @media(max-width:850px){.wallet-overview{align-items:flex-start;flex-direction:column}.wallet-facts{grid-template-columns:1fr 1fr;width:100%}.wallet-facts .btn{grid-column:1/-1}}
+
+.character-advanced{grid-column:1/-1;min-width:0;border:1px solid #b8e9e633;border-radius:12px;padding:9px;background:#ffffff06}
+.character-advanced>summary{cursor:pointer;list-style:none;color:#b9f4e7;font-weight:800;font-size:11px;padding:3px 1px}
+.character-advanced>summary::-webkit-details-marker{display:none}
+.character-advanced[open]>.two{margin-top:10px}
+.character-advanced-note{font-size:9px;line-height:1.8;margin:6px 2px 0;color:#9eb6c5}
