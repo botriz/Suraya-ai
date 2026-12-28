@@ -29,13 +29,16 @@ export function createAnaWalletRouter({ pool, isDatabaseReady, rateLimit }) {
   }
 
   async function ensureAccount(client, citizenId) {
-    const result = await client.query(
+    await client.query(
       `INSERT INTO world_wallet_accounts(citizen_id,asset_code)
-       VALUES($1,'ANA')
-       ON CONFLICT(citizen_id,asset_code) DO UPDATE SET citizen_id=EXCLUDED.citizen_id
-       RETURNING wallet_account_id,account_status`,
+       VALUES($1,'ANA') ON CONFLICT(citizen_id,asset_code) DO NOTHING`,
       [citizenId]
     );
+    const result = await client.query(
+      "SELECT wallet_account_id,account_status FROM world_wallet_accounts WHERE citizen_id=$1 AND asset_code='ANA' LIMIT 1",
+      [citizenId]
+    );
+    if (!result.rowCount) throw new Error("ANA_WALLET_ACCOUNT_CREATE_FAILED");
     return result.rows[0];
   }
 
@@ -162,14 +165,14 @@ export function createAnaWalletRouter({ pool, isDatabaseReady, rateLimit }) {
       }
 
       const prior = await client.query(
-        `SELECT transaction_id,amount_ana::text,created_at
+        `SELECT transaction_id,amount_ana::text,to_account_id,created_at
            FROM world_wallet_transactions
           WHERE from_account_id=$1 AND idempotency_key=$2 LIMIT 1`,
         [senderAccount.wallet_account_id, idempotencyKey]
       );
       if (prior.rowCount) {
         const priorTx = prior.rows[0];
-        if (Number(priorTx.amount_ana) !== amount) {
+        if (Number(priorTx.amount_ana) !== amount || priorTx.to_account_id !== recipientAccount.wallet_account_id) {
           await client.query("ROLLBACK");
           return res.status(409).json({ ok: false, error: "این کلید یکتا قبلاً برای مقدار دیگری استفاده شده است." });
         }
