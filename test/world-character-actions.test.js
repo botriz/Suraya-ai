@@ -18,7 +18,7 @@ test("rest state chains lie down to sleep and get-up, while locking movement",()
 });
 
 test("mobile action drawer exposes rest and social emotes but fails closed without clips",()=>{
- for(const token of ['id="actionsMenu"','function openCharacterActions()','rest.dataset.characterAction="rest"','rest.disabled=','button.disabled=!controller?.actions[key]','حرکات و ژست‌های کاراکتر'])assert.ok(game.includes(token),token);
+ for(const token of ['id="actionsMenu"','function openCharacterActions()','rest.dataset.characterAction="rest"','rest.disabled=isSitting||(isResting?!controller?.actions.getUp:!restAvailable)','button.disabled=isSitting||isResting||!controller?.actions[key]','حرکات و ژست‌های کاراکتر'])assert.ok(game.includes(token),token);
  for(const token of ["#actionsMenu","data-character-action=\"rest\"","restAction.isDisabled()"])assert.ok(smoke.includes(token),token);
 });
 
