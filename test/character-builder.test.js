@@ -41,3 +41,9 @@ test("female character presentation suppresses facial hair while retaining compa
  assert.equal(input.params.outfit,"female_sportsuit01");
  assert.deepEqual(input.params.accessories,["goggles"]);
 });
+
+test("Ara character builder applies bounded face modifiers",()=>{
+ const modifiers={"eyes/eye-scale":0.4,"nose/nose-scale-horiz":-0.2,"chin/chin-width":0.1,"chin/chin-prominent":0,"cheek/cheek-bones":-0.5,"mouth/mouth-scale-horiz":0.25};
+ const input=createAraCharacterInput({preferences:{characterFaceModifiers:modifiers}});
+ assert.deepEqual(input.params.modifiers,modifiers);
+});
