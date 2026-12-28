@@ -69,7 +69,7 @@ test("ANA wallet schema is append-only, double-entry and has no mint or cash-out
     "world_wallet_transactions", "UNIQUE (from_account_id, idempotency_key)",
     "world_wallet_entries", "world_wallet_reject_ledger_mutation",
     "world_wallet_assert_balanced_transaction", "DEFERRABLE INITIALLY DEFERRED",
-    "entry_count <> 2 OR net_amount <> 0", "035_ana_wallet_ledger_foundation"
+    "entry_count <> 2 OR net_amount <> 0 OR from_entry_count <> 1 OR to_entry_count <> 1", "world_wallet_transactions_balance_check", "035_ana_wallet_ledger_foundation"
   ]) assert.ok(migration.includes(token), "Missing ledger safeguard: " + token);
   assert.match(api, /resolveGameSession|sessionFor/);
   assert.match(api, /Idempotency-Key|idempotency-key/);
