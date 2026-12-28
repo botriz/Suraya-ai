@@ -126,7 +126,7 @@ function setupAdminLayout(){
  sidebar.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>activate(b.dataset.page)));
  $("oaMenu").addEventListener("click",()=>{const open=sidebar.classList.toggle("open");overlay.classList.toggle("show",open);$("oaMenu").setAttribute("aria-expanded",String(open));});
  document.addEventListener("keydown",event=>{if(event.key==="Escape"){sidebar.classList.remove("open");overlay.classList.remove("show");$("oaMenu").setAttribute("aria-expanded","false");}});
- overlay.addEventListener("click",()=>{sidebar.classList.remove("open");overlay.classList.remove("show");});
+ overlay.addEventListener("click",()=>{sidebar.classList.remove("open");overlay.classList.remove("show");$("oaMenu").setAttribute("aria-expanded","false");});
  $("oaLogout").addEventListener("click",()=>$("logout").click());
  const preferenceCache={};let preferenceDb=null;
  const storage={
