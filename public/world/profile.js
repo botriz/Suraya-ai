@@ -423,11 +423,13 @@ async function loadWallet(){
   const [summary,history]=await Promise.all([get("/wallet"),get("/wallet/history?limit=20")]);
   const wallet=summary.wallet||{};
   const balance=BigInt(wallet.balanceAna||"0");
+  const virtualOnly=wallet.assetCode==="ANA"&&wallet.financialValue===false&&wallet.redeemable===false;
+  if(!virtualOnly)throw Error("مشخصات ایمن کیف پول آنا تأیید نشد؛ انتقال غیرفعال ماند.");
   $("walletBalance").textContent=new Intl.NumberFormat("fa-IR").format(Number(balance))+" آنا";
   $("walletStatus").textContent=summary.notice||"کیف پول مجازی آماده است.";
   $("walletAccountState").textContent="وضعیت حساب: "+(wallet.accountStatus==="active"?"فعال":"غیرفعال");
   $("walletLedgerCount").textContent="تعداد ثبت‌ها: "+new Intl.NumberFormat("fa-IR").format(wallet.ledgerEntries||0);
-  const transfer=$("walletTransfer");if(transfer)transfer.disabled=balance<1n||wallet.accountStatus!=="active";
+  const transfer=$("walletTransfer");if(transfer)transfer.disabled=balance<1n||wallet.accountStatus!=="active"||!virtualOnly;
   if(balance===0n)status("walletTransferStatus","موجودی فعلی صفر است؛ صدور پاداش آنا هنوز فعال نشده است.");
   renderWalletHistory(history.entries||[]);
  }catch(error){
