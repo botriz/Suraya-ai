@@ -42,5 +42,6 @@ test("public profile exposes character appearance preferences but not private ca
   assert.match(publicShape, /characterSkinTint:/);
   assert.match(publicShape, /characterFacialHair:/);
   assert.match(publicShape, /characterAccessory:/);
+  assert.match(publicShape, /characterFaceModifiers:/);
   assert.doesNotMatch(publicShape, /careerInterests/);
 });
