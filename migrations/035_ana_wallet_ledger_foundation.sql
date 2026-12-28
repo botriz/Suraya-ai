@@ -58,7 +58,7 @@ BEFORE UPDATE OR DELETE ON world_wallet_transactions
 FOR EACH ROW EXECUTE FUNCTION world_wallet_reject_ledger_mutation();
 
 CREATE OR REPLACE FUNCTION world_wallet_assert_balanced_transaction()
-RETURNS TRIGGER LANGUAGE plpgsql AS $
+RETURNS TRIGGER LANGUAGE plpgsql AS $$
 DECLARE
   entry_count INTEGER;
   net_amount NUMERIC;
@@ -81,7 +81,7 @@ BEGIN
   END IF;
   RETURN NULL;
 END;
-$;
+$$;
 
 DROP TRIGGER IF EXISTS world_wallet_entries_balance_check ON world_wallet_entries;
 CREATE CONSTRAINT TRIGGER world_wallet_entries_balance_check
