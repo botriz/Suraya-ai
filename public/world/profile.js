@@ -323,26 +323,28 @@ function bindProfileAnimationReturn(clips){
   else if(/punch|kick|tackle|vault|roll|dodge|block|jump|stand_up|get_up|ledge_climb|clap|thumbs_up|bow/i.test(name))playProfileAnimation(profileIdleAnimationName);
  });
 }
+const profileAnimationGroups={idle:"حرکت پایه",walk:"حرکت پایه",run:"حرکت پایه",jump:"حرکت پایه",sitDown:"استراحت",sit:"استراحت",standUp:"استراحت",lieDown:"استراحت",sleep:"استراحت",getUp:"استراحت",climbUp:"صعود و پارکور",climbDown:"صعود و پارکور",ledgeHang:"صعود و پارکور",ledgeClimb:"صعود و پارکور",wave:"تعامل اجتماعی",talk:"تعامل اجتماعی",cheer:"تعامل اجتماعی",laugh:"تعامل اجتماعی",clap:"تعامل اجتماعی",dance:"تعامل اجتماعی",thumbsUp:"تعامل اجتماعی",bow:"تعامل اجتماعی",punch:"مبارزه و دفاع",kick:"مبارزه و دفاع",tackle:"مبارزه و دفاع",vault:"مبارزه و دفاع",roll:"مبارزه و دفاع",dodge:"مبارزه و دفاع",block:"مبارزه و دفاع"};
 function renderProfileAnimationControls(clips){
- const panel=$("avatarAnimationPanel"),root=$("avatarAnimationButtons"),label=$("avatarAnimationStatus");
- if(!panel||!root)return;
- root.replaceChildren();
+ const panel=$("avatarAnimationPanel"),select=$("avatarAnimationSelect"),play=$("avatarAnimationPlay"),label=$("avatarAnimationStatus");
+ if(!panel||!select||!play)return;
+ select.replaceChildren();
  const available=Array.isArray(clips)?clips.filter(clip=>clip&&typeof clip.name==="string"):[];
- const chosen=[];
+ const chosen=[],groups=new Map();
  for(const [key,pattern,title] of profileAnimationLabels){
   const clip=available.find(item=>pattern.test(item.name));
-  if(clip&&!chosen.some(item=>item.name===clip.name))chosen.push({name:clip.name,title});
+  if(!clip||chosen.some(item=>item.name===clip.name))continue;
+  const category=profileAnimationGroups[key]||"حرکت‌ها";
+  let group=groups.get(category);
+  if(!group){group=document.createElement("optgroup");group.label=category;groups.set(category,group);select.append(group);}
+  const option=document.createElement("option");option.value=clip.name;option.textContent=title;group.append(option);
+  chosen.push({name:clip.name,title});
  }
- if(!chosen.length&&available.length)chosen.push({name:available[0].name,title:"حرکت اصلی"});
+ if(!chosen.length&&available.length){const option=document.createElement("option");option.value=available[0].name;option.textContent="حرکت اصلی";select.append(option);chosen.push({name:option.value,title:option.textContent});}
  if(!chosen.length){panel.hidden=true;if(label)label.textContent="برای این مدل، حرکت جداگانه‌ای در فایل سه‌بعدی ثبت نشده است.";return;}
  panel.hidden=false;
- for(const item of chosen){
-  const button=document.createElement("button");button.type="button";button.className="avatar-animation-button";
-  button.textContent=item.title;button.dataset.animationName=item.name;
-  button.addEventListener("click",()=>playProfileAnimation(item.name));
-  root.append(button);
- }
- if(label)label.textContent=chosen.length+" حرکت واقعی از فایل مدل بارگذاری شد.";
+ select.value=profileIdleAnimationName&&chosen.some(item=>item.name===profileIdleAnimationName)?profileIdleAnimationName:chosen[0].name;
+ play.onclick=()=>playProfileAnimation(select.value);
+ if(label)label.textContent=chosen.length+" حرکت واقعی در دسته‌بندی‌های حرکتی بارگذاری شد.";
 }
 function playProfileAnimation(name){
  const clips=araActiveCharacter?.animations||humanModelTemplate?.animations||[];
@@ -354,11 +356,9 @@ function playProfileAnimation(name){
  next.clampWhenFinished=oneShot;
  if(humanModelAction&&humanModelAction!==next)humanModelAction.fadeOut(.16);
  next.reset().fadeIn(.16).play();humanModelAction=next;
- document.querySelectorAll(".avatar-animation-button").forEach(button=>{
-  const active=button.dataset.animationName===name;
-  button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active));
- });
- status("avatarAnimationStatus","حرکت «"+(document.querySelector('[data-animation-name="'+CSS.escape(name)+'"]')?.textContent||name)+"» فعال شد.");
+ const select=$("avatarAnimationSelect"),label=select?.selectedOptions?.[0]?.textContent||name;
+ if(select&&[...select.options].some(option=>option.value===name))select.value=name;
+ status("avatarAnimationStatus","حرکت «"+label+"» فعال شد.");
 }
 function updateAvatar(p){if(!scene)initAvatar();if(araCharacterEnabled){regenerateAraProfileCharacter(p).catch(error=>{console.warn("Character regeneration failed.",error);araCharacterEnabled=false;status("profileStatus","مولد آنلاین موقتاً در دسترس نیست؛ پیش‌نمایش جایگزین حفظ می‌شود.",true);if(!humanModelTemplate)loadProfileHumanModel();});}else if(scene)buildAvatar(p);}
 function markDirty(){profileDirty=true;}
