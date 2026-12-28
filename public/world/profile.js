@@ -419,6 +419,7 @@ function renderWalletHistory(entries){
 async function loadWallet(){
  if(!$("walletBalance"))return;
  const reload=$("walletReload");if(reload)reload.disabled=true;
+ const transferControl=$("walletTransfer");if(transferControl)transferControl.disabled=true;
  try{
   const [summary,history]=await Promise.all([get("/wallet"),get("/wallet/history?limit=20")]);
   const wallet=summary.wallet||{};
