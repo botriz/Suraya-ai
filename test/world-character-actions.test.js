@@ -23,7 +23,7 @@ test("mobile action drawer exposes rest and social emotes but fails closed witho
 });
 
 test("profile studio previews rest and climbing animations from the loaded model",()=>{
- for(const token of ['["lieDown",/lie_down/i','["sleep",/sleep/i','["climbUp",/climb_ladder_up/i','["climbDown",/climb_ladder_down/i','["ledgeHang",/ledge_hang/i','["ledgeClimb",/ledge_climb_up/i','profileSleepAnimationName'])assert.ok(profile.includes(token),token);
+ for(const token of ['["lieDown",/lie_down/i','["sleep",/sleep/i','["climbUp",/climb_ladder_up/i','["climbDown",/climb_ladder_down/i','["ledgeHang",/ledge_hang/i','["ledgeClimb",/ledge_climb_up/i','profileSleepAnimationName','avatarAnimationSelect','profileAnimationGroups','avatarAnimationPlay'])assert.ok(profile.includes(token),token);
 });
 
 test("character generator is pinned and third-party credits are documented",()=>{
