@@ -68,3 +68,13 @@ body{min-height:100dvh}
 .character-advanced-note{font-size:9px;line-height:1.8;margin:6px 2px 0;color:#9eb6c5}
 
 #facialHairField[hidden]{display:none!important}
+
+.face-morph-controls{grid-column:1/-1;border-top:1px solid #b8e9e633;padding-top:10px;min-width:0}
+.face-morph-controls h4{font-size:11px;color:#b9f4e7;margin:0 0 4px}
+.face-morph-controls>p{font-size:9px;color:#9eb6c5;margin:0 0 8px}
+.face-morph-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.face-morph-control{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 8px;min-width:0}
+.face-morph-control label{font-size:10px;color:#e4f0f8}
+.face-morph-control input{grid-column:1/-1;width:100%;accent-color:#7ce8d1;min-width:0}
+.face-morph-control output{font-size:9px;color:#91cfc2}
+@media(max-width:520px){.face-morph-grid{grid-template-columns:1fr}.face-morph-control{grid-template-columns:1fr auto}}
