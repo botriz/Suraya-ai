@@ -15,7 +15,7 @@ const defaults = {
  displayName:"شهروند ثریا",biography:"",avatarStyle:"traveler",bodyStyle:"athletic",hairStyle:"short",
  hairColor:"#d7dce7",outfitStyle:"explorer",outfitColor:"#172b43",accentColor:"#77e6d1",
  companionStyle:"none",bannerStyle:"aurora",profileVisibility:"private",
- preferences:{showAchievements:true,showActivity:false,showBusiness:false,reducedMotion:false,soundEffects:false}
+ preferences:{showAchievements:true,showActivity:false,showBusiness:false,reducedMotion:false,soundEffects:false,characterGender:1,characterAgeYears:25}
 };
 const b64 = b => { let s=""; for(const x of new Uint8Array(b)) s+=String.fromCharCode(x); return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,""); };
 const un64 = s => { const x=s.replace(/-/g,"+").replace(/_/g,"/"); return Uint8Array.from(atob(x+"=".repeat((4-x.length%4)%4)),c=>c.charCodeAt(0)); };
@@ -66,13 +66,13 @@ async function establishSession(password){
 const fields=["displayName","biography","avatarStyle","bodyStyle","hairStyle","hairColor","outfitStyle","outfitColor","accentColor","companionStyle","bannerStyle","profileVisibility"];
 function readForm(){
  const value={};for(const key of fields)value[key]=$(key).value;
- value.preferences={showAchievements:$("showAchievements").checked,showActivity:$("showActivity").checked,showBusiness:$("showBusiness").checked,reducedMotion:$("reducedMotion").checked,soundEffects:$("soundEffects").checked,faceSeed:Number(currentProfile?.preferences?.faceSeed??1),careerInterests:[...document.querySelectorAll("[data-career-interest]:checked")].map(input=>input.dataset.careerInterest),profileMotto:$("profileMotto")?.value||"",featuredScenario:$("featuredScenario")?.value||"exploration",preferredTeamRole:$("preferredTeamRole")?.value||"scout",playstyle:$("playstyle")?.value||"balanced"};
+ value.preferences={showAchievements:$("showAchievements").checked,showActivity:$("showActivity").checked,showBusiness:$("showBusiness").checked,reducedMotion:$("reducedMotion").checked,soundEffects:$("soundEffects").checked,characterGender:Number($("characterGender")?.value??1),characterAgeYears:Number($("characterAgeYears")?.value??25),faceSeed:Number(currentProfile?.preferences?.faceSeed??1),careerInterests:[...document.querySelectorAll("[data-career-interest]:checked")].map(input=>input.dataset.careerInterest),profileMotto:$("profileMotto")?.value||"",featuredScenario:$("featuredScenario")?.value||"exploration",preferredTeamRole:$("preferredTeamRole")?.value||"scout",playstyle:$("playstyle")?.value||"balanced"};
  return value;
 }
 function fillForm(p){
  for(const key of fields)if($(key))$(key).value=p[key]??defaults[key];
  const prefs=p.profile_preferences||p.preferences||defaults.preferences;
- for(const key of Object.keys(defaults.preferences))$(key).checked=Boolean(prefs[key]??defaults.preferences[key]);
+ for(const key of ["showAchievements","showActivity","showBusiness","reducedMotion","soundEffects"])$(key).checked=Boolean(prefs[key]??defaults.preferences[key]);if($("characterGender"))$("characterGender").value=String(prefs.characterGender??defaults.preferences.characterGender);if($("characterAgeYears"))$("characterAgeYears").value=String(prefs.characterAgeYears??defaults.preferences.characterAgeYears);
  const interests=new Set(Array.isArray(prefs.careerInterests)?prefs.careerInterests:[]);document.querySelectorAll("[data-career-interest]").forEach(input=>input.checked=interests.has(input.dataset.careerInterest));if($("profileMotto"))$("profileMotto").value=prefs.profileMotto||"";if($("featuredScenario"))$("featuredScenario").value=prefs.featuredScenario||"exploration";if($("preferredTeamRole"))$("preferredTeamRole").value=prefs.preferredTeamRole||"scout";if($("playstyle"))$("playstyle").value=prefs.playstyle||"balanced";updateShowcasePreview();updateCareerPathStatus();
 }
 function normalizeProfile(p){
@@ -341,7 +341,7 @@ function playProfileAnimation(name){
 }
 function updateAvatar(p){if(!scene)initAvatar();if(araCharacterEnabled){regenerateAraProfileCharacter(p).catch(error=>{console.warn("Character regeneration failed.",error);araCharacterEnabled=false;status("profileStatus","مولد آنلاین موقتاً در دسترس نیست؛ پیش‌نمایش جایگزین حفظ می‌شود.",true);if(!humanModelTemplate)loadProfileHumanModel();});}else if(scene)buildAvatar(p);}
 function markDirty(){profileDirty=true;}
-for(const id of [...fields,"showAchievements","showActivity","showBusiness","reducedMotion","soundEffects"]){$(id)?.addEventListener("change",()=>{markDirty();if(fields.includes(id)){const p=readForm();updateAvatar(p);$("heroName").textContent=p.displayName;$("heroBio").textContent=p.biography;}});}
+for(const id of [...fields,"showAchievements","showActivity","showBusiness","reducedMotion","soundEffects","characterGender","characterAgeYears"]){$(id)?.addEventListener("change",()=>{markDirty();if(fields.includes(id)||id==="characterGender"||id==="characterAgeYears"){const p=readForm();updateAvatar(p);$("heroName").textContent=p.displayName;$("heroBio").textContent=p.biography;}});}
 function renderCareerSkillTree(data){
  const root=$("careerSkillTree");if(!root)return;
  root.replaceChildren();
@@ -402,9 +402,61 @@ function updateShowcasePreview(){
 for(const id of ["profileMotto","featuredScenario","preferredTeamRole","playstyle"])$(id)?.addEventListener("input",updateShowcasePreview);
 $("saveShowcase")?.addEventListener("click",async()=>{if(!currentProfile){status("showcaseStatus","ابتدا وارد حساب شهروندی شوید.",true);return;}await saveProfile();if(!profileDirty)status("showcaseStatus","کارت معرفی در پروفایل شهروند ذخیره شد.");});
 
+function renderWalletHistory(entries){
+ const root=$("walletHistory");if(!root)return;root.replaceChildren();
+ if(!Array.isArray(entries)||!entries.length){const empty=document.createElement("p");empty.className="muted wallet-empty";empty.textContent="هنوز تراکنشی ثبت نشده است.";root.append(empty);return;}
+ for(const entry of entries){
+  const row=document.createElement("div");row.className="wallet-entry";
+  const amount=BigInt(entry.amount_ana||"0"),incoming=amount>0n;
+  const detail=document.createElement("div"),title=document.createElement("b"),meta=document.createElement("small"),value=document.createElement("strong");
+  title.textContent=incoming?"دریافت از "+(entry.counterparty_alias||"شهروند"):"ارسال به "+(entry.counterparty_alias||"شهروند");
+  meta.textContent=[entry.memo||"",entry.created_at?new Date(entry.created_at).toLocaleString("fa-IR"):""].filter(Boolean).join(" · ");
+  value.className=incoming?"amount incoming":"amount outgoing";
+  value.textContent=(incoming?"+":"−")+new Intl.NumberFormat("fa-IR").format(Number(incoming?amount:-amount))+" آنا";
+  detail.append(title,meta);row.append(detail,value);root.append(row);
+ }
+}
+async function loadWallet(){
+ if(!$("walletBalance"))return;
+ const reload=$("walletReload");if(reload)reload.disabled=true;
+ try{
+  const [summary,history]=await Promise.all([get("/wallet"),get("/wallet/history?limit=20")]);
+  const wallet=summary.wallet||{};
+  const balance=BigInt(wallet.balanceAna||"0");
+  $("walletBalance").textContent=new Intl.NumberFormat("fa-IR").format(Number(balance))+" آنا";
+  $("walletStatus").textContent=summary.notice||"کیف پول مجازی آماده است.";
+  $("walletAccountState").textContent="وضعیت حساب: "+(wallet.accountStatus==="active"?"فعال":"غیرفعال");
+  $("walletLedgerCount").textContent="تعداد ثبت‌ها: "+new Intl.NumberFormat("fa-IR").format(wallet.ledgerEntries||0);
+  const transfer=$("walletTransfer");if(transfer)transfer.disabled=balance<1n||wallet.accountStatus!=="active";
+  if(balance===0n)status("walletTransferStatus","موجودی فعلی صفر است؛ صدور پاداش آنا هنوز فعال نشده است.");
+  renderWalletHistory(history.entries||[]);
+ }catch(error){
+  $("walletBalance").textContent="— آنا";$("walletAccountState").textContent="وضعیت حساب: نامشخص";
+  $("walletLedgerCount").textContent="تعداد ثبت‌ها: —";if($("walletTransfer"))$("walletTransfer").disabled=true;
+  status("walletStatus",error.message,true);
+  renderWalletHistory([]);
+ }finally{if(reload)reload.disabled=false;}
+}
+$("walletReload")?.addEventListener("click",loadWallet);
+$("walletTransfer")?.addEventListener("click",async()=>{
+ const button=$("walletTransfer");if(!sessionToken){status("walletTransferStatus","ابتدا وارد حساب شهروندی شوید.",true);return;}
+ const recipientPublicId=$("walletRecipient").value.trim(),amountAna=Number($("walletAmount").value),memo=$("walletMemo").value.trim();
+ if(!/^[A-Za-z0-9_-]{8,100}$/.test(recipientPublicId)){status("walletTransferStatus","شناسهٔ عمومی دریافت‌کننده معتبر نیست.",true);return;}
+ if(!Number.isSafeInteger(amountAna)||amountAna<1||amountAna>1000000){status("walletTransferStatus","مقدار باید عدد صحیحی بین ۱ تا ۱٬۰۰۰٬۰۰۰ آنا باشد.",true);return;}
+ if(memo.length>140){status("walletTransferStatus","یادداشت انتقال حداکثر ۱۴۰ نویسه است.",true);return;}
+ button.disabled=true;status("walletTransferStatus","در حال ثبت انتقال مجازی…");
+ try{
+  const response=await fetch("/api/world/v1/wallet/transfer",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+sessionToken,"Idempotency-Key":crypto.randomUUID()},body:JSON.stringify({recipientPublicId,amountAna,memo})});
+  const result=await response.json();if(!response.ok)throw Error(result.error||"انتقال آنا انجام نشد.");
+  $("walletRecipient").value="";$("walletAmount").value="";$("walletMemo").value="";
+  status("walletTransferStatus","انتقال "+new Intl.NumberFormat("fa-IR").format(amountAna)+" آنا به "+(result.recipientAlias||"شهروند")+" ثبت شد.");
+  await loadWallet();
+ }catch(error){status("walletTransferStatus",error.message,true);}finally{button.disabled=false;await loadWallet();}
+});
 async function loadProfile(){
  const data=await get("/game/profile");paintProfile(data.profile);await Promise.all([loadCareerSkillTree(),loadSkillCredentials()]);
  $("loginGate").style.display="none";status("loginStatus","پروفایل بارگذاری شد.");
+ loadWallet().catch(error=>status("walletStatus",error.message,true));
  loadProfileHumanModel().catch(error=>console.warn("Profile character generation will use its fallback.",error));
 }
 $("loginBtn").addEventListener("click",async()=>{
