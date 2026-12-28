@@ -31,7 +31,7 @@ test("server validates career pathway IDs, uniqueness and maximum count", () => 
   }
 });
 
-test("public profile exposes only the intended face seed, not private career preferences", () => {
+test("public profile exposes character appearance preferences but not private career preferences", () => {
   const start = api.indexOf("const publicProfile={");
   const end = api.indexOf("if(prefs.showAchievements===true)", start);
   assert.ok(start > 0 && end > start);
