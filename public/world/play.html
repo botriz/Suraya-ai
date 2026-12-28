@@ -742,13 +742,13 @@ function openCharacterActions(){
  const root=$("sheetContent");root.replaceChildren();
  const controller=playerAnimationController,restAvailable=!!(controller?.actions.lieDown&&controller?.actions.sleep&&controller?.actions.getUp);
  const rest=missionElement("button","ui-btn",isResting?"بیدارشدن":"درازکشیدن و خواب");
- rest.type="button";rest.dataset.characterAction="rest";rest.disabled=isResting?!controller?.actions.getUp:!restAvailable;
- rest.title=rest.disabled?"حرکت‌های استراحت در مدل فعلی بارگذاری نشده‌اند":"";
+ rest.type="button";rest.dataset.characterAction="rest";rest.disabled=isSitting||(isResting?!controller?.actions.getUp:!restAvailable);
+ rest.title=isSitting?"ابتدا از روی نیمکت بلند شو.":rest.disabled?"حرکت‌های استراحت در مدل فعلی بارگذاری نشده‌اند":"";
  rest.addEventListener("click",()=>{if(isResting)wakeFromRest();else startRest();$("drawer").classList.remove("open")});
  root.append(rest);
  const items=[["wave","دست تکان‌دادن",2.4],["talk","گفت‌وگو",3.5],["cheer","تشویق",2.5],["laugh","خندیدن",2.8],["clap","دست‌زدن",2.4],["dance","رقص",4],["thumbsUp","تأیید",1.5],["bow","تعظیم",1.8]];
  for(const [key,label,duration] of items){
-  const button=missionElement("button","ui-btn",label);button.type="button";button.dataset.characterAction=key;button.disabled=!controller?.actions[key];
+  const button=missionElement("button","ui-btn",label);button.type="button";button.dataset.characterAction=key;button.disabled=isSitting||isResting||!controller?.actions[key];
   button.addEventListener("click",()=>{performEmote(key,duration);$("drawer").classList.remove("open")});root.append(button);
  }
  root.append(missionElement("p","notice","حرکت‌ها از فایل واقعی مدل بارگذاری می‌شوند. درازکشیدن، خواب و ژست‌ها در این منو کنترل می‌شوند؛ حرکت‌های صعودی فعلاً در استودیوی پیش‌نمایش قابل آزمایش‌اند."));
