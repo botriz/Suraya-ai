@@ -356,8 +356,9 @@ function playProfileAnimation(name){
  next.clampWhenFinished=oneShot;
  if(humanModelAction&&humanModelAction!==next)humanModelAction.fadeOut(.16);
  next.reset().fadeIn(.16).play();humanModelAction=next;
- const select=$("avatarAnimationSelect"),label=select?.selectedOptions?.[0]?.textContent||name;
+ const select=$("avatarAnimationSelect");
  if(select&&[...select.options].some(option=>option.value===name))select.value=name;
+ const label=select?.selectedOptions?.[0]?.textContent||name;
  status("avatarAnimationStatus","حرکت «"+label+"» فعال شد.");
 }
 function updateAvatar(p){if(!scene)initAvatar();if(araCharacterEnabled){regenerateAraProfileCharacter(p).catch(error=>{console.warn("Character regeneration failed.",error);araCharacterEnabled=false;status("profileStatus","مولد آنلاین موقتاً در دسترس نیست؛ پیش‌نمایش جایگزین حفظ می‌شود.",true);if(!humanModelTemplate)loadProfileHumanModel();});}else if(scene)buildAvatar(p);}
