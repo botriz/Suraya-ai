@@ -2,6 +2,7 @@ import { chromium, devices } from 'playwright';
 import fs from 'node:fs/promises';
 
 const browser = await chromium.launch({ headless: true });
+try {
 const context = await browser.newContext({ ...devices['iPhone 13'], viewport: { width: 844, height: 390 }, reducedMotion: 'reduce' });
 const page = await context.newPage();
 page.setDefaultTimeout(10000);
@@ -179,4 +180,6 @@ if (citizenDimensions.scrollWidth > citizenDimensions.width + 1) throw new Error
 await saveScreenshot(citizenPage, 'artifacts/suraya-citizen-command-mobile.png');
 if (errors.length) throw new Error('Browser errors: ' + errors.join(' | '));
 await fs.writeFile('artifacts/suraya-mobile-smoke.json', JSON.stringify({ ok: true, viewport: dimensions, canvas, touchControls: ['joystick', 'camera-look', 'drawer', 'camera-mode', 'run', 'crouch', 'jump', 'interact'], browserErrors: errors, environmentWarnings: warnings, ownerProfile: { unauthenticatedLoginVisible: true, recoveryPanelVisible: true, viewport: ownerDimensions }, citizenProfile: { secureEntryVisible: true, commandDeckVisible: true, viewport: citizenDimensions }, humanAssets: await page.evaluate(() => window.__surayaHumanAssetStatus || null) }, null, 2));
-await browser.close();
+} finally {
+  await browser.close();
+}
