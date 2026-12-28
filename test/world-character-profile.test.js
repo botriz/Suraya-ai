@@ -67,3 +67,12 @@ test("profile validates allowlisted character face and equipment preferences",()
  assert.throws(()=>validateCharacterProfile({displayName:"آوا",preferences:{characterAccessory:"unknown_item"}}));
  assert.throws(()=>validateCharacterProfile({displayName:"آوا",hairStyle:"unknown_hair"}));
 });
+
+test("profile validates only the supported face morphology modifiers and bounds",()=>{
+ const modifiers={"eyes/eye-scale":0.4,"nose/nose-scale-horiz":-0.2,"chin/chin-width":0.1,"chin/chin-prominent":0,"cheek/cheek-bones":-0.5,"mouth/mouth-scale-horiz":0.25};
+ const value=validateCharacterProfile({displayName:"آوا",preferences:{characterFaceModifiers:modifiers}});
+ assert.deepEqual(value.preferences.characterFaceModifiers,modifiers);
+ assert.throws(()=>validateCharacterProfile({displayName:"آوا",preferences:{characterFaceModifiers:{"eyes/unknown":0.2}}}));
+ assert.throws(()=>validateCharacterProfile({displayName:"آوا",preferences:{characterFaceModifiers:{"eyes/eye-scale":1.5}}}));
+ assert.throws(()=>validateCharacterProfile({displayName:"آوا",preferences:{characterFaceModifiers:{"eyes/eye-scale":"0.4"}}}));
+});

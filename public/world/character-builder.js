@@ -18,7 +18,7 @@ export function createAraCharacterInput(profile={}){
  const requestedAge=Number(prefs.characterAgeYears??25);
  const ageYears=Number.isInteger(requestedAge)&&requestedAge>=18&&requestedAge<=90?requestedAge:25;
  const accessory=String(prefs.characterAccessory??"none");
- const params={name:displayName,gender,ageYears,muscle:body.muscle,weight:body.weight,hair:hairFor(hairStyle),hairTint:hairColor,hairColor,outfitTint:outfitColor,outfitPattern:"solid",skin:"auto",skinTint:prefs.characterSkinTint||"#ffffff",eyes:prefs.characterEyeColor||"darkbrown",facialHair:gender===1?(prefs.characterFacialHair||"none"):"none",beardColor:hairColor,accessories:accessory==="none"?[]:[accessory],expression:"neutral",faceBones:true,faceShapes:true,speechShapes:true,rig:"game",animations:true,weapon:"none",carry:"none"};
+ const params={name:displayName,gender,ageYears,muscle:body.muscle,weight:body.weight,hair:hairFor(hairStyle),hairTint:hairColor,hairColor,outfitTint:outfitColor,outfitPattern:"solid",skin:"auto",skinTint:prefs.characterSkinTint||"#ffffff",eyes:prefs.characterEyeColor||"darkbrown",facialHair:gender===1?(prefs.characterFacialHair||"none"):"none",beardColor:hairColor,accessories:accessory==="none"?[]:[accessory],modifiers:prefs.characterFaceModifiers&&typeof prefs.characterFaceModifiers==="object"?prefs.characterFaceModifiers:{},expression:"neutral",faceBones:true,faceShapes:true,speechShapes:true,rig:"game",animations:true,weapon:"none",carry:"none"};
  const outfit=outfitFor(outfitStyle,gender);if(outfit)params.outfit=outfit;
  const input={kind:"ara-character",version:1,preset:presetFor(avatarStyle),newFace:Math.max(0,Math.min(1000000000,Number(prefs.faceSeed??1)||1)),params};
  return input;
