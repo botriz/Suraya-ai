@@ -77,5 +77,6 @@ test("ANA wallet schema is append-only, double-entry and has no mint or cash-out
   assert.match(api, /assetCode: "ANA"/);
   assert.doesNotMatch(api, /router\.post\(["']\/(?:mint|deposit|withdraw|cashout)/i);
   assert.match(serverSource, /035_ana_wallet_ledger_foundation\.sql/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION world_wallet_assert_balanced_transaction\(\)[\s\S]*?AS \$\$[\s\S]*?END;\s*\$\$;/);
   assert.match(serverSource, /createAnaWalletRouter/);
 });
