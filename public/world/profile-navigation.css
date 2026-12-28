@@ -66,3 +66,5 @@ body{min-height:100dvh}
 .character-advanced>summary::-webkit-details-marker{display:none}
 .character-advanced[open]>.two{margin-top:10px}
 .character-advanced-note{font-size:9px;line-height:1.8;margin:6px 2px 0;color:#9eb6c5}
+
+#facialHairField[hidden]{display:none!important}
