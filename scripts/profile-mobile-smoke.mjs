@@ -20,9 +20,10 @@ try {
     skinTint: !!document.querySelector('#characterSkinTint'),
     facialHair: !!document.querySelector('#characterFacialHair'),
     accessory: !!document.querySelector('#characterAccessory'),
-    hairOptions: document.querySelectorAll('#hairStyle option').length
+    hairOptions: document.querySelectorAll('#hairStyle option').length,
+    faceMorphs: document.querySelectorAll('.face-morph-control input[type=range]').length
   }));
-  if (!appearance.advanced || !appearance.advancedCollapsed || !appearance.eyeColor || !appearance.skinTint || !appearance.facialHair || !appearance.accessory || appearance.hairOptions < 12) {
+  if (!appearance.advanced || !appearance.advancedCollapsed || !appearance.eyeColor || !appearance.skinTint || !appearance.facialHair || !appearance.accessory || appearance.hairOptions < 12 || appearance.faceMorphs !== 6) {
     throw new Error('Advanced character appearance controls are missing or not compact: ' + JSON.stringify(appearance));
   }
   const layout = await page.evaluate(() => ({
