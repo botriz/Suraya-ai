@@ -58,25 +58,40 @@ BEFORE UPDATE OR DELETE ON world_wallet_transactions
 FOR EACH ROW EXECUTE FUNCTION world_wallet_reject_ledger_mutation();
 
 CREATE OR REPLACE FUNCTION world_wallet_assert_balanced_transaction()
-RETURNS TRIGGER LANGUAGE plpgsql AS $$
+RETURNS TRIGGER LANGUAGE plpgsql AS $
 DECLARE
   entry_count INTEGER;
   net_amount NUMERIC;
+  from_entry_count INTEGER;
+  to_entry_count INTEGER;
 BEGIN
-  SELECT COUNT(*), COALESCE(SUM(amount_ana), 0)
-    INTO entry_count, net_amount
-    FROM world_wallet_entries
-   WHERE transaction_id = NEW.transaction_id;
-  IF entry_count <> 2 OR net_amount <> 0 THEN
-    RAISE EXCEPTION 'wallet transaction must contain exactly two balanced entries';
+  SELECT COUNT(*), COALESCE(SUM(entry.amount_ana), 0),
+         COUNT(*) FILTER (WHERE entry.wallet_account_id = transaction.from_account_id
+                            AND entry.amount_ana = -transaction.amount_ana),
+         COUNT(*) FILTER (WHERE entry.wallet_account_id = transaction.to_account_id
+                            AND entry.amount_ana = transaction.amount_ana)
+    INTO entry_count, net_amount, from_entry_count, to_entry_count
+    FROM world_wallet_transactions transaction
+    LEFT JOIN world_wallet_entries entry ON entry.transaction_id = transaction.transaction_id
+   WHERE transaction.transaction_id = NEW.transaction_id
+   GROUP BY transaction.transaction_id, transaction.from_account_id,
+            transaction.to_account_id, transaction.amount_ana;
+  IF entry_count <> 2 OR net_amount <> 0 OR from_entry_count <> 1 OR to_entry_count <> 1 THEN
+    RAISE EXCEPTION 'wallet transaction must contain exactly two correctly matched balanced entries';
   END IF;
   RETURN NULL;
 END;
-$$;
+$;
 
 DROP TRIGGER IF EXISTS world_wallet_entries_balance_check ON world_wallet_entries;
 CREATE CONSTRAINT TRIGGER world_wallet_entries_balance_check
 AFTER INSERT ON world_wallet_entries
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW EXECUTE FUNCTION world_wallet_assert_balanced_transaction();
+
+DROP TRIGGER IF EXISTS world_wallet_transactions_balance_check ON world_wallet_transactions;
+CREATE CONSTRAINT TRIGGER world_wallet_transactions_balance_check
+AFTER INSERT ON world_wallet_transactions
 DEFERRABLE INITIALLY DEFERRED
 FOR EACH ROW EXECUTE FUNCTION world_wallet_assert_balanced_transaction();
 
