@@ -51,3 +51,19 @@ test("character presentation preferences are bounded and independent of citizen 
  assert.throws(()=>validateCharacterProfile({displayName:"آوا",preferences:{characterAgeYears:17}}));
  assert.throws(()=>validateCharacterProfile({displayName:"آوا",preferences:{characterAgeYears:91}}));
 });
+
+test("profile validates allowlisted character face and equipment preferences",()=>{
+ const value=validateCharacterProfile({displayName:"آوا",hairStyle:"box_braids",preferences:{
+  characterEyeColor:"green",characterSkinTint:"#b98158",characterFacialHair:"goatee",characterAccessory:"helmet"
+ }});
+ assert.equal(value.hairStyle,"box_braids");
+ assert.equal(value.preferences.characterEyeColor,"green");
+ assert.equal(value.preferences.characterSkinTint,"#b98158");
+ assert.equal(value.preferences.characterFacialHair,"goatee");
+ assert.equal(value.preferences.characterAccessory,"helmet");
+ assert.throws(()=>validateCharacterProfile({displayName:"آوا",preferences:{characterEyeColor:"ultraviolet"}}));
+ assert.throws(()=>validateCharacterProfile({displayName:"آوا",preferences:{characterSkinTint:"#123456"}}));
+ assert.throws(()=>validateCharacterProfile({displayName:"آوا",preferences:{characterFacialHair:"wizard_beard"}}));
+ assert.throws(()=>validateCharacterProfile({displayName:"آوا",preferences:{characterAccessory:"unknown_item"}}));
+ assert.throws(()=>validateCharacterProfile({displayName:"آوا",hairStyle:"unknown_hair"}));
+});

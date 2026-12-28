@@ -13,6 +13,18 @@ try {
     !document.querySelector(`.navitem[data-tab="${tab}"]`) || !document.querySelector(`#tab-${tab}`)
   ), expectedTabs);
   if (missing.length) throw new Error('Missing profile sections: ' + missing.join(', '));
+  const appearance = await page.evaluate(() => ({
+    advanced: !!document.querySelector('.character-advanced'),
+    advancedCollapsed: document.querySelector('.character-advanced')?.open === false,
+    eyeColor: !!document.querySelector('#characterEyeColor'),
+    skinTint: !!document.querySelector('#characterSkinTint'),
+    facialHair: !!document.querySelector('#characterFacialHair'),
+    accessory: !!document.querySelector('#characterAccessory'),
+    hairOptions: document.querySelectorAll('#hairStyle option').length
+  }));
+  if (!appearance.advanced || !appearance.advancedCollapsed || !appearance.eyeColor || !appearance.skinTint || !appearance.facialHair || !appearance.accessory || appearance.hairOptions < 12) {
+    throw new Error('Advanced character appearance controls are missing or not compact: ' + JSON.stringify(appearance));
+  }
   const layout = await page.evaluate(() => ({
     width: innerWidth,
     scrollWidth: document.documentElement.scrollWidth,
