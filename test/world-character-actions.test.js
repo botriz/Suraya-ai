@@ -7,6 +7,7 @@ const profile=await readFile(new URL("../public/world/profile.js",import.meta.ur
 const builder=await readFile(new URL("../public/world/character-builder.js",import.meta.url),"utf8");
 const smoke=await readFile(new URL("../scripts/mobile-browser-smoke.mjs",import.meta.url),"utf8");
 const credits=await readFile(new URL("../docs/CHARACTER-ASSET-CREDITS.md",import.meta.url),"utf8");
+const publicCredits=await readFile(new URL("../public/world/credits.html",import.meta.url),"utf8");
 
 test("live player requests real rest, sitting, climbing and emote clips",()=>{
  for(const clip of ["sit_down","sit_idle","stand_up","lie_down","sleep","get_up_from_back","climb_ladder_up","climb_ladder_down","ledge_hang","ledge_climb_up","wave","talk_gestures","cheer","laugh","clap","dance_groove","thumbs_up","bow"])assert.ok(game.includes('"'+clip+'"'),clip);
@@ -30,4 +31,10 @@ test("character generator is pinned and third-party credits are documented",()=>
  assert.match(credits,/MakeHuman system assets/);
  assert.match(credits,/CMU Graphics Lab/);
  assert.match(credits,/MIT/);
+});
+
+test("character credits are publicly accessible from the in-game menu",()=>{
+ assert.ok(game.includes('/world/credits.html'));
+ for(const token of ["100STYLE Dataset — Ian Mason","CC BY 4.0","CMU Graphics Lab","The 100STYLE Dataset — Ian Mason"])assert.ok(publicCredits.includes(token),token);
+ assert.match(publicCredits,/mocap\.cs\.cmu\.edu/);
 });
