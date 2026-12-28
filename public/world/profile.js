@@ -10,6 +10,7 @@ let currentProfile = null;
 let renderer = null, scene = null, camera = null, avatarRoot = null, companionRoot = null;
 let humanModelTemplate=null,humanModelMixer=null,humanModelAction=null,araCharacterEnabled=false,araActiveCharacter=null,araBuildSequence=0,profileYaw=0,profileDragging=false,profileLastX=0;
 let profileDirty = false;
+let profileIdleAnimationName=null;
 const defaults = {
  displayName:"شهروند ثریا",biography:"",avatarStyle:"traveler",bodyStyle:"athletic",hairStyle:"short",
  hairColor:"#d7dce7",outfitStyle:"explorer",outfitColor:"#172b43",accentColor:"#77e6d1",
@@ -229,7 +230,7 @@ async function regenerateAraProfileCharacter(profile){
  status("profileStatus","در حال ساخت چهره و بدن اختصاصی با مدل انسانی…");
  window.__surayaProfileCharacterStatus={status:"building",engine:"ara3d"};
  const mobile=matchMedia("(max-width:700px)").matches;
- const hero=await createAraCharacter(profile,{detail:mobile?"medium":"high",animations:["idle"]});
+ const hero=await createAraCharacter(profile,{detail:mobile?"medium":"high",animations:["idle","walk","run","jump_start","jump_air","jump_land","sit_idle","talk_gestures","wave","punch_combo","kick_front","kick_roundhouse","slide_tackle","standing_tackle","vault_over","roll_forward","dodge_left","dodge_right","block"]});
  if(sequence!==araBuildSequence){hero.dispose?.();return false;}
  if(avatarRoot)scene.remove(avatarRoot);
  if(companionRoot){scene.remove(companionRoot);companionRoot=null;}
@@ -241,6 +242,7 @@ async function regenerateAraProfileCharacter(profile){
  const scale=2.12/Math.max(size.y,.001);visual.scale.setScalar(scale);visual.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
  avatarRoot.add(visual);
  humanModelMixer=new THREE.AnimationMixer(visual);
+ bindProfileAnimationReturn(hero.animations||[]);renderProfileAnimationControls(hero.animations||[]);
  const idle=hero.clip?.("idle")||hero.animations?.find(clip=>/idle/i.test(clip.name));
  if(idle){humanModelAction=humanModelMixer.clipAction(idle);humanModelAction.play();}
  if(profile.companionStyle!=="none"){
@@ -270,10 +272,72 @@ async function loadProfileHumanModel(){
   if(!response.ok)throw new Error("مدل انسانی هنوز در دسترس نیست.");
   const gltf=await loader.loadAsync("/world/assets/characters/suraya-human.glb");
   humanModelTemplate=gltf.scene;humanModelTemplate.animations=gltf.animations||[];
-  buildAvatar(currentProfile||defaults);
+  buildAvatar(currentProfile||defaults);bindProfileAnimationReturn(gltf.animations||[]);renderProfileAnimationControls(gltf.animations||[]);
   const stageLabel=document.querySelector(".stage-label");if(stageLabel)stageLabel.textContent="مدل انسانی سه‌بعدی ثریا · پیش‌نمایش زنده";
   window.__surayaProfileCharacterStatus={status:"fallback-glb",engine:"published-glb",animations:gltf.animations?.map(clip=>clip.name)||[]};
  }catch(error){window.__surayaProfileCharacterStatus={status:"fallback-procedural",engine:"procedural"};console.warn("Profile human model unavailable; procedural preview remains active.",error);}
+}
+const profileAnimationLabels=[
+ ["idle",/idle|stand|breath/i,"ایستادن"],
+ ["walk",/walk|walking/i,"راه‌رفتن"],
+ ["run",/run|running|sprint/i,"دویدن"],
+ ["jump",/jump|leap/i,"پرش"],
+ ["sit",/sit|sitting/i,"نشستن"],
+ ["wave",/wave|hello|greet/i,"سلام‌دادن"],
+ ["talk",/talk|gesture/i,"گفت‌وگو"],
+ ["punch",/punch/i,"مشت"],
+ ["kick",/kick/i,"لگد"],
+ ["tackle",/tackle/i,"تکل"],
+ ["vault",/vault/i,"عبور آکروباتیک"],
+ ["roll",/roll/i,"غلت"],
+ ["dodge",/dodge_left|dodge_right/i,"جا خالی"],
+ ["block",/block/i,"دفاع"]
+];
+function bindProfileAnimationReturn(clips){
+ profileIdleAnimationName=(clips||[]).find(clip=>/idle/i.test(String(clip.name||"")))?.name||null;
+ const boundMixer=humanModelMixer;
+ if(!boundMixer||!profileIdleAnimationName)return;
+ boundMixer.addEventListener("finished",event=>{
+  if(boundMixer!==humanModelMixer||event.action!==humanModelAction)return;
+  if(/punch|kick|tackle|vault|roll|dodge|block|jump/i.test(event.action.getClip().name))playProfileAnimation(profileIdleAnimationName);
+ });
+}
+function renderProfileAnimationControls(clips){
+ const panel=$("avatarAnimationPanel"),root=$("avatarAnimationButtons"),label=$("avatarAnimationStatus");
+ if(!panel||!root)return;
+ root.replaceChildren();
+ const available=Array.isArray(clips)?clips.filter(clip=>clip&&typeof clip.name==="string"):[];
+ const chosen=[];
+ for(const [key,pattern,title] of profileAnimationLabels){
+  const clip=available.find(item=>pattern.test(item.name));
+  if(clip&&!chosen.some(item=>item.name===clip.name))chosen.push({name:clip.name,title});
+ }
+ if(!chosen.length&&available.length)chosen.push({name:available[0].name,title:"حرکت اصلی"});
+ if(!chosen.length){panel.hidden=true;if(label)label.textContent="برای این مدل، حرکت جداگانه‌ای در فایل سه‌بعدی ثبت نشده است.";return;}
+ panel.hidden=false;
+ for(const item of chosen){
+  const button=document.createElement("button");button.type="button";button.className="avatar-animation-button";
+  button.textContent=item.title;button.dataset.animationName=item.name;
+  button.addEventListener("click",()=>playProfileAnimation(item.name));
+  root.append(button);
+ }
+ if(label)label.textContent=chosen.length+" حرکت واقعی از فایل مدل بارگذاری شد.";
+}
+function playProfileAnimation(name){
+ const clips=araActiveCharacter?.animations||humanModelTemplate?.animations||[];
+ const clip=clips.find(item=>item.name===name);
+ if(!clip||!humanModelMixer){status("avatarAnimationStatus","این حرکت در مدل فعلی موجود نیست.",true);return;}
+ const next=humanModelMixer.clipAction(clip);
+ const oneShot=/punch|kick|tackle|vault|roll|dodge|block|jump/i.test(name);
+ next.setLoop(oneShot?THREE.LoopOnce:THREE.LoopRepeat,oneShot?1:Infinity);
+ next.clampWhenFinished=oneShot;
+ if(humanModelAction&&humanModelAction!==next)humanModelAction.fadeOut(.16);
+ next.reset().fadeIn(.16).play();humanModelAction=next;
+ document.querySelectorAll(".avatar-animation-button").forEach(button=>{
+  const active=button.dataset.animationName===name;
+  button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active));
+ });
+ status("avatarAnimationStatus","حرکت «"+(document.querySelector('[data-animation-name="'+CSS.escape(name)+'"]')?.textContent||name)+"» فعال شد.");
 }
 function updateAvatar(p){if(!scene)initAvatar();if(araCharacterEnabled){regenerateAraProfileCharacter(p).catch(error=>{console.warn("Character regeneration failed.",error);araCharacterEnabled=false;status("profileStatus","مولد آنلاین موقتاً در دسترس نیست؛ پیش‌نمایش جایگزین حفظ می‌شود.",true);if(!humanModelTemplate)loadProfileHumanModel();});}else if(scene)buildAvatar(p);}
 function markDirty(){profileDirty=true;}

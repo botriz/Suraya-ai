@@ -38,7 +38,7 @@ a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit}.
 <div class="main">
 <section class="hero">
 <div class="hero-copy"><span class="eyebrow">SURAYA CITIZEN ID · PROFILE STUDIO</span><h1 id="heroName">پروفایل شهروند</h1><p id="heroBio">هویت، مهارت و مسیر زندگی شما در جهان ثریا؛ ظاهر و تنظیمات را شخصی‌سازی کنید و دستاوردهای خود را به نمایش بگذارید.</p><div class="hero-meta"><span class="meta-chip" id="heroLevel">سطح ۱</span><span class="meta-chip" id="heroRole">شهروند تازه‌وارد</span><span class="meta-chip" id="heroId">هویت مستعار</span></div></div>
-<div class="stage"><canvas id="avatarStage"></canvas><div class="stage-label">مدل انسانی سه‌بعدی · استودیوی هویت بازیکن</div></div>
+<div class="stage"><canvas id="avatarStage"></canvas><div class="stage-label">مدل انسانی سه‌بعدی · استودیوی هویت بازیکن</div><div class="avatar-animation-panel" id="avatarAnimationPanel" hidden><span>حرکت نمایشی</span><div id="avatarAnimationButtons" class="avatar-animation-buttons"></div><small id="avatarAnimationStatus" aria-live="polite">حرکت‌های مدل پس از بارگذاری نمایش داده می‌شوند.</small></div></div>
 </section>
 <div class="stats"><div class="stat"><small>سطح شخصیت</small><strong id="statLevel">—</strong><em>پیشرفت بازی</em></div><div class="stat"><small>تجربه</small><strong id="statXp">—</strong><em>XP مجازی</em></div><div class="stat"><small>مأموریت‌های تأییدشده</small><strong id="statMissions">—</strong><em>فعالیت ثبت‌شده</em></div><div class="stat"><small>سازه‌های شخصی</small><strong id="statBuilds">—</strong><em>فضای مجازی</em></div></div>
 <section class="citizen-command" aria-label="مرکز فرمان شهروند">
@@ -127,5 +127,5 @@ a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit}.
 </div></div>
 <footer class="footer">SURAYA · PLAYER IDENTITY STUDIO 0.37 · هویت، شخصیت سه‌بعدی و مسیر بازیکن تحت کنترل شهروند · بت‌ریز</footer>
 </main>
-<script type="module" src="/world/profile.js"></script><script src="/world/portal-drawers.js" defer></script>
+<link rel="stylesheet" href="/world/profile-navigation.css"><script type="module" src="/world/profile.js"></script><script type="module" src="/world/profile-navigation.js"></script><script src="/world/portal-drawers.js" defer></script>
 </body></html>
