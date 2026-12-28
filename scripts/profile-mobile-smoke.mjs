@@ -8,7 +8,7 @@ try {
   await page.goto('http://127.0.0.1:10000/world/profile.html?profile-mobile-smoke=1', { waitUntil: 'commit', timeout: 60000 });
   await page.waitForSelector('#avatarStage', { timeout: 30000 });
   await page.waitForSelector('#loginGate', { timeout: 30000 });
-  const expectedTabs = ['overview', 'character', 'achievements', 'career', 'collection', 'social', 'services', 'privacy'];
+  const expectedTabs = ['overview', 'wallet', 'character', 'achievements', 'career', 'collection', 'social', 'services', 'privacy'];
   const missing = await page.evaluate(tabs => tabs.filter(tab =>
     !document.querySelector(`.navitem[data-tab="${tab}"]`) || !document.querySelector(`#tab-${tab}`)
   ), expectedTabs);
