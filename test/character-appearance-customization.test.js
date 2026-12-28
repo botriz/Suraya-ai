@@ -11,7 +11,7 @@ test("advanced character face and equipment controls are grouped in a collapsed 
  for(const id of ["characterEyeColor","characterSkinTint","characterFacialHair","characterAccessory","facialHairField"])assert.ok(html.includes(id),id);
  assert.ok(html.includes("جزئیات چهره و تجهیزات"));
  assert.ok(html.includes("تیرگی پوست کاراکتر"));
- assert.ok(html.includes("جنسیت یا سن واقعی مخاطب را ثبت نمی‌کند"));
+ assert.ok(html.includes("جنسیت یا سن واقعی مخاطب را ثبت نمی‌کنند"));
 });
 
 test("advanced character appearance persists through profile editing and saved loadouts",()=>{
