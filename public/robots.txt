@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /operator.html
+Disallow: /control-center.html
+
+Sitemap: https://ata-ai.onrender.com/sitemap.xml
