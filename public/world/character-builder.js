@@ -23,7 +23,7 @@ export function createAraCharacterInput(profile={}){
  return input;
 }
 export async function createAraCharacter(profile={},options={}){
- if(!araModulePromise)araModulePromise=import("https://cdn.jsdelivr.net/npm/ara3d@0.28.0/+esm");
+ if(!araModulePromise)araModulePromise=import("https://cdn.jsdelivr.net/npm/ara3d@0.34.0/+esm");
  const module=await araModulePromise;
  if(typeof module.createCharacter!=="function")throw new Error("Ara 3D character generator is unavailable.");
  return module.createCharacter(createAraCharacterInput(profile),{
