@@ -424,6 +424,7 @@ async function loadWallet(){
   const [summary,history]=await Promise.all([get("/wallet"),get("/wallet/history?limit=20")]);
   const wallet=summary.wallet||{};
   const balance=BigInt(wallet.balanceAna||"0");
+  status("walletTransferStatus","");
   const virtualOnly=wallet.assetCode==="ANA"&&wallet.financialValue===false&&wallet.redeemable===false;
   if(!virtualOnly)throw Error("مشخصات ایمن کیف پول آنا تأیید نشد؛ انتقال غیرفعال ماند.");
   $("walletBalance").textContent=new Intl.NumberFormat("fa-IR").format(Number(balance))+" آنا";
@@ -531,7 +532,7 @@ const consent=readConsent();$("analyticsConsent").checked=consent.analytics;$("p
 $("saveConsent").addEventListener("click",()=>saveConsent($("analyticsConsent").checked,$("personalizationConsent").checked));
 $("rejectOptional").addEventListener("click",()=>saveConsent(false,false));
 
-const loadoutFields=["avatarStyle","bodyStyle","hairStyle","hairColor","outfitStyle","outfitColor","accentColor","companionStyle","bannerStyle"];
+const loadoutFields=["avatarStyle","bodyStyle","hairStyle","hairColor","outfitStyle","outfitColor","accentColor","companionStyle","bannerStyle","characterGender","characterAgeYears"];
 const loadoutStorageKey="suraya-profile-loadouts-v1";
 function readLoadouts(){try{const value=JSON.parse(localStorage.getItem(loadoutStorageKey)||"[]");return Array.isArray(value)?value:[]}catch{return[]}}
 function refreshLoadoutSlots(){const saved=readLoadouts();for(let i=0;i<4;i++){const slot=saved[i],meta=$("loadoutMeta"+i);if(meta)meta.textContent=slot?((slot.name||"چیدمان بدون نام")+" · "+new Date(slot.updatedAt).toLocaleDateString("fa-IR")):"خالی · هنوز ذخیره نشده";}}
